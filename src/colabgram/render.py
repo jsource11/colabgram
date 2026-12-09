@@ -9,9 +9,10 @@ from typing import Any
 
 from manim import Scene, tempconfig
 
-from .audio.mix import add_music, preflight
+from .audio.mix import media_duration, mix_audio, preflight
 from .director import Director
 from .fonts import register_fonts
+from .voice import DEFAULT_VOICES, tts
 
 MANIM_QUALITY = {
     "draft": "low_quality",
@@ -22,12 +23,17 @@ MANIM_QUALITY = {
 
 
 class ColabgramScene(Scene):
-    def __init__(self, script: dict[str, Any], **kwargs: Any) -> None:
+    def __init__(
+        self, script: dict[str, Any], voice_seconds: list[float | None], **kwargs: Any
+    ) -> None:
         self.script = script
+        self.director: Director | None = None
+        self.voice_seconds = voice_seconds
         super().__init__(**kwargs)
 
     def construct(self) -> None:
-        Director(self, self.script).run(self.script["scenes"])
+        self.director = Director(self, self.script, self.voice_seconds)
+        self.director.run(self.script["scenes"])
 
 
 def render_script(script: dict[str, Any], output: str | Path, quality: str) -> Path:
@@ -38,8 +44,14 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
     music = script.get("music")
     if music is not None:
         preflight(music)  # missing ffmpeg or audio file fails before any rendering
+    texts = [scene.get("say") for scene in script["scenes"]]
     register_fonts()
     with tempfile.TemporaryDirectory(prefix="colabgram-") as media:
+        clips: list[Path | None] = []
+        if any(texts):  # speak first: engine, network or model problems fail before rendering
+            voice = script.get("voice") or {"engine": "edge", "voice": DEFAULT_VOICES["edge"]}
+            clips = tts.synthesize_all(texts, voice, media)
+        seconds = [media_duration(clip) if clip else None for clip in clips]
         settings = {
             "quality": MANIM_QUALITY[quality],
             "media_dir": media,
@@ -51,11 +63,13 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             "progress_bar": "none",
         }
         with tempconfig(settings):
-            scene = ColabgramScene(script)
+            scene = ColabgramScene(script, seconds)
             scene.render()
             produced = Path(scene.renderer.file_writer.movie_file_path)
-        if music is None:
+        starts = scene.director.voice_starts if scene.director else []
+        narration = [(clip, start) for clip, start in zip(clips, starts) if clip and start is not None]
+        if music is None and not narration:
             shutil.move(str(produced), target)
         else:
-            add_music(produced, music, target)
+            mix_audio(produced, music, narration, target)
     return target

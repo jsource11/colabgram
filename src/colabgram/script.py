@@ -19,7 +19,11 @@ from .themes import (
     get_theme,
 )
 
-TOP_LEVEL_KEYS = ("theme", "pace", "palette", "font", "background", "music", "scenes")
+TOP_LEVEL_KEYS = (
+    "theme", "pace", "palette", "font", "background", "music", "voice", "scenes"
+)
+EDGE_VOICE = re.compile(r"[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)?-\w+Neural")
+PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
@@ -175,6 +179,59 @@ def serialize_music(music: dict[str, Any] | None) -> Any:
     return out["source"] if len(out) == 1 else out
 
 
+def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, str] | None:
+    """Validate the ``voice`` key: ``None`` or ``{"engine", "voice"}``.
+
+    A piper voice is a downloadable name or a ``.onnx`` model path, resolved against
+    ``base_dir`` (the script's folder for YAML) and required to exist.
+    """
+    from .voice import DEFAULT_VOICES, ENGINES, VOICE_KEYS
+
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        raw = {"engine": raw}
+    if not isinstance(raw, dict):
+        raise ScriptError(
+            f"'voice' must be an engine name ({', '.join(ENGINES)}) "
+            f"or a mapping with: {', '.join(VOICE_KEYS)}"
+        )
+    unknown = [k for k in raw if k not in VOICE_KEYS]
+    if unknown:
+        raise ScriptError(f"'voice' has unknown key '{unknown[0]}'; valid: {', '.join(VOICE_KEYS)}")
+    if "engine" not in raw:
+        raise ScriptError(f"'voice' needs an 'engine': {', '.join(ENGINES)}")
+    engine = raw["engine"]
+    if engine not in ENGINES:
+        raise ScriptError(f"unknown voice engine '{engine}'; valid: {', '.join(ENGINES)}")
+    name = raw.get("voice") or DEFAULT_VOICES[engine]
+    if not isinstance(name, str):
+        raise ScriptError(f"'voice.voice' must be a text, got {name!r}")
+    if engine == "edge" and not EDGE_VOICE.fullmatch(name):
+        raise ScriptError(f"edge voice '{name}' must look like 'es-MX-DaliaNeural'")
+    if engine == "piper" and name.lower().endswith(".onnx"):
+        model = Path(name).expanduser()
+        if not model.is_absolute():
+            model = Path(base_dir or Path.cwd()) / model
+        if not model.is_file():
+            raise ScriptError(f"piper model not found: '{name}'")
+        name = str(model.resolve())
+    elif engine == "piper" and not PIPER_VOICE.fullmatch(name):
+        raise ScriptError(
+            f"piper voice '{name}' must be a name like 'es_MX-ald-medium' "
+            "or a path to a .onnx model"
+        )
+    return {"engine": engine, "voice": name}
+
+
+def serialize_voice(voice: dict[str, str]) -> Any:
+    from .voice import DEFAULT_VOICES
+
+    if voice["voice"] == DEFAULT_VOICES[voice["engine"]]:
+        return voice["engine"]
+    return dict(voice)
+
+
 def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str, Any]:
     """Validate a whole script and return ``{"theme", "pace", "music", "scenes"}``.
 
@@ -199,6 +256,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     font = normalize_font(data.get("font"))
     background = normalize_background(data.get("background"))
     music = normalize_music(data.get("music"), base_dir)
+    voice = normalize_voice(data.get("voice"), base_dir)
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -209,6 +267,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "font": font,
         "background": background,
         "music": music,
+        "voice": voice,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
 
@@ -226,6 +285,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["background"] = serialize_background(background)
     if script.get("music") is not None:
         out["music"] = serialize_music(script["music"])
+    if script.get("voice") is not None:
+        out["voice"] = serialize_voice(script["voice"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

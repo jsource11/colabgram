@@ -44,11 +44,16 @@ from .safe_math import ExpressionError, sample_domain
 from .themes import DEFAULT_BACKGROUND, get_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
+VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
 
 
 class Director:
-    def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
+    def __init__(
+        self, scene: Scene, script: dict[str, Any], voice_seconds: list[float | None] | None = None
+    ) -> None:
         self.scene = scene
+        self.voice_seconds = voice_seconds or []
+        self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
         overrides = dict(script.get("palette") or {})
         if script.get("font"):
             overrides["font"] = script["font"]
@@ -119,6 +124,7 @@ class Director:
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
+            start = self.scene.renderer.time
             try:
                 builtin = getattr(self, f"_{item['type']}", None)
                 if builtin is not None:
@@ -127,6 +133,12 @@ class Director:
                     HANDLERS[item["type"]](self, **item["params"])
             except ScriptError as exc:
                 raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
+            spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
+            self.voice_starts.append(start if spoken else None)
+            if spoken:  # the scene lasts at least as long as its voice, plus a breath
+                remaining = start + spoken + VOICE_GAP - self.scene.renderer.time
+                if remaining > 1 / config.frame_rate:
+                    self.scene.wait(remaining)
         self.clear_stage()
         if self.title is not None:
             self.play(style.dissolve(self.title), run_time=0.7)

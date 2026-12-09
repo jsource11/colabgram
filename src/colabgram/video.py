@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from .primitives import ScriptError, normalize_scene
+from .primitives import ScriptError, check_say, normalize_scene
 from .script import (
     dump_script,
     load_script,
@@ -31,9 +31,16 @@ class SceneRef:
 
     def set(self, **params: Any) -> "SceneRef":
         merged = {**self.scene["params"], **params}
-        self._video._scenes[self._index] = normalize_scene(
-            self._index, {self.scene["type"]: merged}
-        )
+        raw: dict[str, Any] = {self.scene["type"]: merged}
+        if self.scene.get("say"):
+            raw["say"] = self.scene["say"]
+        self._video._scenes[self._index] = normalize_scene(self._index, raw)
+        return self
+
+    def say(self, text: str) -> "SceneRef":
+        """Voice-over spoken during this scene; the scene lasts at least as long as the voice."""
+        where = f"scene {self._index + 1} ({self.scene['type']})"
+        self._video._scenes[self._index] = {**self.scene, "say": check_say(where, text)}
         return self
 
 
@@ -60,8 +67,9 @@ class Video:
         palette: dict[str, str] | None = None,
         font: str | None = None,
         background: Any = None,
+        voice: Any = None,
     ) -> None:
-        # Validate theme/pace/palette/font/background/music through the same contract as scripts.
+        # Validate theme/pace/palette/font/background/music/voice through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -70,6 +78,7 @@ class Video:
                 "font": font,
                 "background": background,
                 "music": music,
+                "voice": voice,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -79,6 +88,7 @@ class Video:
         self.font: str | None = script["font"]
         self.background: dict[str, Any] = script["background"]
         self._music: dict[str, Any] | None = script["music"]
+        self.voice: dict[str, str] | None = script["voice"]
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -169,6 +179,7 @@ class Video:
             "font": self.font,
             "background": self.background,
             "music": self._music,
+            "voice": self.voice,
             "scenes": list(self._scenes),
         }
 
@@ -186,6 +197,7 @@ class Video:
         video.font = script.get("font")
         video.background = script["background"]
         video._music = script.get("music")
+        video.voice = script.get("voice")
         video._scenes = script["scenes"]
         return video
 

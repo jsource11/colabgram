@@ -1,0 +1,36 @@
+# colabgram v0.4 — voice-over, subtitles, social export
+
+Builds on v0.3 (odd/tasks/colabgram-v0-3.md, merged in main 2d5ed82). Roadmap: "**0.4** voice-over (edge-tts or offline Piper) with subtitles, export for social media (9:16, square, GIF, thumbnail)".
+Every new key is validated before rendering, round-trips through to_dict/from_dict/YAML, and is exposed by the Video API and CLI. Render checks only through scripts/render_jobs.py (one by one, RAM-gated).
+
+## Specs
+
+- S1 Voice-over: "Voz TTS = Ambos, elegible por script" (edge-tts online or offline Piper). Decision: "`say:` por escena" — "Cada escena lleva su texto hablado; la escena se alarga para que la animación dure lo mismo que la voz." Example accepted:
+  ```yaml
+  scenes:
+    - title: { text: "Derivadas" }
+      say: "Hoy vemos qué es una derivada"
+    - plot: { fn: "x**2" }
+      say: "La pendiente cambia en cada punto"
+  ```
+  Voice mixes with background music (music ducked under the voice). TTS engines are an optional extra; missing engine/network fails before rendering with an actionable message.
+- S2 Piper models: "Descarga automática" — "La primera vez baja una voz en español a ~/.cache/colabgram (internet una sola vez); se puede pasar otro modelo por ruta."
+- S3 Subtitles: "Ambos, elegible" — "Siempre un .srt junto al video, y `subtitles: burn` para quemarlos en el video (útil para redes)."
+- S4 Formats: "export for social media (9:16, square ...)". Decision: "Re-maquetar" — "Se renderiza directo en el formato: textos y gráficos se reacomodan al cuadro vertical/cuadrado. Se ve nativo."
+- S5 Extra outputs: GIF and thumbnail ("export for social media (... GIF, thumbnail)").
+- S6 Contract and docs: unknown keys/values fail before rendering listing valid values; docs page(s), README, example script; fast contract tests per rule + render tests run with scripts/render_jobs.py.
+
+## Tasks
+
+- T1 [S1,S2,S6] `voice` + scene `say`, edge/piper engines, Piper auto-download, scenes stretched to voice, narration mixed under music — inline — done (commit below; 302 fast + 3 voice renders pass)
+- T2 [S3,S6] .srt sidecar from `say` timings + `subtitles: burn` — inline — pending
+- T3 [S4,S6] `format: landscape|vertical|square` with re-layout — inline — pending
+- T4 [S5,S6] GIF and thumbnail outputs — inline — pending
+- T5 [S6] docs, README, example, render checks one by one — inline — pending
+
+## Log
+
+- L1 (user request, verbatim): "ok ya esta fusionada la version 0.3 a la main, continuemos" (next roadmap item v0.4).
+- L2 constraint carried from v0.3 (verbatim): "para las pruebas de rednder a futuro no aplique todo en uno ya que me afectas la memoria" — renders only via scripts/render_jobs.py.
+- L3 decisions (verbatim labels): Narración "`say:` por escena"; Subtítulos "Ambos, elegible"; Voces Piper "Descarga automática"; Formato redes "Re-maquetar".
+- L4 Probe: ffmpeg has libass (subtitles) and palettegen; edge-tts 7.4.2 and piper-tts 1.9.0 wheels available for Python 3.13. Engram tools unavailable: this file is the only tracker.
