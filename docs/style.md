@@ -91,6 +91,10 @@ Grain and vignette sit in front of every scene; the background style sits behind
 Renders are memory-hungry (up to ~2.7 GB per effects render). Close heavy apps and render one
 video at a time. `scripts/render_jobs.py` runs the render tests one process at a time: before each
 test it waits until enough RAM is free, and it kills a test whose run drops free RAM below a floor.
+Each test runs in its own `systemd-run --user --scope` capped at `--max-mb` (default 4000, no swap),
+so a runaway render is killed alone instead of taking down the terminal or agent that launched it
+(those often run under their own, lower memory limit). The runner refuses to start (exit 2) when
+no systemd user scope is available.
 
 ```bash
 python scripts/render_jobs.py                          # every render test
@@ -99,4 +103,5 @@ python scripts/render_jobs.py --min-start-mb 5000 --floor-mb 1500 --keep-going
 ```
 
 Each test prints `[n/N] PASS|FAIL|ABORTED <id> <time> free=<MB> lowest=<MB>`, then a `summary:`
-line. Exit codes: 0 all passed, 1 a test failed, 2 bad arguments or no test collected, 3 stopped for low RAM.
+line; `OOM` marks a test killed for exceeding `--max-mb`. Exit codes: 0 all passed, 1 a test failed,
+2 bad arguments, no test collected or no systemd scope, 3 stopped for low RAM or OOM.
