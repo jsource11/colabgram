@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+voice = ["edge-tts>=7", "piper-tts>=1.9"]
 
 [project.scripts]
 colabgram = "colabgram.cli:app"

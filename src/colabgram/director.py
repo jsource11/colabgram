@@ -6,7 +6,6 @@ Each content primitive replaces the stage (the old content dissolves).
 
 from __future__ import annotations
 
-import dataclasses
 import math
 import textwrap
 from html import escape
@@ -41,24 +40,44 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
-from .themes import DEFAULT_BACKGROUND, get_theme
+from .themes import DEFAULT_BACKGROUND, resolve_theme
+from .voice.subtitles import burn_band
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
+VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
+LANDSCAPE_FRAME_WIDTH = 8 * 16 / 9  # scene units across a 16:9 frame
+TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's margin + air
+CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
+
+
+def wrap_width(width: int, frame_width: float) -> int:
+    """Characters per line: ``width`` is for a 16:9 frame; narrower frames wrap sooner."""
+    if frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
+        return width
+    return max(1, round(width * frame_width / LANDSCAPE_FRAME_WIDTH))
 
 
 class Director:
-    def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
+    def __init__(
+        self, scene: Scene, script: dict[str, Any], voice_seconds: list[float | None] | None = None
+    ) -> None:
         self.scene = scene
-        overrides = dict(script.get("palette") or {})
-        if script.get("font"):
-            overrides["font"] = script["font"]
-        self.theme = dataclasses.replace(get_theme(script["theme"]), **overrides)
+        self.voice_seconds = voice_seconds or []
+        self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
+        self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
+        self.theme = resolve_theme(script)
         self.pace = script["pace"]
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
         self.stage_center = DOWN * 0.55
         self.max_w = config.frame_width - 1.6
         self.max_h = config.frame_height - 2.9
+        half = config.frame_height / 2
+        self.stage_bottom = -half + 0.9  # the default bottom margin
+        if script.get("subtitles") == "burn":  # keep the burned-subtitle band free
+            zone = burn_band(config.frame_width, config.frame_height) + CARD_MARGIN
+            self.stage_bottom = max(self.stage_bottom, -half + zone)
+            self._stage_area(half - 2.0)
 
         load_extensions()
         scene.camera.background_color = self.theme.background
@@ -76,6 +95,7 @@ class Director:
         self.scene.play(*anims, **kwargs)
 
     def text(self, value: str, size: int, color: str | None = None, width: int = 44) -> Text:
+        width = wrap_width(width, config.frame_width)
         wrapped = "\n".join(textwrap.fill(line, width) for line in value.splitlines() or [""])
         return Text(
             wrapped,
@@ -119,6 +139,7 @@ class Director:
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
+            start = self.scene.renderer.time
             try:
                 builtin = getattr(self, f"_{item['type']}", None)
                 if builtin is not None:
@@ -127,6 +148,13 @@ class Director:
                     HANDLERS[item["type"]](self, **item["params"])
             except ScriptError as exc:
                 raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
+            spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
+            self.voice_starts.append(start if spoken else None)
+            if spoken:  # the scene lasts at least as long as its voice, plus a breath
+                remaining = start + spoken + VOICE_GAP - self.scene.renderer.time
+                if remaining > 1 / config.frame_rate:
+                    self.scene.wait(remaining)
+            self.scene_ends.append(self.scene.renderer.time)
         self.clear_stage()
         if self.title is not None:
             self.play(style.dissolve(self.title), run_time=0.7)
@@ -149,7 +177,11 @@ class Director:
         parts = [head, bar]
         if subtitle:
             parts.append(self.text(subtitle, 24, self.theme.muted, width=70))
-        group = VGroup(*parts).arrange(DOWN, buff=0.2).to_edge(UP, buff=0.45)
+        group = VGroup(*parts).arrange(DOWN, buff=0.2)
+        if group.width > self.max_w:  # a long subtitle in a narrow frame
+            group.scale_to_fit_width(self.max_w)
+        group.to_edge(UP, buff=0.45)
+        self._stage_below(group)
 
         anims = []
         if self.title is not None:
@@ -166,6 +198,20 @@ class Director:
             self.scene.add(parts[2])
         self.play(*tail, run_time=0.8)
         self.title = group
+
+    def _stage_below(self, title: Mobject) -> None:
+        """Vertical/square frames: the stage starts under the title, whose lines wrap there.
+
+        Landscape keeps its fixed title band.
+        """
+        if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
+            return
+        self._stage_area(min(config.frame_height / 2 - 2.0, title.get_bottom()[1] - TITLE_GAP))
+
+    def _stage_area(self, top: float) -> None:
+        """Stage fit area from ``top`` down to ``stage_bottom``."""
+        self.max_h = top - self.stage_bottom
+        self.stage_center = UP * (top + self.stage_bottom) / 2
 
     def _text(self, text: str, size: str) -> None:
         self.clear_stage()
@@ -218,11 +264,12 @@ class Director:
         except ExpressionError as exc:
             raise ScriptError(str(exc)) from None
         y_lo, y_hi = _y_bounds(ys)
+        x_length = self.max_w * 0.8
         axes = Axes(
             x_range=[x_min, x_max, _nice_step(x_max - x_min)],
             y_range=[y_lo, y_hi, _nice_step(y_hi - y_lo)],
-            x_length=self.max_w * 0.8,
-            y_length=self.max_h * 0.85,
+            x_length=x_length,
+            y_length=min(self.max_h * 0.85, x_length),  # a tall stage: height ≈ width
             tips=False,
             axis_config={"color": self.theme.text, "stroke_width": 2, "include_ticks": True},
         ).move_to(self.stage_center)

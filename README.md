@@ -21,6 +21,23 @@ scenes:
   - plot: { fn: "x**2", range: [-3, 3] }
 ```
 
+## Voice-over and social formats
+
+Add `say:` to any scene and colabgram narrates it (edge-tts online, or Piper fully offline),
+stretches the scene to the voice, ducks the music under it and writes a `.srt` next to the
+video. Render straight to vertical or square with the content re-laid out, burn the
+subtitles in, and get a GIF and a thumbnail too: [docs/voice.md](docs/voice.md).
+
+```yaml
+voice: piper              # edge (default, online) | piper (offline)
+subtitles: burn           # srt (default) | burn
+format: vertical          # landscape | vertical | square
+export: [gif, thumbnail]
+scenes:
+  - title: { text: "Derivadas" }
+    say: "Hoy vemos qué es una derivada"
+```
+
 ## Signature style
 
 colabgram does not use the classic math-video vocabulary (Write, Create, flat FadeIn on black).
@@ -46,6 +63,7 @@ viewers have time to read.
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
+pip install -e ".[voice]"   # optional: voice-over engines (edge-tts, piper-tts)
 ```
 
 System requirements: `ffmpeg`, Cairo and Pango (see the Manim install guide).
@@ -63,6 +81,7 @@ colabgram new guion.yaml                 # starter script
 colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
+colabgram render guion.yaml --format vertical --gif --thumbnail   # social outputs
 colabgram themes                         # aurora, synth, ink, neon, cyber, candy
 colabgram fonts                          # bundled OFL fonts
 colabgram backgrounds                    # background styles
@@ -88,7 +107,9 @@ Scripts are validated before rendering; errors name the scene, e.g.
 
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
 `palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),
-`music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)), `scenes`.
+`music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)),
+`voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)), `scenes`.
+Any scene may also carry `say:`, the text spoken during it.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted
@@ -123,8 +144,8 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 
 - **0.1** core: API, themes, YAML, CLI, signature motion
 - **0.2** visual effects, original background music, neural networks
-- **0.3** visual style: bright themes, own palette, bundled fonts, backgrounds, grain, vignette *(this release)*
-- **0.4** voice-over (edge-tts or offline Piper) with subtitles, export for social media (9:16, square, GIF, thumbnail)
+- **0.3** visual style: bright themes, own palette, bundled fonts, backgrounds, grain, vignette
+- **0.4** voice-over (edge-tts or offline Piper) with subtitles, export for social media (9:16, square, GIF, thumbnail) *(this release)*
 - **0.5** topic library: ready-made scenes (Fourier, DNA helix, physics, CS algorithms)
 - **0.6** `colabgram generate "prompt"`: LLM writes a validated script
 - **1.0** Studio: web canvas with timeline and live preview editing the same script

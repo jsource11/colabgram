@@ -190,7 +190,14 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
 
 
 def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
-    """Validate one serialized scene and return its normalized form."""
+    """Validate one serialized scene and return its normalized form.
+
+    Besides its primitive, a scene may carry ``say``: the voice-over spoken during it.
+    """
+    say = None
+    if isinstance(raw, dict) and "say" in raw:
+        raw = dict(raw)
+        say = raw.pop("say")
     if not isinstance(raw, dict) or len(raw) != 1:
         raise ScriptError(
             f"{_where(index, None)}: must be a mapping with exactly one primitive, "
@@ -234,7 +241,16 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
             sample_domain(params["fn"], *params["range"])
         except ExpressionError as exc:
             raise ScriptError(f"{where}: parameter 'fn' {exc}") from None
-    return {"type": kind, "params": params}
+    scene = {"type": kind, "params": params}
+    if say is not None:
+        scene["say"] = check_say(where, say)
+    return scene
+
+
+def check_say(where: str, say: Any) -> str:
+    if not isinstance(say, str) or not say.strip():
+        raise ScriptError(f"{where}: 'say' must be a non-empty text")
+    return say.strip()
 
 
 def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
@@ -245,7 +261,10 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
         for name, value in scene["params"].items()
         if value is not None and value != prim.param_map[name].default
     }
-    return {scene["type"]: explicit}
+    out: dict[str, Any] = {scene["type"]: explicit}
+    if scene.get("say"):
+        out["say"] = scene["say"]
+    return out
 
 
 def _register_extensions() -> None:

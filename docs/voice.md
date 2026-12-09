@@ -1,0 +1,163 @@
+# Voice-over, subtitles and social formats (v0.4)
+
+colabgram can narrate every scene, write subtitles for the narration, render directly in
+vertical or square frames for social media, and also write a GIF and a thumbnail next to the
+video. Everything is a script key, so it is validated before rendering like the rest.
+
+```yaml
+voice: edge               # or piper (offline)
+subtitles: burn           # srt (default) | burn
+format: vertical          # landscape (default) | vertical | square
+export: [gif, thumbnail]
+scenes:
+  - title: { text: "Derivadas" }
+    say: "Hoy vemos qué es una derivada"
+  - plot: { fn: "x**2" }
+    say: "La pendiente cambia en cada punto"
+```
+
+Full example: [examples/social_vertical.yaml](../examples/social_vertical.yaml).
+
+## Install the voice engines
+
+The text-to-speech engines are an optional extra:
+
+```bash
+pip install 'colabgram[voice]'    # edge-tts and piper-tts
+```
+
+Without it, a script with `say` fails before rendering with
+`voice engine 'edge' needs the 'edge-tts' package: pip install 'colabgram[voice]'`
+(or the same for `piper` / `piper-tts`). Mixing and subtitles need `ffmpeg` and `ffprobe`;
+burned subtitles need an `ffmpeg` built with libass.
+
+## `say`: narration per scene
+
+Any scene can carry a `say` text, spoken while that scene plays:
+
+```yaml
+scenes:
+  - title: "Gradiente descendente"
+    say: "Vamos a bajar una colina paso a paso"
+  - equation: { tex: "x_{n+1} = x_n - \\eta f'(x_n)" }
+    say: "Cada paso va en contra de la pendiente"
+  - plot: { fn: "x**2", range: [-3, 3] }        # no say: this scene is silent
+```
+
+The voice is generated first, then each scene is **stretched** so it lasts at least as long as
+its voice plus a short breath (0.35 s); a scene whose animation is already longer keeps its
+length. Scenes without `say` are silent. An empty text fails with
+`scene 1 (title): 'say' must be a non-empty text`.
+
+In Python, call `.say()` on the scene:
+
+```python
+v = Video(voice="piper", subtitles="burn", format="vertical", export=["gif", "thumbnail"])
+v.title("Derivadas").say("Hoy vemos qué es una derivada")
+v.plot("x**2").say("La pendiente cambia en cada punto")
+v.render("derivadas.mp4", quality="draft")
+```
+
+## `voice`: engine and voice
+
+| Engine | Needs | Default voice |
+|---|---|---|
+| `edge` | internet while rendering (Microsoft Edge online voices, best quality) | `es-MX-DaliaNeural` |
+| `piper` | internet once, then offline | `es_MX-ald-medium` |
+
+When the script has `say` but no `voice` key, `edge` is used with its default voice.
+
+```yaml
+voice: piper                                     # shorthand: engine with its default voice
+# or
+voice: { engine: edge, voice: es-ES-AlvaroNeural }      # any edge voice name
+voice: { engine: piper, voice: es_ES-davefx-medium }    # any piper voice name
+voice: { engine: piper, voice: voces/mi_voz.onnx }      # your own piper model file
+```
+
+Valid keys are `engine` and `voice`. Edge voices look like `es-MX-DaliaNeural`; piper voices
+are a name like `es_MX-ald-medium` or a path to a `.onnx` model.
+
+**Piper models.** The first time a piper voice name is used, its model is downloaded to
+`~/.cache/colabgram/piper` (or `$XDG_CACHE_HOME/colabgram/piper`); later renders are fully
+offline. To use another model, give its `.onnx` path (relative to the script's folder); its
+`.onnx.json` config must sit next to it, otherwise the script fails with
+`piper model config not found: '…/mi_voz.onnx.json' (download it next to the .onnx model)`.
+
+Network problems also fail before anything is rendered: edge says
+`edge-tts could not speak scene 1: …; check your internet connection or use voice: piper (offline)`,
+and a piper download that cannot reach the internet says
+`… connect to the internet once or set voice to a .onnx model path`.
+
+Errors:
+
+```text
+unknown voice engine 'azure'; valid: edge, piper
+edge voice 'Dalia' must look like 'es-MX-DaliaNeural'
+piper voice 'mivoz' must be a name like 'es_MX-ald-medium' or a path to a .onnx model
+```
+
+## Voice and music
+
+The voice is mixed with the background [music](music.md). While the voice speaks, the music
+is **ducked** (pushed down under the voice) and comes back up in the pauses, so you can keep
+`music:` in narrated videos without lowering its volume by hand.
+
+## `subtitles`: .srt and burned-in
+
+| Mode | Result |
+|---|---|
+| `srt` (default) | a `<video>.srt` file next to the video |
+| `burn` | the same `.srt`, and the subtitles are also drawn into the video (useful for social media, where videos often play muted) |
+
+A `.srt` is written **whenever a scene has `say`**. Each scene's text is shown during its voice,
+split into cues of at most two lines of 42 characters (at sentence ends, then commas, then
+spaces), each shown for a time proportional to its length. Burned subtitles use the theme's
+text color and font, sized to the frame. With `subtitles: burn` the content is laid out above
+the subtitle band, so subtitles never cover it.
+
+`subtitles: on` fails with `unknown subtitles mode 'on'; valid: srt, burn`.
+
+## `format`: landscape, vertical, square
+
+| Format | Aspect | `draft` | `medium` | `high` | `4k` |
+|---|---|---|---|---|---|
+| `landscape` (default) | 16:9 | 854×480 | 1280×720 | 1920×1080 | 3840×2160 |
+| `vertical` | 9:16 (Reels, Shorts, TikTok) | 480×854 | 720×1280 | 1080×1920 | 2160×3840 |
+| `square` | 1:1 | 480×480 | 720×720 | 1080×1080 | 2160×2160 |
+
+The video is rendered **directly in the format** and the content is re-laid out for it, so it
+looks native rather than cropped or letterboxed: titles wrap to the narrow width, the stage
+starts under the title, and texts, cards and equations shrink to fit. In frames taller than
+wide, plots are kept about as tall as they are wide instead of stretching. A bottom band is
+kept free only with `subtitles: burn`; otherwise the content uses the full height.
+
+`format: portrait` fails with `unknown format 'portrait'; valid: landscape, vertical, square`.
+
+## `export`: GIF and thumbnail
+
+```yaml
+export: [gif, thumbnail]
+```
+
+| Output | File | What |
+|---|---|---|
+| `gif` | `<video>.gif` | the **whole** video, looping, at the video's resolution and frame rate |
+| `thumbnail` | `<video>.png` | one frame: the **end of the first scene** (usually the finished title) |
+
+Both are taken from the final mp4, so the format and burned subtitles are already in them.
+The GIF has no audio and can be **large**, since it keeps every frame at full size; render with
+`-q draft` or `-q medium` when the GIF is what you share. `export: [mp3]` fails with
+`unknown export 'mp3'; valid: gif, thumbnail`, and a single string fails with
+`'export' must be a list of: gif, thumbnail`.
+
+## CLI
+
+```bash
+colabgram render guion.yaml --format vertical       # override the script's format
+colabgram render guion.yaml --gif --thumbnail       # add to the script's export list
+colabgram check guion.yaml                          # validate voice, subtitles, format, export
+```
+
+`--format` takes `landscape`, `vertical` or `square`. `--gif` and `--thumbnail` add `gif` and
+`thumbnail` to the script's `export`. `voice` and `subtitles` are set in the script.

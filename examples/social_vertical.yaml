@@ -1,0 +1,18 @@
+# colabgram render examples/social_vertical.yaml -q draft
+# Narrated vertical video (9:16) with burned subtitles, plus a GIF and a thumbnail.
+# Needs: pip install 'colabgram[voice]' (piper downloads its voice once to ~/.cache/colabgram)
+theme: neon
+voice: piper
+subtitles: burn
+format: vertical
+export: [gif, thumbnail]
+music: focus
+scenes:
+  - title: { text: "¿Qué es una derivada?", subtitle: "en 20 segundos" }
+    say: "¿Qué es una derivada? Te lo explico en veinte segundos."
+  - plot: { fn: "x**2", range: [-3, 3], label: "x^2" }
+    say: "Mira esta curva: en cada punto, su inclinación es distinta."
+  - equation: { tex: "f'(x) = 2x", highlight: ["2x"], caption: "La pendiente en cada punto" }
+    say: "La derivada mide esa inclinación. Para equis al cuadrado, vale dos equis."
+  - text: "Más pendiente, más rápido cambia la función."
+    say: "Cuanto más grande la derivada, más rápido cambia la función."
