@@ -66,9 +66,9 @@ def scope_cmd(max_mb: int) -> list[str]:
     """Prefix that runs a command in its own capped systemd user scope; exit 2 when unavailable."""
     os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     exe = shutil.which("systemd-run")
-    cmd = [exe or "systemd-run", "--user", "--scope", "--quiet", "--collect",
+    cmd = [exe or "systemd-run", "--user", "--scope", "--quiet",
            "-p", f"MemoryMax={max_mb}M", "-p", "MemorySwapMax=0", "--"]
-    probe = subprocess.run([*cmd, "true"], capture_output=True, text=True) if exe else None
+    probe = subprocess.run([*cmd[:3], "--collect", *cmd[3:], "true"], capture_output=True, text=True) if exe else None
     if probe is None or probe.returncode != 0:
         detail = probe.stderr.strip() if probe else "systemd-run not found"
         print(f"cannot isolate tests in a systemd scope ({detail}); refusing to run renders "
@@ -77,12 +77,22 @@ def scope_cmd(max_mb: int) -> list[str]:
     return cmd
 
 
-def run_one(test_id: str, floor_mb: int, scope: list[str]) -> tuple[str, int]:
+def scope_oom_killed(unit: str) -> bool:
+    """True when the kernel OOM-killed any process of the scope (pytest or a child like ffmpeg).
+
+    The scope is not --collect'ed so its Result survives the exit; reset it afterwards."""
+    ctl = ["systemctl", "--user"]
+    result = subprocess.run([*ctl, "show", "-p", "Result", "--value", unit], capture_output=True, text=True)
+    subprocess.run([*ctl, "reset-failed", unit], capture_output=True)
+    return result.stdout.strip() == "oom-kill"
+
+
+def run_one(test_id: str, floor_mb: int, scope: list[str], unit: str) -> tuple[str, int]:
     """Run one test in its own capped scope and process group; return (status, lowest free)."""
     killed = False
     with tempfile.TemporaryFile(mode="w+") as log:
         proc = subprocess.Popen(
-            [*scope, sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test_id],
+            [*scope[:-1], f"--unit={unit}", "--", sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test_id],
             cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, text=True, start_new_session=True,
         )
         lowest = available_mb()
@@ -101,7 +111,7 @@ def run_one(test_id: str, floor_mb: int, scope: list[str]) -> tuple[str, int]:
                 killed = True
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
-        if proc.returncode == -signal.SIGKILL and not killed:  # the kernel hit the scope cap
+        if scope_oom_killed(unit) and not killed:  # the kernel hit the scope cap
             return "OOM", lowest
         if proc.returncode != 0:
             log.seek(0)
@@ -121,6 +131,8 @@ def main() -> int:
     ap.add_argument("--wait", type=float, default=300, help="seconds to wait for RAM before stopping")
     ap.add_argument("--keep-going", action="store_true", help="continue after a failed test")
     args = ap.parse_args()
+    if args.max_mb <= 0:
+        ap.error("--max-mb must be positive")
     if args.floor_mb >= args.min_start_mb:
         ap.error("--floor-mb must be below --min-start-mb")
 
@@ -142,7 +154,7 @@ def main() -> int:
             low_ram = True
             break
         start = time.monotonic()
-        status, lowest = run_one(test_id, args.floor_mb, scope)
+        status, lowest = run_one(test_id, args.floor_mb, scope, f"render-jobs-{os.getpid()}-{n}.scope")
         print(f"[{n}/{len(ids)}] {status} {test_id} {time.monotonic() - start:.0f}s "
               f"free={free}MB lowest={lowest}MB", flush=True)
         if status == "PASS":

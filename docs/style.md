@@ -103,5 +103,5 @@ python scripts/render_jobs.py --min-start-mb 5000 --floor-mb 1500 --keep-going
 ```
 
 Each test prints `[n/N] PASS|FAIL|ABORTED <id> <time> free=<MB> lowest=<MB>`, then a `summary:`
-line; `OOM` marks a test killed for exceeding `--max-mb`. Exit codes: 0 all passed, 1 a test failed,
+line; `OOM` marks a test whose scope (pytest or a child such as ffmpeg) exceeded `--max-mb`. Exit codes: 0 all passed, 1 a test failed,
 2 bad arguments, no test collected or no systemd scope, 3 stopped for low RAM or OOM.

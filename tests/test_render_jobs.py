@@ -92,6 +92,28 @@ def test_test_over_its_cap_is_killed_alone_and_stops_the_run(repo_tmp):
     assert "summary: 0 passed, 0 failed, 1 aborted, 0 not run" in result.stdout
 
 
+CHILD_HOG = """
+import subprocess, sys
+
+def test_child_hog():
+    assert subprocess.run([sys.executable, "-c", "b = bytearray(800 * 1024 * 1024)"]).returncode == 0
+"""
+
+
+def test_child_process_over_the_cap_is_reported_as_oom(repo_tmp):
+    result = run("--min-start-mb", "2", "--floor-mb", "1", "--max-mb", "300", "-m", "not render",
+                 write_test(repo_tmp, CHILD_HOG))
+    assert result.returncode == 3, result.stdout + result.stderr
+    assert "[1/1] OOM" in result.stdout
+    assert "summary: 0 passed, 0 failed, 1 aborted, 0 not run" in result.stdout
+
+
+def test_non_positive_cap_is_rejected():
+    result = run("--max-mb", "0")
+    assert result.returncode == 2
+    assert "--max-mb must be positive" in result.stderr
+
+
 def test_refuses_to_run_without_an_isolated_scope():
     env = {"PATH": "/nonexistent", "HOME": str(Path.home())}
     result = run("-m", "not render", "-k", "deep_expressions", FAST_ID, env=env)

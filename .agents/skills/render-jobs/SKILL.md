@@ -46,7 +46,7 @@ in its own `systemd-run --user --scope` capped at `--max-mb`, outside the shell'
 1. `free -m`; if `available` < 4000 MB tell the user what is using RAM and ask before continuing.
 2. Launch one `bash_background` job with the runner command; keep its job id.
 3. On the exit notice read the log: per-test lines `[n/N] PASS|FAIL|ABORTED id time free= lowest=`
-   and the `summary:` line (`OOM` = the test exceeded `--max-mb` and was killed alone).
+   and the `summary:` line (`OOM` = the test or a child such as ffmpeg exceeded `--max-mb`; killed alone).
 4. Exit codes: 0 all passed; 1 a test failed (fix, then rerun only that id); 2 bad arguments, nothing
    collected or no systemd scope (report it; never run renders unisolated as a workaround);
    3 stopped for low RAM or OOM (report free RAM and the next test; do not retry blindly).
