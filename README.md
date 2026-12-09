@@ -1,0 +1,125 @@
+# colabgram
+
+Animated explainer videos from **one line per idea**, with a **signature motion language**
+of its own. Built as an independent library on top of [Manim Community](https://www.manim.community/)
+(used as a dependency, not a fork).
+
+```python
+from colabgram import Video
+
+v = Video(theme="aurora")
+v.title("¿Qué es una red neuronal?")
+v.equation(r"y = \sigma(Wx + b)").highlight("W")
+v.render("intro.mp4")
+```
+
+```yaml
+# guion.yaml  ->  colabgram render guion.yaml
+theme: synth
+scenes:
+  - title: "Gradiente descendente"
+  - plot: { fn: "x**2", range: [-3, 3] }
+```
+
+## Signature style
+
+colabgram does not use the classic math-video vocabulary (Write, Create, flat FadeIn on black).
+Every primitive uses the same motion language (`colabgram/style.py`):
+
+| Effect | What it does |
+|---|---|
+| **materialize** | parts converge from a scattered cloud and snap into place |
+| **light pen** | a glowing tip draws strokes, then a halo lights up |
+| **glass cards** | text and math sit on translucent cards that unfold from a line of light |
+| **dissolve** | outgoing content drifts upward and evaporates |
+| **constellation** | living background of slowly rotating, linked dots over radial light |
+| **spotlight** | a breathing rounded halo marks highlighted parts of an equation |
+| **comet** | a glowing dot runs along every plotted curve |
+| **snap** | back-out easing with a small overshoot, used everywhere |
+
+Layout is automatic: the title is pinned at the top, content fills the stage and replaces
+the previous content. You never pass coordinates. Pauses scale with the amount of text so
+viewers have time to read.
+
+## Install
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+System requirements: `ffmpeg`, Cairo and Pango (see the Manim install guide).
+LaTeX is **optional**: with `latex` + `dvisvgm` installed equations use LaTeX; otherwise
+colabgram falls back to matplotlib mathtext automatically. For full LaTeX on Debian/Ubuntu:
+
+```bash
+sudo apt install texlive-latex-base texlive-latex-extra texlive-fonts-recommended dvisvgm
+```
+
+## Commands
+
+```bash
+colabgram new guion.yaml                 # starter script
+colabgram check guion.yaml               # validate only, instant
+colabgram render guion.yaml -q draft     # draft | medium | high | 4k
+colabgram render guion.yaml -o out/video.mp4
+colabgram themes                         # aurora, synth, ink
+colabgram primitives                     # primitives and their parameters
+```
+
+Scripts are validated before rendering; errors name the scene, e.g.
+`error: scene 2 (plot): unknown parameter 'rnge'; valid: fn, range, label, color`.
+
+## Primitives
+
+| Primitive | Shorthand | Parameters (`*` required) |
+|---|---|---|
+| `title` | `- title: "Text"` | `text*`, `subtitle` |
+| `text` | `- text: "..."` | `text*`, `size` (small, medium, large) |
+| `bullets` | `- bullets: [a, b]` | `items*` |
+| `equation` | `- equation: "E=mc^2"` | `tex*`, `highlight` (list), `caption` |
+| `plot` | `- plot: "sin(x)"` | `fn*`, `range` [min, max], `label`, `color` (primary, secondary, accent) |
+| `shape` | `- shape: star` | `kind*` (circle, square, triangle, hexagon, star), `label`, `color` |
+| `wait` | `- wait: 2` | `seconds` |
+
+Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow), `scenes`.
+
+Plot expressions are evaluated safely (whitelisted math only: `x`, numbers, `+ - * / ** %`,
+`sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted
+sources such as AI generators.
+
+## Themes
+
+| Theme | Look |
+|---|---|
+| `aurora` | deep night, teal/violet aurora light, glowing strokes |
+| `synth` | retro-futurist sunset: magenta, orange, electric blue |
+| `ink` | editorial paper, ink strokes, vermilion accent |
+
+## Architecture
+
+```
+Video (Python API) ─┐
+YAML / CLI ─────────┼─► script contract (primitives.py, script.py) ─► Director ─► Manim ─► mp4
+AI / Studio (next) ─┘          validated dict, no manim import          style.py motion language
+```
+
+The script dict is the single contract: `Video.to_dict()` / `Video.from_dict()` round-trip
+losslessly, which is what the future AI generator and canvas Studio will read and write.
+
+## Roadmap
+
+- **0.1** core: API, themes, YAML, CLI, signature motion *(this release)*
+- **0.2** ML module: neural networks, layers, convolutions, forward pass (rewriting ManimML ideas)
+- **0.3** `colabgram generate "prompt"`: LLM writes a validated script
+- **0.4** voice-over / subtitles synced to the timeline, post effects
+- **1.0** Studio: web canvas with timeline and live preview editing the same script
+
+## Development
+
+```bash
+pytest -m "not render"   # fast contract + CLI tests
+pytest -m render         # real renders in every theme (slow)
+```
+
+License: MIT.

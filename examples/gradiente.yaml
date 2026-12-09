@@ -1,0 +1,12 @@
+# colabgram render examples/gradiente.yaml -q high
+theme: synth
+scenes:
+  - title: { text: "Gradiente descendente", subtitle: "Cómo aprende una red, paso a paso" }
+  - text: "Buscamos el punto más bajo de una función de error."
+  - plot: { fn: "x**2", range: [-3, 3], label: "L(w) = w^2" }
+  - equation:
+      tex: "w_{t+1} = w_t - \\eta \\nabla L(w_t)"
+      highlight: ["\\eta"]
+      caption: "η es la tasa de aprendizaje"
+  - bullets: ["η grande: salta y diverge", "η chico: lento pero estable", "η justo: converge rápido"]
+  - shape: { kind: star, label: "Mínimo encontrado" }
