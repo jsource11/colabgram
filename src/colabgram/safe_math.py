@@ -82,7 +82,10 @@ def _eval(node: ast.AST, x: float) -> float:
     if isinstance(node, ast.Expression):
         return _eval(node.body, x)
     if isinstance(node, ast.BinOp):
-        return _BINOPS[type(node.op)](_eval(node.left, x), _eval(node.right, x))
+        result = _BINOPS[type(node.op)](_eval(node.left, x), _eval(node.right, x))
+        if isinstance(result, complex):  # e.g. (-8) ** 0.5
+            raise ValueError("complex result")
+        return result
     if isinstance(node, ast.UnaryOp):
         return _UNARY[type(node.op)](_eval(node.operand, x))
     if isinstance(node, ast.Constant):
@@ -117,7 +120,7 @@ def sample_domain(source: str, x_min: float, x_max: float) -> tuple[list[float],
     for x in xs:
         try:
             y = f(x)
-        except (ValueError, ZeroDivisionError, OverflowError):
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
             y = math.nan
         if not math.isfinite(y):
             raise ExpressionError(

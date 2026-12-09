@@ -78,7 +78,7 @@ Scripts are validated before rendering; errors name the scene, e.g.
 | `text` | `- text: "..."` | `text*`, `size` (small, medium, large) |
 | `bullets` | `- bullets: [a, b]` | `items*` |
 | `equation` | `- equation: "E=mc^2"` | `tex*`, `highlight` (list), `caption` |
-| `plot` | `- plot: "sin(x)"` | `fn*`, `range` [min, max], `label`, `color` (primary, secondary, accent) |
+| `plot` | `- plot: "sin(x)"` | `fn*`, `range` [min, max] (within ±1e6, span ≥ 1e-6), `label`, `color` (primary, secondary, accent) |
 | `shape` | `- shape: star` | `kind*` (circle, square, triangle, hexagon, star), `label`, `color` |
 | `wait` | `- wait: 2` | `seconds` |
 

@@ -17,6 +17,8 @@ from typing import Any
 from .safe_math import ExpressionError, compile_expression, sample_domain
 
 COLOR_ROLES = ("primary", "secondary", "accent")
+RANGE_LIMIT = 1e6
+MIN_RANGE_SPAN = 1e-6
 
 
 class ScriptError(ValueError):
@@ -164,8 +166,13 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
             or len(value) != 2
             or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
             or not value[0] < value[1]
+            or max(abs(value[0]), abs(value[1])) > RANGE_LIMIT
+            or value[1] - value[0] < MIN_RANGE_SPAN
         ):
-            raise fail("must be [min, max] with min < max")
+            raise fail(
+                f"must be [min, max] with min < max, within ±{RANGE_LIMIT:g} "
+                f"and at least {MIN_RANGE_SPAN:g} apart"
+            )
         return [float(value[0]), float(value[1])]
     raise AssertionError(param.kind)
 

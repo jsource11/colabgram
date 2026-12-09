@@ -81,3 +81,33 @@ def test_domain_checked_before_rendering(scene, message):
 def test_escape_attempts_rejected(expr):
     with pytest.raises(ScriptError, match=r"^scene 1 \(plot\): parameter 'fn'"):
         normalize_scene(0, {"plot": expr})
+
+
+@pytest.mark.parametrize("expr", ["x**0.5", "(-8)**(1/3)", "sin((x-5)**0.5)", "((x-5)**0.5)%2"])
+def test_complex_results_are_script_errors(expr):
+    with pytest.raises(ScriptError, match=r"^scene 1 \(plot\): parameter 'fn' .*undefined"):
+        normalize_scene(0, {"plot": {"fn": expr, "range": [-3, 3]}})
+
+
+def test_sqrt_power_on_positive_range_still_ok():
+    normalize_scene(0, {"plot": {"fn": "x**0.5", "range": [0, 4]}})
+
+
+@pytest.mark.parametrize("rng", [[0.0, 1e-300], [-1e308, 1e308], [0, 1e7]])
+def test_degenerate_or_huge_ranges_rejected(rng):
+    with pytest.raises(
+        ScriptError, match=r"parameter 'range' must be \[min, max\] with min < max"
+    ):
+        normalize_scene(0, {"plot": {"fn": "x", "range": rng}})
+
+
+@pytest.mark.parametrize("ys", [[0.0, 3e-12], [5.0, 5.0], [-1e-308, 1e-308]])
+def test_tiny_value_spans_get_a_drawable_axis(ys):
+    import math
+
+    from colabgram.director import _nice_step, _y_bounds
+
+    lo, hi = _y_bounds(ys)
+    assert hi - lo >= 1.0
+    step = _nice_step(hi - lo)
+    assert math.isfinite(step) and (hi - lo) / step <= 12

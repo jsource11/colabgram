@@ -38,7 +38,7 @@ from manim import (
 from . import style
 from .mathtext import build_equation
 from .primitives import ScriptError
-from .safe_math import ExpressionError, compile_expression, sample_domain
+from .safe_math import ExpressionError, sample_domain
 from .themes import get_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
@@ -199,17 +199,12 @@ class Director:
 
     def _plot(self, fn: str, range: list[float], label: str | None, color: str) -> None:  # noqa: A002
         self.clear_stage()
-        f = compile_expression(fn)
         x_min, x_max = range
         try:
-            _, ys = sample_domain(fn, x_min, x_max)
+            xs, ys = sample_domain(fn, x_min, x_max)
         except ExpressionError as exc:
             raise ScriptError(str(exc)) from None
-        y_lo, y_hi = float(min(ys)), float(max(ys))
-        if math.isclose(y_lo, y_hi):
-            y_lo, y_hi = y_lo - 1, y_hi + 1
-        pad = (y_hi - y_lo) * 0.1
-        y_lo, y_hi = y_lo - pad, y_hi + pad
+        y_lo, y_hi = _y_bounds(ys)
         axes = Axes(
             x_range=[x_min, x_max, _nice_step(x_max - x_min)],
             y_range=[y_lo, y_hi, _nice_step(y_hi - y_lo)],
@@ -220,7 +215,9 @@ class Director:
         ).move_to(self.stage_center)
         axes.set_stroke(opacity=0.45)
         stroke = self.role(color)
-        graph: VMobject = axes.plot(f, x_range=[x_min, x_max], color=stroke, stroke_width=4)
+        # Draw from the validated samples only: no new evaluations at render time.
+        graph = VMobject().set_points_smoothly([axes.c2p(x, y) for x, y in zip(xs, ys)])
+        graph.set_stroke(stroke, width=4)
         glow = style.halo(graph, stroke) if self.theme.glow else VGroup()
 
         axes_in = style.materialize(axes, run_time=self.t(0.9))
@@ -283,6 +280,16 @@ class Director:
 def reading_time(text: str) -> float:
     """Seconds a viewer needs to read ``text`` (~3.3 words/s, min 1.2s)."""
     return max(1.2, 0.8 + len(text.split()) * 0.3)
+
+
+def _y_bounds(ys: list[float]) -> tuple[float, float]:
+    """Padded y-axis bounds; spans too small to draw become a unit window."""
+    lo, hi = float(min(ys)), float(max(ys))
+    if hi - lo < 1e-6 * max(abs(lo), abs(hi), 1.0):
+        mid = (lo + hi) / 2
+        return mid - 1.0, mid + 1.0
+    pad = (hi - lo) * 0.1
+    return lo - pad, hi + pad
 
 
 def _nice_step(span: float) -> float:
