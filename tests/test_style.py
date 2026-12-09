@@ -219,3 +219,101 @@ def test_each_bundled_font_is_really_used_not_a_fallback(tmp_path, monkeypatch):
         widths = {name: round(Text(sample, font=name).width, 3) for name in FONT_NAMES}
     assert all(abs(w - fallback) > 0.01 for w in widths.values()), widths
     assert len(set(widths.values())) == len(FONT_NAMES), widths
+
+
+# -- S1 backgrounds, grain, vignette ---------------------------------------------
+STYLES = ["constellation", "gradient", "aurora", "grid", "plain"]
+
+
+def test_background_shorthand_mapping_defaults_and_round_trip(tmp_path):
+    script = normalize_script({"background": "aurora", "scenes": SCENES})
+    assert script["background"] == {"style": "aurora", "grain": 0.0, "vignette": 0.0}
+    assert normalize_script({"scenes": SCENES})["background"] == {
+        "style": "constellation", "grain": 0.0, "vignette": 0.0
+    }
+    v = Video(theme="neon", background={"style": "grid", "grain": 0.4, "vignette": 1})
+    v.title("x")
+    assert v.to_dict()["background"] == {"style": "grid", "grain": 0.4, "vignette": 1.0}
+    path = tmp_path / "b.yaml"
+    path.write_text(v.to_yaml(), encoding="utf-8")
+    assert Video.from_yaml(path).to_dict() == v.to_dict()
+    only_style = Video(background="gradient")
+    only_style.title("x")
+    assert only_style.to_dict()["background"] == "gradient"
+    plain = Video()
+    plain.title("x")
+    assert "background" not in plain.to_dict()
+
+
+@pytest.mark.parametrize(
+    ("background", "message"),
+    [
+        (3, "'background' must be a style name or a mapping with: style, grain, vignette"),
+        ({"style": "grid", "blur": 1}, "'background' has unknown key 'blur'; valid: style, grain, vignette"),
+        ("stars", f"unknown background style 'stars'; valid: {', '.join(STYLES)}"),
+        ({"grain": 1.5}, "'background.grain' must be a number between 0 and 1"),
+        ({"vignette": True}, "'background.vignette' must be a number between 0 and 1"),
+    ],
+)
+def test_invalid_background_messages(background, message):
+    with pytest.raises(ScriptError) as exc:
+        normalize_script({"background": background, "scenes": SCENES})
+    assert str(exc.value) == message
+
+
+def test_cli_backgrounds_lists_styles():
+    result = runner.invoke(app, ["backgrounds"])
+    assert result.exit_code == 0
+    assert [line.split()[0] for line in result.stdout.splitlines()] == STYLES
+
+
+def test_cli_rejects_bad_background_before_rendering(tmp_path):
+    path = tmp_path / "bad.yaml"
+    path.write_text("background: {grain: 2}\nscenes:\n  - wait: 1\n", encoding="utf-8")
+    result = runner.invoke(app, ["render", str(path), "-q", "draft"])
+    assert result.exit_code == 1
+    assert result.stderr == "error: 'background.grain' must be a number between 0 and 1\n"
+    assert not (tmp_path / "bad.mp4").exists()
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_director_layers_background_behind_and_overlays_in_front(style):
+    from colabgram.director import Director
+
+    scene = _FakeScene()
+    spec = {"style": style, "grain": 0.5, "vignette": 0.5}
+    Director(scene, normalize_script({"theme": "cyber", "background": spec, "scenes": SCENES}))
+    assert scene.camera.background_color == THEMES["cyber"].background
+    behind = [m for m in scene.added if m.z_index < 0]
+    front = [m for m in scene.added if m.z_index > 0]
+    assert len(front) == 2  # grain + vignette above every scene
+    assert (len(behind) == 0) == (style == "plain")
+
+
+def test_director_adds_no_overlay_when_grain_and_vignette_are_off():
+    from colabgram.director import Director
+
+    scene = _FakeScene()
+    Director(scene, normalize_script({"background": "plain", "scenes": SCENES}))
+    assert scene.added == []
+
+
+def test_grain_changes_every_frame():
+    from colabgram.style import film_grain
+
+    grain = film_grain(0.6)
+    before = grain.pixel_array.copy()
+    grain.update(1 / 30)
+    assert (grain.pixel_array != before).any()
+    assert grain.pixel_array[..., 3].max() > 0
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("style", STYLES)
+def test_render_each_background_style(tmp_path, style):
+    v = Video(theme="neon", pace=0.2, background={"style": style, "grain": 0.5, "vignette": 0.6})
+    v.title("Fondo", subtitle=style)
+    v.text("contenido encima del fondo")
+    v.wait(0.5)
+    out = v.render(tmp_path / "bg.mp4", quality="draft")
+    assert out.exists() and out.stat().st_size > 5_000

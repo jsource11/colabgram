@@ -59,14 +59,16 @@ class Video:
         music: Any = None,
         palette: dict[str, str] | None = None,
         font: str | None = None,
+        background: Any = None,
     ) -> None:
-        # Validate theme/pace/palette/font/music through the same contract as scripts.
+        # Validate theme/pace/palette/font/background/music through the same contract as scripts.
         script = normalize_script(
             {
                 "theme": theme,
                 "pace": pace,
                 "palette": palette,
                 "font": font,
+                "background": background,
                 "music": music,
                 "scenes": [{"wait": 0}],
             }
@@ -75,6 +77,7 @@ class Video:
         self.pace = float(pace)
         self.palette: dict[str, str] | None = script["palette"]
         self.font: str | None = script["font"]
+        self.background: dict[str, Any] = script["background"]
         self._music: dict[str, Any] | None = script["music"]
         self._scenes: list[dict[str, Any]] = []
 
@@ -164,6 +167,7 @@ class Video:
             "pace": self.pace,
             "palette": self.palette,
             "font": self.font,
+            "background": self.background,
             "music": self._music,
             "scenes": list(self._scenes),
         }
@@ -180,6 +184,7 @@ class Video:
         video = cls(theme=script["theme"], pace=script["pace"])
         video.palette = script.get("palette")
         video.font = script.get("font")
+        video.background = script["background"]
         video._music = script.get("music")
         video._scenes = script["scenes"]
         return video

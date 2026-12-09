@@ -10,9 +10,16 @@ import re
 import yaml
 
 from .primitives import ScriptError, normalize_scene, serialize_scene
-from .themes import DEFAULT_THEME, PALETTE_ROLES, UnknownThemeError, get_theme
+from .themes import (
+    BACKGROUNDS,
+    DEFAULT_BACKGROUND,
+    DEFAULT_THEME,
+    PALETTE_ROLES,
+    UnknownThemeError,
+    get_theme,
+)
 
-TOP_LEVEL_KEYS = ("theme", "pace", "palette", "font", "music", "scenes")
+TOP_LEVEL_KEYS = ("theme", "pace", "palette", "font", "background", "music", "scenes")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
@@ -120,6 +127,41 @@ def normalize_font(raw: Any) -> str | None:
     return raw
 
 
+def normalize_background(raw: Any) -> dict[str, Any]:
+    """Validate the ``background`` key: a style name or {style, grain, vignette}."""
+    keys = tuple(DEFAULT_BACKGROUND)
+    if raw is None:
+        return dict(DEFAULT_BACKGROUND)
+    if isinstance(raw, str):
+        raw = {"style": raw}
+    if not isinstance(raw, dict):
+        raise ScriptError(
+            f"'background' must be a style name or a mapping with: {', '.join(keys)}"
+        )
+    unknown = [k for k in raw if k not in keys]
+    if unknown:
+        raise ScriptError(f"'background' has unknown key '{unknown[0]}'; valid: {', '.join(keys)}")
+    background = {**DEFAULT_BACKGROUND, **raw}
+    if not isinstance(background["style"], str) or background["style"] not in BACKGROUNDS:
+        raise ScriptError(
+            f"unknown background style '{background['style']}'; "
+            f"valid: {', '.join(BACKGROUNDS)}"
+        )
+    for key in ("grain", "vignette"):
+        value = background[key]
+        if not _number(value) or not 0 <= value <= 1:
+            raise ScriptError(f"'background.{key}' must be a number between 0 and 1")
+        background[key] = float(value)
+    return background
+
+
+def serialize_background(background: dict[str, Any]) -> Any:
+    """Inverse of normalize_background: style shorthand when grain/vignette are off."""
+    if background["grain"] == 0 and background["vignette"] == 0:
+        return background["style"]
+    return dict(background)
+
+
 def serialize_music(music: dict[str, Any] | None) -> Any:
     """Inverse of normalize_music: preset shorthand when everything is default."""
     if music is None:
@@ -155,6 +197,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
     palette = normalize_palette(data.get("palette"))
     font = normalize_font(data.get("font"))
+    background = normalize_background(data.get("background"))
     music = normalize_music(data.get("music"), base_dir)
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -164,6 +207,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "pace": float(pace),
         "palette": palette,
         "font": font,
+        "background": background,
         "music": music,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
@@ -177,6 +221,9 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["palette"] = dict(script["palette"])
     if script.get("font"):
         out["font"] = script["font"]
+    background = script.get("background") or DEFAULT_BACKGROUND
+    if background != DEFAULT_BACKGROUND:
+        out["background"] = serialize_background(background)
     if script.get("music") is not None:
         out["music"] = serialize_music(script["music"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]

@@ -26,7 +26,9 @@ from manim import (
     AnimationGroup,
     Circle,
     Dot,
+    ImageMobject,
     LaggedStart,
+    ManimColor,
     Line,
     Mobject,
     MoveAlongPath,
@@ -277,12 +279,7 @@ def constellation(theme: Theme, count: int = 70, seed: int = 3) -> VGroup:
     """Radial light + slowly rotating field of linked dots (the living backdrop)."""
     rng = np.random.default_rng(seed)
     w, h = config.frame_width, config.frame_height
-    light = VGroup(
-        *[
-            Circle(radius=r, stroke_width=0).set_fill(theme.background_light, opacity=0.07)
-            for r in np.linspace(w * 0.55, w * 0.08, 12)
-        ]
-    ).move_to(ORIGIN + UP * 0.3)
+    light = radial_light(theme)
 
     span = max(w, h) * 0.75
     points = [np.array([*rng.uniform(-span, span, 2), 0.0]) for _ in range(count)]
@@ -307,6 +304,138 @@ def constellation(theme: Theme, count: int = 70, seed: int = 3) -> VGroup:
     field = VGroup(links, dots)
     field.add_updater(lambda m, dt: m.rotate(dt * 0.025, about_point=ORIGIN))
     return VGroup(light, field)
+
+
+# -- backgrounds and overlays (script ``background``) -------------------------------
+BEHIND, IN_FRONT = -100, 100
+
+
+def _rgb(color: str) -> np.ndarray:
+    return np.array(ManimColor(color).to_rgb())
+
+
+def _full_frame(rgba: np.ndarray) -> ImageMobject:
+    """Stretch a small RGBA array over the whole frame (bicubic upsampling)."""
+    image = ImageMobject(rgba)
+    image.stretch_to_fit_width(config.frame_width)
+    image.stretch_to_fit_height(config.frame_height)
+    return image
+
+
+def radial_light(theme: Theme) -> VGroup:
+    w = config.frame_width
+    return VGroup(
+        *[
+            Circle(radius=r, stroke_width=0).set_fill(theme.background_light, opacity=0.07)
+            for r in np.linspace(w * 0.55, w * 0.08, 12)
+        ]
+    ).move_to(ORIGIN + UP * 0.3)
+
+
+def gradient(theme: Theme, size: tuple[int, int] = (320, 180)) -> ImageMobject:
+    """Static diagonal gradient background -> background_light, with a soft primary glow."""
+    w, h = size
+    x, y = np.meshgrid(np.linspace(0, 1, w), np.linspace(0, 1, h))
+    t = np.clip(0.6 * x + 0.4 * (1 - y), 0, 1)[..., None] ** 1.2
+    rgb = (1 - t) * _rgb(theme.background) + t * _rgb(theme.background_light)
+    glow = np.exp(-(((x - 0.78) / 0.35) ** 2 + ((y - 0.25) / 0.3) ** 2))[..., None]
+    rgb = rgb * (1 - 0.3 * glow) + _rgb(theme.primary) * 0.3 * glow
+    rgba = np.dstack([rgb * 255, np.full((h, w), 255)]).astype(np.uint8)
+    return _full_frame(rgba)
+
+
+def aurora(theme: Theme, seed: int = 5) -> VGroup:
+    """Soft lights in the theme colors drifting on slow Lissajous paths."""
+    rng = np.random.default_rng(seed)
+    w, h = config.frame_width, config.frame_height
+    blobs = VGroup()
+    for color in (theme.primary, theme.secondary, theme.accent, theme.primary):
+        blob = VGroup(
+            *[
+                Circle(radius=r, stroke_width=0).set_fill(color, opacity=0.03)
+                for r in np.linspace(w * 0.28, w * 0.04, 10)
+            ]
+        )
+        ax, ay = rng.uniform(0.2, 0.38) * w, rng.uniform(0.18, 0.32) * h
+        f1, f2 = rng.uniform(0.05, 0.12, 2)
+        p1, p2 = rng.uniform(0, 2 * np.pi, 2)
+
+        def drift(m, dt, ax=ax, ay=ay, f1=f1, f2=f2, p1=p1, p2=p2):  # noqa: ANN001
+            m.clock = getattr(m, "clock", 0.0) + dt
+            t = m.clock * 2 * np.pi
+            m.move_to(np.array([ax * np.sin(f1 * t + p1), ay * np.sin(f2 * t + p2), 0.0]))
+
+        drift(blob, 0.0)
+        blob.add_updater(drift)
+        blobs.add(blob)
+    return blobs
+
+
+def grid(theme: Theme, spacing: float = 0.8) -> VGroup:
+    """Blueprint grid that scrolls diagonally and wraps seamlessly, over a radial light."""
+    w, h = config.frame_width + 2 * spacing, config.frame_height + 2 * spacing
+    lines = VGroup(
+        *[Line([x, -h / 2, 0], [x, h / 2, 0]) for x in np.arange(-w / 2, w / 2 + 1e-6, spacing)],
+        *[Line([-w / 2, y, 0], [w / 2, y, 0]) for y in np.arange(-h / 2, h / 2 + 1e-6, spacing)],
+    ).set_stroke(theme.primary, width=1.4, opacity=0.16)
+    lines.offset = 0.0
+
+    def scroll(m, dt):  # noqa: ANN001
+        m.offset = (m.offset + dt * 0.12) % spacing
+        m.move_to((RIGHT + UP) * m.offset)
+
+    lines.add_updater(scroll)
+    return VGroup(radial_light(theme), lines)
+
+
+def film_grain(amount: float, size: tuple[int, int] = (384, 216), seed: int = 0) -> ImageMobject:
+    """Monochrome noise overlay that changes every frame."""
+    w, h = size
+    rng = np.random.default_rng(seed)
+    alpha = np.full((h, w), int(round(amount * 48)), dtype=np.uint8)
+
+    def frame() -> np.ndarray:
+        gray = rng.integers(0, 256, (h, w), dtype=np.uint8)
+        return np.dstack([gray, gray, gray, alpha])
+
+    grain = _full_frame(frame())
+
+    def refresh(m, dt):  # noqa: ANN001, ARG001
+        m.pixel_array = frame()
+
+    grain.add_updater(refresh)
+    return grain
+
+
+def vignette(amount: float, size: tuple[int, int] = (320, 180)) -> ImageMobject:
+    """Darkened edges: transparent center, shadowed corners."""
+    w, h = size
+    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
+    r = np.sqrt(x**2 + y**2) / np.sqrt(2)
+    alpha = amount * 230 * np.clip((r - 0.35) / 0.65, 0, 1) ** 1.6
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba[..., 3] = alpha.astype(np.uint8)
+    return _full_frame(rgba)
+
+
+def backdrop(theme: Theme, background: dict) -> list[Mobject]:
+    """Mobjects for a normalized script background: one layer behind, overlays in front."""
+    builders = {
+        "constellation": constellation,
+        "gradient": gradient,
+        "aurora": aurora,
+        "grid": grid,
+        "plain": None,
+    }
+    layers: list[Mobject] = []
+    build = builders[background["style"]]
+    if build is not None:
+        layers.append(build(theme).set_z_index(BEHIND))
+    if background["vignette"] > 0:
+        layers.append(vignette(background["vignette"]).set_z_index(IN_FRONT))
+    if background["grain"] > 0:
+        layers.append(film_grain(background["grain"]).set_z_index(IN_FRONT + 1))
+    return layers
 
 
 def accent_bar(width: float, theme: Theme) -> VGroup:

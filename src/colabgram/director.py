@@ -41,7 +41,7 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
-from .themes import get_theme
+from .themes import DEFAULT_BACKGROUND, get_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 
@@ -62,7 +62,10 @@ class Director:
 
         load_extensions()
         scene.camera.background_color = self.theme.background
-        scene.add(style.constellation(self.theme))
+        background = script.get("background") or DEFAULT_BACKGROUND
+        layers = style.backdrop(self.theme, background)
+        if layers:
+            scene.add(*layers)
 
     # -- plumbing ---------------------------------------------------------------
     def t(self, seconds: float) -> float:

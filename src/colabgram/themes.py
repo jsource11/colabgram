@@ -128,6 +128,16 @@ THEMES: dict[str, Theme] = {
 
 DEFAULT_THEME = "aurora"
 
+# Script ``background`` styles (drawn in style.py), in listing order.
+BACKGROUNDS: dict[str, str] = {
+    "constellation": "Radial light + slowly rotating field of linked dots (default).",
+    "gradient": "Static diagonal gradient from the background to its light, with a primary glow.",
+    "aurora": "Soft colored lights in the theme colors drifting behind the stage.",
+    "grid": "Subtle blueprint grid that slowly scrolls, over a radial light.",
+    "plain": "Solid theme background, nothing else.",
+}
+DEFAULT_BACKGROUND = {"style": "constellation", "grain": 0.0, "vignette": 0.0}
+
 
 class UnknownThemeError(ValueError):
     pass
