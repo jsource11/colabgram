@@ -169,3 +169,13 @@ def test_huge_power_fails_fast_instead_of_hanging():
     with pytest.raises(OverflowError):
         f(1.0)
     assert time.monotonic() - start < 1.0
+
+
+def test_generic_add_and_unknown_attribute():
+    v = Video()
+    v.add("shape", "circle", label="x")
+    assert v.to_dict()["scenes"] == [{"shape": {"kind": "circle", "label": "x"}}]
+    with pytest.raises(ScriptError, match="unknown primitive 'nope'"):
+        v.add("nope")
+    with pytest.raises(AttributeError):
+        v.not_a_primitive  # noqa: B018

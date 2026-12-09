@@ -90,6 +90,31 @@ class Video:
     def wait(self, seconds: float = 1.0) -> SceneRef:
         return self._add("wait", seconds=seconds)
 
+    def add(self, primitive: str, *value: Any, **params: Any) -> SceneRef:
+        """Add any registered primitive; one positional value fills its primary param."""
+        from .primitives import PRIMITIVES
+
+        if primitive not in PRIMITIVES:
+            raise ScriptError(
+                f"unknown primitive '{primitive}'; valid primitives: {', '.join(PRIMITIVES)}"
+            )
+        if len(value) > 1:
+            raise ScriptError(f"{primitive}() takes at most one positional value")
+        primary = PRIMITIVES[primitive].primary
+        if value:
+            if primary is None:
+                raise ScriptError(f"{primitive}() takes keyword parameters only")
+            params[primary] = value[0]
+        return self._add(primitive, **params)
+
+    def __getattr__(self, name: str) -> Any:
+        # Extension primitives (fx, neural, ...) become methods: v.network([3, 5, 2])
+        from .primitives import PRIMITIVES
+
+        if not name.startswith("_") and name in PRIMITIVES:
+            return lambda *value, **params: self.add(name, *value, **params)
+        raise AttributeError(f"'Video' object has no attribute '{name}'")
+
     # -- script contract ----------------------------------------------------
     def _script(self) -> dict[str, Any]:
         if not self._scenes:

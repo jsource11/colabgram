@@ -229,3 +229,16 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
         if value is not None and value != prim.param_map[name].default
     }
     return {scene["type"]: explicit}
+
+
+def _register_extensions() -> None:
+    from .fx.spec import PRIMITIVES as fx_primitives
+    from .neural.spec import PRIMITIVES as neural_primitives
+
+    for prim in (*fx_primitives, *neural_primitives):
+        if prim.name in PRIMITIVES:
+            raise ValueError(f"duplicate primitive '{prim.name}'")
+        PRIMITIVES[prim.name] = prim
+
+
+_register_extensions()
