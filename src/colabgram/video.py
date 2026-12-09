@@ -1,0 +1,126 @@
+"""The fluent, one-call-per-idea Python API."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Iterable
+
+from .primitives import ScriptError, normalize_scene
+from .script import dump_script, load_script, normalize_script, serialize_script
+from .themes import DEFAULT_THEME
+
+QUALITIES = ("draft", "medium", "high", "4k")
+
+
+class SceneRef:
+    """Handle returned by every primitive so a call can be refined afterwards."""
+
+    def __init__(self, video: "Video", index: int) -> None:
+        self._video = video
+        self._index = index
+
+    @property
+    def scene(self) -> dict[str, Any]:
+        return self._video._scenes[self._index]
+
+    def set(self, **params: Any) -> "SceneRef":
+        merged = {**self.scene["params"], **params}
+        self._video._scenes[self._index] = normalize_scene(
+            self._index, {self.scene["type"]: merged}
+        )
+        return self
+
+
+class EquationRef(SceneRef):
+    def highlight(self, *parts: str) -> "EquationRef":
+        """Spotlight one or more substrings of the equation."""
+        self.set(highlight=[*self.scene["params"]["highlight"], *parts])
+        return self
+
+
+class Video:
+    """Collects scenes; nothing is rendered until :meth:`render`.
+
+    >>> v = Video(theme="aurora")
+    >>> v.title("Hello")  # doctest: +ELLIPSIS
+    <...SceneRef...>
+    """
+
+    def __init__(self, theme: str = DEFAULT_THEME, pace: float = 1.0) -> None:
+        # Validate theme/pace through the same contract as scripts.
+        normalize_script({"theme": theme, "pace": pace, "scenes": [{"wait": 0}]})
+        self.theme = theme
+        self.pace = float(pace)
+        self._scenes: list[dict[str, Any]] = []
+
+    # -- primitives ---------------------------------------------------------
+    def _add(self, primitive_: str, ref: type[SceneRef] = SceneRef, **params: Any) -> SceneRef:
+        params = {k: v for k, v in params.items() if v is not None}
+        self._scenes.append(normalize_scene(len(self._scenes), {primitive_: params}))
+        return ref(self, len(self._scenes) - 1)
+
+    def title(self, text: str, subtitle: str | None = None) -> SceneRef:
+        return self._add("title", text=text, subtitle=subtitle)
+
+    def text(self, text: str, size: str = "medium") -> SceneRef:
+        return self._add("text", text=text, size=size)
+
+    def bullets(self, *items: str) -> SceneRef:
+        return self._add("bullets", items=list(items))
+
+    def equation(
+        self, tex: str, highlight: Iterable[str] = (), caption: str | None = None
+    ) -> EquationRef:
+        return self._add(  # type: ignore[return-value]
+            "equation", EquationRef, tex=tex, highlight=list(highlight), caption=caption
+        )
+
+    def plot(
+        self,
+        fn: str,
+        range: tuple[float, float] = (-3, 3),  # noqa: A002 - mirrors the script key
+        label: str | None = None,
+        color: str = "primary",
+    ) -> SceneRef:
+        return self._add("plot", fn=fn, range=list(range), label=label, color=color)
+
+    def shape(self, kind: str, label: str | None = None, color: str = "secondary") -> SceneRef:
+        return self._add("shape", kind=kind, label=label, color=color)
+
+    def wait(self, seconds: float = 1.0) -> SceneRef:
+        return self._add("wait", seconds=seconds)
+
+    # -- script contract ----------------------------------------------------
+    def _script(self) -> dict[str, Any]:
+        if not self._scenes:
+            raise ScriptError("the video has no scenes yet")
+        return {"theme": self.theme, "pace": self.pace, "scenes": list(self._scenes)}
+
+    def to_dict(self) -> dict[str, Any]:
+        return serialize_script(self._script())
+
+    def to_yaml(self) -> str:
+        return dump_script(self._script())
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "Video":
+        script = normalize_script(data)
+        video = cls(theme=script["theme"], pace=script["pace"])
+        video._scenes = script["scenes"]
+        return video
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> "Video":
+        script = load_script(path)
+        video = cls(theme=script["theme"], pace=script["pace"])
+        video._scenes = script["scenes"]
+        return video
+
+    # -- output -------------------------------------------------------------
+    def render(self, output: str | Path = "colabgram.mp4", quality: str = "medium") -> Path:
+        """Render to an mp4 file and return its path."""
+        if quality not in QUALITIES:
+            raise ScriptError(f"unknown quality '{quality}'; valid: {', '.join(QUALITIES)}")
+        from .render import render_script  # manim is imported only when rendering
+
+        return render_script(self._script(), output, quality)

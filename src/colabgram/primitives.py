@@ -1,0 +1,219 @@
+"""Primitive registry and validation.
+
+This module is the single contract shared by the Python API, YAML scripts, the CLI and
+(future) AI generators and the canvas Studio. It does not import manim, so scripts can be
+validated instantly before any rendering happens.
+
+A normalized scene is ``{"type": <primitive>, "params": {...}}`` with defaults filled in.
+The serialized (script) form is ``{<primitive>: {...explicit params...}}`` or
+``{<primitive>: <value of the primary param>}``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from .safe_math import ExpressionError, compile_expression
+
+COLOR_ROLES = ("primary", "secondary", "accent")
+
+
+class ScriptError(ValueError):
+    """A script or API call that does not match the primitive contract."""
+
+
+@dataclass(frozen=True)
+class Param:
+    name: str
+    kind: str  # str | number | bool | str_list | range | choice | expression
+    required: bool = False
+    default: Any = None
+    choices: tuple[str, ...] = ()
+    doc: str = ""
+
+
+@dataclass(frozen=True)
+class Primitive:
+    name: str
+    primary: str | None
+    params: tuple[Param, ...]
+    doc: str
+    param_map: dict[str, Param] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "param_map", {p.name: p for p in self.params})
+
+
+PRIMITIVES: dict[str, Primitive] = {
+    p.name: p
+    for p in (
+        Primitive(
+            "title",
+            "text",
+            (
+                Param("text", "str", required=True, doc="Headline, shown in tracked caps."),
+                Param("subtitle", "str", doc="Optional smaller line under the accent bar."),
+            ),
+            "Section headline pinned at the top; a new title morphs the previous one.",
+        ),
+        Primitive(
+            "text",
+            "text",
+            (
+                Param("text", "str", required=True),
+                Param("size", "choice", default="medium", choices=("small", "medium", "large")),
+            ),
+            "A paragraph on a glass card.",
+        ),
+        Primitive(
+            "bullets",
+            "items",
+            (Param("items", "str_list", required=True, doc="One string per point."),),
+            "Points that materialize one after another.",
+        ),
+        Primitive(
+            "equation",
+            "tex",
+            (
+                Param("tex", "str", required=True, doc="LaTeX math, without $ delimiters."),
+                Param("highlight", "str_list", default=[], doc="Substrings to spotlight."),
+                Param("caption", "str", doc="Short explanation under the equation."),
+            ),
+            "Math on a glass card; highlighted parts get a breathing spotlight.",
+        ),
+        Primitive(
+            "plot",
+            "fn",
+            (
+                Param("fn", "expression", required=True, doc="Expression in x, e.g. 'sin(x)*x'."),
+                Param("range", "range", default=[-3.0, 3.0], doc="[x_min, x_max]."),
+                Param("label", "str", doc="LaTeX label for the curve."),
+                Param("color", "choice", default="primary", choices=COLOR_ROLES),
+            ),
+            "Function graph traced by the light pen, then a comet runs along it.",
+        ),
+        Primitive(
+            "shape",
+            "kind",
+            (
+                Param(
+                    "kind",
+                    "choice",
+                    required=True,
+                    choices=("circle", "square", "triangle", "hexagon", "star"),
+                ),
+                Param("label", "str"),
+                Param("color", "choice", default="secondary", choices=COLOR_ROLES),
+            ),
+            "A geometric shape traced by the light pen and filled with light.",
+        ),
+        Primitive(
+            "wait",
+            "seconds",
+            (Param("seconds", "number", default=1.0),),
+            "Hold the current frame (the background keeps drifting).",
+        ),
+    )
+}
+
+
+def _where(index: int, kind: str | None) -> str:
+    return f"scene {index + 1}" + (f" ({kind})" if kind else "")
+
+
+def _check_value(where: str, param: Param, value: Any) -> Any:
+    def fail(msg: str) -> ScriptError:
+        return ScriptError(f"{where}: parameter '{param.name}' {msg}")
+
+    if param.kind in ("str", "expression"):
+        if not isinstance(value, str) or not value.strip():
+            raise fail("must be a non-empty string")
+        if param.kind == "expression":
+            try:
+                compile_expression(value)
+            except ExpressionError as exc:
+                raise fail(str(exc)) from None
+        return value
+    if param.kind == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            raise fail("must be a number >= 0")
+        return float(value)
+    if param.kind == "bool":
+        if not isinstance(value, bool):
+            raise fail("must be true or false")
+        return value
+    if param.kind == "choice":
+        if value not in param.choices:
+            raise fail(f"must be one of: {', '.join(param.choices)}")
+        return value
+    if param.kind == "str_list":
+        if isinstance(value, str):
+            value = [value]
+        if (
+            not isinstance(value, (list, tuple))
+            or not all(isinstance(v, str) and v.strip() for v in value)
+        ):
+            raise fail("must be a list of non-empty strings")
+        if param.required and not value:
+            raise fail("must not be empty")
+        return list(value)
+    if param.kind == "range":
+        if (
+            not isinstance(value, (list, tuple))
+            or len(value) != 2
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
+            or not value[0] < value[1]
+        ):
+            raise fail("must be [min, max] with min < max")
+        return [float(value[0]), float(value[1])]
+    raise AssertionError(param.kind)
+
+
+def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
+    """Validate one serialized scene and return its normalized form."""
+    if not isinstance(raw, dict) or len(raw) != 1:
+        raise ScriptError(
+            f"{_where(index, None)}: must be a mapping with exactly one primitive, "
+            f"e.g. '- title: Hello'; primitives: {', '.join(PRIMITIVES)}"
+        )
+    (kind, body), = raw.items()
+    if kind not in PRIMITIVES:
+        raise ScriptError(
+            f"{_where(index, None)}: unknown primitive '{kind}'; "
+            f"valid primitives: {', '.join(PRIMITIVES)}"
+        )
+    prim = PRIMITIVES[kind]
+    where = _where(index, kind)
+    if body is None:
+        body = {}
+    elif not isinstance(body, dict):
+        if prim.primary is None:
+            raise ScriptError(f"{where}: expects a mapping of parameters")
+        body = {prim.primary: body}
+    unknown = sorted(set(body) - set(prim.param_map))
+    if unknown:
+        raise ScriptError(
+            f"{where}: unknown parameter '{unknown[0]}'; valid: {', '.join(prim.param_map)}"
+        )
+    params: dict[str, Any] = {}
+    for param in prim.params:
+        if param.name in body and body[param.name] is not None:
+            params[param.name] = _check_value(where, param, body[param.name])
+        elif param.required:
+            raise ScriptError(f"{where}: missing required parameter '{param.name}'")
+        else:
+            default = param.default
+            params[param.name] = list(default) if isinstance(default, list) else default
+    return {"type": kind, "params": params}
+
+
+def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
+    """Inverse of normalize_scene: drop defaults, keep the explicit contract."""
+    prim = PRIMITIVES[scene["type"]]
+    explicit = {
+        name: value
+        for name, value in scene["params"].items()
+        if value is not None and value != prim.param_map[name].default
+    }
+    return {scene["type"]: explicit}
