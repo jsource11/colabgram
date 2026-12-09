@@ -17,7 +17,7 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - S2 Piper models: "Descarga automática" — "La primera vez baja una voz en español a ~/.cache/colabgram (internet una sola vez); se puede pasar otro modelo por ruta."
 - S3 Subtitles: "Ambos, elegible" — "Siempre un .srt junto al video, y `subtitles: burn` para quemarlos en el video (útil para redes)."
 - S4 Formats: "export for social media (9:16, square ...)". Decision: "Re-maquetar" — "Se renderiza directo en el formato: textos y gráficos se reacomodan al cuadro vertical/cuadrado. Se ve nativo."
-- S5 Extra outputs: GIF and thumbnail ("export for social media (... GIF, thumbnail)").
+- S5 Extra outputs: GIF and thumbnail ("export for social media (... GIF, thumbnail)"). Decisions (L12): "Clave en el guion + flags CLI" — `export: [gif, thumbnail]` in the script and Video, `--gif` / `--thumbnail` in the CLI; thumbnail "Final de la 1ª escena"; GIF "Completo, resolución del video".
 - S6 Contract and docs: unknown keys/values fail before rendering listing valid values; docs page(s), README, example script; fast contract tests per rule + render tests run with scripts/render_jobs.py.
 
 ## Tasks
@@ -41,3 +41,4 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - L9 T3 base (worker mxfp2gmz-1-u62u): format key, CLI --format, frame sizes, re-layout incl. content under the real title bottom. Evidence: 356 fast passed; render_jobs tests/test_format.py 3 passed (vertical, square, vertical+voice+burn), shell oom_kill 0.
 - L10 decisions (verbatim labels): vertical plot shape = "Limitar alto ≈ ancho"; bottom band for burned subtitles = "Reservar solo si hay subtítulos".
 - L11 T3 L10 decisions applied (worker mxfpdo7p-3-yocl): plot height capped at width when stage is taller than wide; with `subtitles: burn` stage bottom raised above burn_band (any format). Evidence: 370 fast passed; render_jobs 4 passed (vertical, square, vertical+voice+burn, burns_subtitles), shell oom_kill 0.
+- L12 T4 decisions (verbatim labels): request = "Clave en el guion + flags CLI" (`export: [gif, thumbnail]` in YAML and Video(export=...), `--gif` / `--thumbnail` in CLI); thumbnail = "Final de la 1ª escena"; GIF = "Completo, resolución del video".
