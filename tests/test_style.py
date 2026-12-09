@@ -317,3 +317,23 @@ def test_render_each_background_style(tmp_path, style):
     v.wait(0.5)
     out = v.render(tmp_path / "bg.mp4", quality="draft")
     assert out.exists() and out.stat().st_size > 5_000
+
+
+# -- S5 docs and example ---------------------------------------------------------
+def test_style_example_and_docs_cover_every_option():
+    from pathlib import Path
+
+    from colabgram.fonts import FONTS
+    from colabgram.script import load_script
+    from colabgram.themes import BACKGROUNDS, PALETTE_ROLES
+
+    root = Path(__file__).resolve().parents[1]
+    script = load_script(root / "examples/style_showcase.yaml")
+    assert script["theme"] in ("neon", "cyber", "candy")
+    assert script["palette"] and script["font"]
+    assert script["background"]["grain"] > 0 and script["background"]["vignette"] > 0
+    doc = (root / "docs/style.md").read_text(encoding="utf-8")
+    for name in [*THEMES, *FONTS, *BACKGROUNDS, *PALETTE_ROLES, "grain", "vignette"]:
+        assert f"`{name}`" in doc, name
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "docs/style.md" in readme
