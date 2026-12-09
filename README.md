@@ -141,6 +141,8 @@ colabgram render examples/gradiente.yaml -q draft -o out/gradiente.mp4  # first 
 
 ## Commands
 
+`clg` is a short alias of `colabgram`: `clg render guion.yaml` is the same as `colabgram render guion.yaml`.
+
 ```bash
 colabgram new guion.yaml                 # starter script
 colabgram check guion.yaml               # validate only, instant
