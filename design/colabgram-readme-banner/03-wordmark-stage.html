@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColabGram README — 03 Wordmark stage</title>
+<style>
+  :root {
+    --bg: #07080f; --panel: #11152a; --blue-bg: #1f2b55;
+    --violet: #c08cf0; --blue: #8ea0f2; --green: #63d6a8; --yellow: #d6d562; --red: #f0907e;
+    --text: #dfe0e6; --muted: #a2a6b4;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: var(--text); font-family: var(--sans); }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; }
+  .label { color: var(--muted); font: 12px var(--mono); margin: 0 0 8px; }
+  .banner { width: 100%; max-width: 900px; aspect-ratio: 900 / 506; margin: 0 auto; border-radius: 6px; overflow: hidden;
+    background:
+      repeating-linear-gradient(0deg, rgba(142,160,242,.05) 0 1px, transparent 1px 56px),
+      repeating-linear-gradient(90deg, rgba(142,160,242,.05) 0 1px, transparent 1px 56px),
+      radial-gradient(70% 60% at 50% 40%, #171233 0%, var(--bg) 70%);
+    display: grid; grid-template-rows: 1fr auto; padding: 4% 6%; }
+  .stage { width: 100%; align-self: center; }
+  .word { font: 800 118px var(--sans); letter-spacing: -2px; fill: var(--text); }
+  .word .g { fill: var(--violet); }
+  .axis { stroke: var(--muted); stroke-width: 2.5; opacity: .75; }
+  .tick { stroke: var(--muted); stroke-width: 2; opacity: .6; }
+  .tangent { stroke: var(--green); stroke-width: 3.5; stroke-linecap: round; }
+  .probe { fill: var(--green); filter: drop-shadow(0 0 7px rgba(99,214,168,.9)); }
+  .slope { font: italic 600 17px Georgia, "Times New Roman", serif; fill: var(--green); }
+  .wave { fill: none; stroke: var(--violet); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(192,140,240,.7));
+    stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 6s ease-in-out infinite; }
+  .wave2 { stroke: var(--blue); stroke-width: 2; opacity: .45; animation-delay: .3s; }
+  .strip { font: clamp(10px, 1.7vw, 16px)/1.6 var(--mono); background: var(--panel); border: 1px solid var(--blue-bg); border-radius: 8px;
+    padding: 8px 14px; display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; overflow: hidden; }
+  .prompt { color: var(--violet); }
+  .typed { display: inline-block; width: 0; vertical-align: bottom; overflow: hidden; animation: type 6s steps(26) infinite; }
+  .done { color: var(--green); opacity: 0; animation: show 6s infinite; }
+  @keyframes draw { 0% { stroke-dashoffset: 900; } 50%, 100% { stroke-dashoffset: 0; } }
+  @keyframes type { 0%, 10% { width: 0; } 40%, 100% { width: 26ch; } }
+  @keyframes show { 0%, 50% { opacity: 0; } 56%, 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .wave { animation: none; stroke-dashoffset: 0; } .typed { animation: none; width: 26ch; } .done { animation: none; opacity: 1; } }
+  .readme { max-width: 900px; margin: 28px auto 0; text-align: center; }
+  .tagline { font-size: 20px; font-weight: 600; margin: 0 0 18px; }
+  .badges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .badge { font: 700 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; display: inline-flex; border-radius: 3px; overflow: hidden; }
+  .badge span { padding: 7px 10px; } .badge span:first-child { background: var(--blue-bg); color: var(--text); } .badge span:last-child { background: var(--green); color: #0b1a14; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  nav { margin-top: 18px; font-weight: 600; } nav a { color: #58a6ff; text-decoration: none; } nav a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="label">Banner GIF (900×506) — the name is the logo; a curve rides under it, terminal strip at the bottom</p>
+  <section class="banner" aria-label="ColabGram banner: the ColabGram wordmark with an animated sine curve, and a terminal strip rendering a video">
+    <svg class="stage" viewBox="0 0 780 300" aria-hidden="true">
+      <text class="word" x="390" y="150" text-anchor="middle">Colab<tspan class="g">Gram</tspan></text>
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0 L10 5 L0 10 Z" fill="#a2a6b4"/></marker></defs>
+      <!-- x axis of a Cartesian plane along the baseline -->
+      <line class="axis" x1="30" y1="230" x2="760" y2="230" marker-end="url(#arrow)"/>
+      <g class="tick">
+        <line x1="110" y1="224" x2="110" y2="236"/><line x1="180" y1="224" x2="180" y2="236"/><line x1="250" y1="224" x2="250" y2="236"/><line x1="320" y1="224" x2="320" y2="236"/>
+        <line x1="390" y1="224" x2="390" y2="236"/><line x1="460" y1="224" x2="460" y2="236"/><line x1="530" y1="224" x2="530" y2="236"/>
+        <line x1="600" y1="224" x2="600" y2="236"/><line x1="670" y1="224" x2="670" y2="236"/>
+      </g>
+      <path class="wave wave2" d="M40 230 C 140 290, 220 290, 300 230 S 460 170, 540 230 S 680 290, 740 230"/>
+      <path id="fx" class="wave" d="M40 230 C 120 160, 200 160, 270 230 S 420 300, 500 230 S 660 160, 740 230"/>
+      <!-- derivative: a point rides f(x) with its tangent line (rotate=auto follows the slope) -->
+      <g opacity="0">
+        <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.48;0.55;1" dur="6s" repeatCount="indefinite"/>
+        <animateMotion dur="6s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyPoints="0;0;1" keyTimes="0;0.5;1">
+          <mpath href="#fx"/>
+        </animateMotion>
+        <line class="tangent" x1="-62" y1="0" x2="62" y2="0"/>
+        <circle class="probe" r="7"/>
+      </g>
+      <text class="slope" x="640" y="290">m = f′(x)</text>
+    </svg>
+    <div class="strip">
+      <span><span class="prompt">~ ›</span> <span class="typed">colabgram render clase.yaml</span></span>
+      <span class="done">✓ clase.mp4 · clase.srt · clase.gif</span>
+    </div>
+  </section>
+
+  <p class="label" style="margin-top:28px">README header (the banner already carries the name, so no separate h1 image)</p>
+  <header class="readme">
+    <p class="tagline">Animated math and science explainer videos from a YAML script or a few lines of Python.</p>
+    <div class="badges">
+      <span class="badge"><span>python</span><span>3.10+</span></span>
+      <span class="badge"><span>powered by</span><span>manim</span></span>
+      <span class="badge"><span>version</span><span>0.4</span></span>
+      <span class="badge"><span>license</span><span>MIT</span></span>
+    </div>
+    <p class="note">The README keeps a plain <code># ColabGram</code> heading for search and screen readers.</p>
+    <nav><a href="#install">Install</a> · <a href="#quickstart">Quickstart</a> · <a href="#docs">Docs</a> · <a href="#roadmap">Roadmap</a></nav>
+  </header>
+</main>
+<script>
+  // SMIL motion ignores CSS media queries: freeze it for reduced-motion users
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const svg = document.querySelector(".stage");
+    svg.pauseAnimations(); svg.setCurrentTime(4.2);
+  }
+</script>
+</body>
+</html>

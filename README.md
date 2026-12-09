@@ -1,8 +1,35 @@
-# colabgram
+<p align="center">
+  <a href="docs/assets/brand/colabgram-banner.gif">
+    <img src="docs/assets/brand/colabgram-banner.gif" width="900" alt="ColabGram: the wordmark over an x axis where a violet curve draws itself and a green point rides it with its tangent, above a terminal typing colabgram render clase.yaml">
+  </a>
+</p>
+
+<h1 align="center">ColabGram</h1>
+
+<p align="center"><strong>Animated math and science explainer videos from a YAML script or a few lines of Python.</strong></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
+  <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
+  <img src="https://img.shields.io/badge/version-0.4.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
+</p>
+
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#primitives">Primitives</a> ·
+  <a href="#themes">Themes</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
 
 Animated explainer videos from **one line per idea**, with a **signature motion language**
 of its own. Built as an independent library on top of [Manim Community](https://www.manim.community/)
-(used as a dependency, not a fork).
+(used as a dependency, not a fork). The Python package and the command are `colabgram`.
+
+## Quickstart
 
 ```python
 from colabgram import Video
@@ -23,7 +50,7 @@ scenes:
 
 ## Voice-over and social formats
 
-Add `say:` to any scene and colabgram narrates it (edge-tts online, or Piper fully offline),
+Add `say:` to any scene and ColabGram narrates it (edge-tts online, or Piper fully offline),
 stretches the scene to the voice, ducks the music under it and writes a `.srt` next to the
 video. Render straight to vertical or square with the content re-laid out, burn the
 subtitles in, and get a GIF and a thumbnail too: [docs/voice.md](docs/voice.md).
@@ -40,7 +67,7 @@ scenes:
 
 ## Signature style
 
-colabgram does not use the classic math-video vocabulary (Write, Create, flat FadeIn on black).
+ColabGram does not use the classic math-video vocabulary (Write, Create, flat FadeIn on black).
 Every primitive uses the same motion language (`colabgram/style.py`):
 
 | Effect | What it does |
@@ -60,18 +87,56 @@ viewers have time to read.
 
 ## Install
 
+### Requirements
+
+| Need | Why |
+|---|---|
+| Python **3.10 or newer** | `requires-python = ">=3.10"` |
+| `ffmpeg` (with `ffprobe`) | Manim writes the video with it; ColabGram also uses it for music, voice-over, burned subtitles, GIF and thumbnail |
+| Cairo, Pango and `pkg-config` (plus their dev headers) | Manim draws with Cairo and lays out text with Pango; the headers are needed when `pycairo` or `manimpango` build from source |
+| LaTeX + `dvisvgm` (**optional**) | equations use LaTeX when both `latex` and `dvisvgm` are on `PATH`; otherwise ColabGram falls back to matplotlib mathtext automatically |
+
+**Debian / Ubuntu**
+
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pip install -e ".[voice]"   # optional: voice-over engines (edge-tts, piper-tts)
+sudo apt install python3-venv python3-dev build-essential pkg-config ffmpeg libcairo2-dev libpango1.0-dev
+# optional, full LaTeX for equations:
+sudo apt install texlive-latex-base texlive-latex-extra texlive-fonts-recommended dvisvgm
 ```
 
-System requirements: `ffmpeg`, Cairo and Pango (see the Manim install guide).
-LaTeX is **optional**: with `latex` + `dvisvgm` installed equations use LaTeX; otherwise
-colabgram falls back to matplotlib mathtext automatically. For full LaTeX on Debian/Ubuntu:
+**macOS (Homebrew)**
 
 ```bash
-sudo apt install texlive-latex-base texlive-latex-extra texlive-fonts-recommended dvisvgm
+brew install python ffmpeg cairo pango pkg-config
+# optional, full LaTeX for equations (includes dvisvgm):
+brew install --cask mactex-no-gui
+```
+
+**Windows**: the simplest path is WSL2 with the Debian / Ubuntu steps above. Natively, install
+Python 3.10+ and ffmpeg (for example `winget install Gyan.FFmpeg`) and make sure `ffmpeg` is on
+`PATH`; `pycairo` and `manimpango` ship Windows wheels, and LaTeX (e.g. MiKTeX) stays optional.
+See the [Manim installation guide](https://docs.manim.community/en/stable/installation.html)
+for details.
+
+### ColabGram
+
+```bash
+git clone https://github.com/jsource11/colabgram.git && cd colabgram   # or your fork
+python3 -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .            # library + `colabgram` command
+pip install -e ".[voice]"   # optional: voice-over engines (edge-tts, piper-tts)
+pip install -e ".[dev]"     # optional: pytest, to run the tests
+```
+
+With `voice: piper` the voice model is downloaded once, on first use, to
+`~/.cache/colabgram/piper` (or `$XDG_CACHE_HOME/colabgram/piper`); after that Piper works fully
+offline. `voice: edge` (the default) needs internet.
+
+### Check it works
+
+```bash
+colabgram check examples/gradiente.yaml                                 # validate only, instant
+colabgram render examples/gradiente.yaml -q draft -o out/gradiente.mp4  # first (fast, low quality) render
 ```
 
 ## Commands
@@ -150,11 +215,41 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.6** `colabgram generate "prompt"`: LLM writes a validated script
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 
-## Development
+## Contributing
+
+1. Branch from an up-to-date `main`:
+
+   ```bash
+   git switch main && git pull
+   git switch -c feat/short-description
+   ```
+
+2. Run the fast tests (contract, CLI and docs; no rendering):
+
+   ```bash
+   .venv/bin/pytest -q -m "not render"
+   ```
+
+3. Run the render tests **only** through the job runner, never with a plain `pytest -m render`.
+   It runs one test at a time, waits for enough free RAM and puts each test in its own
+   memory-capped systemd scope (Linux with a systemd user session):
+
+   ```bash
+   python scripts/render_jobs.py                       # every render test
+   python scripts/render_jobs.py tests/test_style.py   # only one file
+   ```
+
+4. Commit with [Conventional Commits](https://www.conventionalcommits.org/)
+   (`feat(cli): ...`, `fix(export): ...`, `docs(readme): ...`, `test: ...`), push the branch and
+   open a pull request to `main`.
+
+The README banner is rendered with ColabGram's own stack (Manim + ffmpeg) by
+`scripts/brand_banner.py`. It is a real render, so run it alone, like the render tests:
 
 ```bash
-pytest -m "not render"   # fast contract + CLI tests
-python scripts/render_jobs.py   # real renders, one process at a time behind a RAM guard (slow)
+.venv/bin/python scripts/brand_banner.py docs/assets/brand   # writes colabgram-banner.gif and .png
 ```
+
+The logo is a hand-written SVG: `docs/assets/brand/colabgram-logo.svg`.
 
 License: MIT.

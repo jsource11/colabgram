@@ -1,0 +1,27 @@
+{
+  "title": "ColabGram README banner and logo",
+  "brief": "README header for ColabGram: animated logo plus a terminal typing a render (Gentle Shell style banner), Pi agent dark-theme colors, name styled as ColabGram in branding only (package and CLI stay colabgram). Final banner is a GIF rendered with ColabGram itself.",
+  "artboards": [
+    {
+      "file": "01-curve-mark.html",
+      "title": "Curve mark",
+      "tradeoff": "Closest to Gentle Shell (glowing mark left, bare terminal right) and says 'math' at a glance; the mark is an illustration, less usable as a small icon",
+      "width": 1000,
+      "height": 880
+    },
+    {
+      "file": "02-play-graph.html",
+      "title": "Play graph",
+      "tradeoff": "Reads as 'video tool' and the rounded tile works as an app icon/favicon; busier banner with three panels",
+      "width": 1000,
+      "height": 880
+    },
+    {
+      "file": "03-wordmark-stage.html",
+      "title": "Wordmark stage + x axis",
+      "tradeoff": "Strongest name recognition; soft grid background, a single x axis with evenly spaced ticks and a green point riding the curve with its tangent (derivative) make it read as math; no standalone icon for small sizes",
+      "width": 1000,
+      "height": 880
+    }
+  ]
+}

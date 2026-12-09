@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "03-wordmark-stage.html",
+  "handoffs": {
+    "03-wordmark-stage.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-09T06:49:25.848Z",
+      "startedAt": "2026-12-09T06:49:45.954Z",
+      "implementedAt": "2026-12-09T07:04:29.248Z",
+      "note": "Rendered with Manim (scripts/brand_banner.py) to docs/assets/brand/colabgram-banner.gif (900x506, 90 frames) and used as the README header."
+    }
+  }
+}

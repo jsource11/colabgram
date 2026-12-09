@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColabGram README — 01 Curve mark</title>
+<style>
+  :root {
+    /* Pi dark theme vars (okhsl in Pi's dark.json), approximated to hex */
+    --bg: #07080f; --panel: #11152a; --blue-bg: #1f2b55;
+    --violet: #c08cf0; --blue: #8ea0f2; --green: #63d6a8; --yellow: #d6d562; --red: #f0907e;
+    --text: #dfe0e6; --muted: #a2a6b4;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: var(--text); font-family: var(--sans); }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; }
+  .label { color: var(--muted); font: 12px var(--mono); margin: 0 0 8px; }
+  .banner { position: relative; width: 100%; max-width: 900px; aspect-ratio: 900 / 506; margin: 0 auto;
+    background: radial-gradient(60% 80% at 25% 50%, #1a1236 0%, var(--bg) 60%); border-radius: 6px; overflow: hidden;
+    display: grid; grid-template-columns: 42% 58%; align-items: center; }
+  .mark { width: 78%; justify-self: center; filter: drop-shadow(0 0 10px rgba(192,140,240,.55)); }
+  .ring { fill: none; stroke: var(--violet); stroke-width: 1.5; opacity: .55; }
+  .dot { fill: var(--violet); animation: twinkle 2.4s ease-in-out infinite; }
+  .axis { stroke: var(--muted); stroke-width: 2; opacity: .6; }
+  .curve { fill: none; stroke: var(--violet); stroke-width: 6; stroke-linecap: round;
+    stroke-dasharray: 520; stroke-dashoffset: 520; animation: draw 6s ease-in-out infinite; }
+  .tangent { stroke: var(--green); stroke-width: 4; stroke-linecap: round; opacity: 0; animation: tangent 6s ease-in-out infinite; }
+  .probe { fill: var(--green); opacity: 0; animation: tangent 6s ease-in-out infinite; }
+  .term { font: clamp(11px, 1.9vw, 17px)/1.7 var(--mono); padding-right: 6%; }
+  .term p { margin: 0; white-space: nowrap; overflow: hidden; }
+  .prompt { color: var(--violet); }
+  .typed { display: inline-block; width: 0; vertical-align: bottom; overflow: hidden; animation: type 6s steps(26) infinite; }
+  .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--violet); vertical-align: text-bottom; animation: blink 1s steps(1) infinite; }
+  .out { opacity: 0; color: var(--muted); }
+  .out.l1 { animation: show1 6s infinite; } .out.l2 { animation: show2 6s infinite; } .out.l3 { animation: show3 6s infinite; }
+  .ok { color: var(--green); } .file { color: var(--blue); } .y { color: var(--yellow); }
+  @keyframes draw { 0% { stroke-dashoffset: 520; } 45%, 100% { stroke-dashoffset: 0; } }
+  @keyframes tangent { 0%, 45% { opacity: 0; } 55%, 100% { opacity: 1; } }
+  @keyframes type { 0% { width: 0; } 30%, 100% { width: 26ch; } }
+  @keyframes show1 { 0%, 38% { opacity: 0; } 42%, 100% { opacity: 1; } }
+  @keyframes show2 { 0%, 52% { opacity: 0; } 56%, 100% { opacity: 1; } }
+  @keyframes show3 { 0%, 66% { opacity: 0; } 70%, 100% { opacity: 1; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes twinkle { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) {
+    .curve { animation: none; stroke-dashoffset: 0; } .tangent, .probe, .out { animation: none; opacity: 1; }
+    .typed { animation: none; width: 26ch; } .cursor, .dot { animation: none; }
+  }
+  /* README header preview (GitHub dark) */
+  .readme { max-width: 900px; margin: 28px auto 0; text-align: center; }
+  h1 { font: 700 44px/1.1 var(--sans); margin: 0 0 10px; letter-spacing: -.01em; }
+  h1 .gram { color: var(--violet); }
+  .tagline { color: var(--text); font-size: 18px; margin: 0 0 18px; }
+  .badges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .badge { font: 700 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; display: inline-flex; border-radius: 3px; overflow: hidden; }
+  .badge span { padding: 7px 10px; } .badge span:first-child { background: var(--blue-bg); color: var(--text); } .badge span:last-child { background: var(--violet); color: #14101f; }
+  nav { margin-top: 18px; font-weight: 600; } nav a { color: #58a6ff; text-decoration: none; } nav a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="label">Banner GIF (900×506), rendered with ColabGram itself — the loop below previews its motion</p>
+  <section class="banner" aria-label="ColabGram banner: a parabola draws itself with its tangent, while a terminal renders a video">
+    <svg class="mark" viewBox="0 0 300 300" aria-hidden="true">
+      <circle class="ring" cx="150" cy="150" r="130"/>
+      <circle class="dot" cx="150" cy="20" r="3"/><circle class="dot" cx="260" cy="80" r="2.5" style="animation-delay:.4s"/>
+      <circle class="dot" cx="270" cy="190" r="3" style="animation-delay:.9s"/><circle class="dot" cx="40" cy="210" r="2.5" style="animation-delay:1.3s"/>
+      <circle class="dot" cx="55" cy="70" r="2" style="animation-delay:1.8s"/>
+      <line class="axis" x1="60" y1="215" x2="240" y2="215"/><line class="axis" x1="150" y1="60" x2="150" y2="235"/>
+      <path class="curve" d="M70 70 Q150 360 230 70"/>
+      <line class="tangent" x1="150" y1="250" x2="250" y2="110"/>
+      <circle class="probe" cx="196" cy="154" r="8"/>
+    </svg>
+    <div class="term">
+      <p><span class="prompt">~ ›</span> <span class="typed">colabgram render clase.yaml</span><span class="cursor"></span></p>
+      <p class="out l1"><span class="y">◆</span> 4 scenes · voice piper · 9:16</p>
+      <p class="out l2"><span class="ok">✓</span> rendered <span class="file">clase.mp4</span></p>
+      <p class="out l3"><span class="ok">✓</span> <span class="file">clase.srt</span> · <span class="file">clase.gif</span> · <span class="file">clase.png</span></p>
+    </div>
+  </section>
+
+  <p class="label" style="margin-top:28px">README header</p>
+  <header class="readme">
+    <h1>Colab<span class="gram">Gram</span></h1>
+    <p class="tagline">Animated math and science explainer videos from a YAML script or a few lines of Python.</p>
+    <div class="badges">
+      <span class="badge"><span>python</span><span>3.10+</span></span>
+      <span class="badge"><span>powered by</span><span>manim</span></span>
+      <span class="badge"><span>version</span><span>0.4</span></span>
+      <span class="badge"><span>license</span><span>MIT</span></span>
+    </div>
+    <nav><a href="#install">Install</a> · <a href="#quickstart">Quickstart</a> · <a href="#docs">Docs</a> · <a href="#roadmap">Roadmap</a></nav>
+  </header>
+</main>
+</body>
+</html>
