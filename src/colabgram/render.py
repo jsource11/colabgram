@@ -12,7 +12,8 @@ from manim import Scene, tempconfig
 from .audio.mix import media_duration, mix_audio, preflight
 from .director import Director
 from .fonts import register_fonts
-from .voice import DEFAULT_VOICES, tts
+from .themes import resolve_theme
+from .voice import DEFAULT_VOICES, subtitles, tts
 
 MANIM_QUALITY = {
     "draft": "low_quality",
@@ -72,4 +73,12 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             shutil.move(str(produced), target)
         else:
             mix_audio(produced, music, narration, target)
+        if any(texts):  # always a .srt next to the video; burn it in on request
+            srt = subtitles.write_srt(
+                subtitles.build_cues(texts, starts, seconds), target.with_suffix(".srt")
+            )
+            if script.get("subtitles") == "burn":
+                burned = Path(media) / "burned.mp4"
+                subtitles.burn(target, srt, resolve_theme(script), burned)
+                shutil.move(str(burned), target)
     return target

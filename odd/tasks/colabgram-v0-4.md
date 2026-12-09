@@ -23,7 +23,7 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 ## Tasks
 
 - T1 [S1,S2,S6] `voice` + scene `say`, edge/piper engines, Piper auto-download, scenes stretched to voice, narration mixed under music — inline — done (commit below; 302 fast + 3 voice renders pass)
-- T2 [S3,S6] .srt sidecar from `say` timings + `subtitles: burn` — inline — pending
+- T2 [S3,S6] .srt sidecar from `say` timings + `subtitles: burn` — inline — done (322 fast pass; render_jobs tests/test_subtitles.py: 3 passed)
 - T3 [S4,S6] `format: landscape|vertical|square` with re-layout — inline — pending
 - T4 [S5,S6] GIF and thumbnail outputs — inline — pending
 - T5 [S6] docs, README, example, render checks one by one — inline — pending
@@ -35,3 +35,5 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - L3 decisions (verbatim labels): Narración "`say:` por escena"; Subtítulos "Ambos, elegible"; Voces Piper "Descarga automática"; Formato redes "Re-maquetar".
 - L4 Probe: ffmpeg has libass (subtitles) and palettegen; edge-tts 7.4.2 and piper-tts 1.9.0 wheels available for Python 3.13. Engram tools unavailable: this file is the only tracker.
 - L5 T1 review-09f81ec143ff83b6 approved; verifier (mxfo2kmp-1-bawq) S1 met, S6 met, S2 blocker: piper .onnx path without .onnx.json passed check then crashed render. Fixed: config checked at validation, piper load/synthesis errors become ScriptError; regression tests added. Open product question (review R1): default engine is online edge when `voice` is omitted.
+- L6 T2: top-level `subtitles: srt|burn` (default srt, omitted when serialized; Video(subtitles=...)); src/colabgram/voice/subtitles.py builds cues (≤84-char chunks, ≤2 lines of 42, sentence>comma>word breaks, time ∝ characters), writes `<video>.srt` whenever a scene has `say`, burns with ffmpeg libass using the bundled fonts dir and theme text color; theme resolution moved to themes.resolve_theme (director + burn). Evidence: `.venv/bin/pytest -q -m "not render"` 322 passed; `scripts/render_jobs.py tests/test_subtitles.py` summary: 3 passed, 0 failed, 0 aborted; test_voice stretch render re-run: 1 passed.
+- L7 decision (verbatim label): default engine when `voice` is omitted = "edge (online, mejor calidad)"; review R1 closed as intended.

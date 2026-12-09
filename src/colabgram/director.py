@@ -6,7 +6,6 @@ Each content primitive replaces the stage (the old content dissolves).
 
 from __future__ import annotations
 
-import dataclasses
 import math
 import textwrap
 from html import escape
@@ -41,7 +40,7 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
-from .themes import DEFAULT_BACKGROUND, get_theme
+from .themes import DEFAULT_BACKGROUND, resolve_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
@@ -54,10 +53,7 @@ class Director:
         self.scene = scene
         self.voice_seconds = voice_seconds or []
         self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
-        overrides = dict(script.get("palette") or {})
-        if script.get("font"):
-            overrides["font"] = script["font"]
-        self.theme = dataclasses.replace(get_theme(script["theme"]), **overrides)
+        self.theme = resolve_theme(script)
         self.pace = script["pace"]
         self.title: VGroup | None = None
         self.stage: Mobject | None = None

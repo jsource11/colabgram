@@ -7,7 +7,8 @@ Primitives never hardcode colors; they ask the theme. The *motion* language
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -149,3 +150,11 @@ def get_theme(name: str) -> Theme:
     except KeyError:
         valid = ", ".join(sorted(THEMES))
         raise UnknownThemeError(f"unknown theme '{name}'; valid themes: {valid}") from None
+
+
+def resolve_theme(script: dict[str, Any]) -> Theme:
+    """The effective theme of a normalized script: its theme with ``palette`` and ``font``."""
+    overrides: dict[str, Any] = dict(script.get("palette") or {})
+    if script.get("font"):
+        overrides["font"] = script["font"]
+    return replace(get_theme(script["theme"]), **overrides)

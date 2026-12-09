@@ -68,8 +68,9 @@ class Video:
         font: str | None = None,
         background: Any = None,
         voice: Any = None,
+        subtitles: str = "srt",
     ) -> None:
-        # Validate theme/pace/palette/font/background/music/voice through the script contract.
+        # Validate theme/pace/palette/font/background/music/voice/subtitles through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -79,6 +80,7 @@ class Video:
                 "background": background,
                 "music": music,
                 "voice": voice,
+                "subtitles": subtitles,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -89,6 +91,7 @@ class Video:
         self.background: dict[str, Any] = script["background"]
         self._music: dict[str, Any] | None = script["music"]
         self.voice: dict[str, str] | None = script["voice"]
+        self.subtitles: str = script["subtitles"]
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -180,6 +183,7 @@ class Video:
             "background": self.background,
             "music": self._music,
             "voice": self.voice,
+            "subtitles": self.subtitles,
             "scenes": list(self._scenes),
         }
 
@@ -198,6 +202,7 @@ class Video:
         video.background = script["background"]
         video._music = script.get("music")
         video.voice = script.get("voice")
+        video.subtitles = script.get("subtitles", "srt")
         video._scenes = script["scenes"]
         return video
 
