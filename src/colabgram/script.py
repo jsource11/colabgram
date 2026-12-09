@@ -20,9 +20,11 @@ from .themes import (
 )
 
 TOP_LEVEL_KEYS = (
-    "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "scenes"
+    "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
+    "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
+FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
 EDGE_VOICE = re.compile(r"[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)?-\w+Neural")
 PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
@@ -268,6 +270,9 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         raise ScriptError(
             f"unknown subtitles mode '{subtitles}'; valid: {', '.join(SUBTITLE_MODES)}"
         )
+    fmt = data.get("format", "landscape")
+    if not isinstance(fmt, str) or fmt not in FORMATS:
+        raise ScriptError(f"unknown format '{fmt}'; valid: {', '.join(FORMATS)}")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -280,6 +285,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "music": music,
         "voice": voice,
         "subtitles": subtitles,
+        "format": fmt,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
 
@@ -301,6 +307,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["voice"] = serialize_voice(script["voice"])
     if script.get("subtitles", "srt") != "srt":
         out["subtitles"] = script["subtitles"]
+    if script.get("format", "landscape") != "landscape":
+        out["format"] = script["format"]
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

@@ -44,6 +44,15 @@ from .themes import DEFAULT_BACKGROUND, resolve_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
+LANDSCAPE_FRAME_WIDTH = 8 * 16 / 9  # scene units across a 16:9 frame
+TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's margin + air
+
+
+def wrap_width(width: int, frame_width: float) -> int:
+    """Characters per line: ``width`` is for a 16:9 frame; narrower frames wrap sooner."""
+    if frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
+        return width
+    return max(1, round(width * frame_width / LANDSCAPE_FRAME_WIDTH))
 
 
 class Director:
@@ -77,6 +86,7 @@ class Director:
         self.scene.play(*anims, **kwargs)
 
     def text(self, value: str, size: int, color: str | None = None, width: int = 44) -> Text:
+        width = wrap_width(width, config.frame_width)
         wrapped = "\n".join(textwrap.fill(line, width) for line in value.splitlines() or [""])
         return Text(
             wrapped,
@@ -157,7 +167,11 @@ class Director:
         parts = [head, bar]
         if subtitle:
             parts.append(self.text(subtitle, 24, self.theme.muted, width=70))
-        group = VGroup(*parts).arrange(DOWN, buff=0.2).to_edge(UP, buff=0.45)
+        group = VGroup(*parts).arrange(DOWN, buff=0.2)
+        if group.width > self.max_w:  # a long subtitle in a narrow frame
+            group.scale_to_fit_width(self.max_w)
+        group.to_edge(UP, buff=0.45)
+        self._stage_below(group)
 
         anims = []
         if self.title is not None:
@@ -174,6 +188,19 @@ class Director:
             self.scene.add(parts[2])
         self.play(*tail, run_time=0.8)
         self.title = group
+
+    def _stage_below(self, title: Mobject) -> None:
+        """Vertical/square frames: the stage starts under the title, whose lines wrap there.
+
+        Landscape keeps its fixed title band and stage area.
+        """
+        if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
+            return
+        half = config.frame_height / 2
+        bottom = -half + 0.9  # the landscape bottom margin
+        top = min(half - 2.0, title.get_bottom()[1] - TITLE_GAP)
+        self.max_h = top - bottom
+        self.stage_center = UP * (top + bottom) / 2
 
     def _text(self, text: str, size: str) -> None:
         self.clear_stage()

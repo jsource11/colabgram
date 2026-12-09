@@ -22,6 +22,8 @@ from ..themes import Theme
 
 LINE = 42
 CHUNK = 2 * LINE
+# ffmpeg's SRT -> ASS header: PlayResX/Y 384x288, Fontsize 16, margins 10 (libass scales to height)
+ASS_PLAY_RES_X, ASS_PLAY_RES_Y = 384, 288
 # Where a long text may break, most preferred first: after a sentence, after a comma, any space.
 BREAKS = (r"(?<=[.!?…])\s+", r"(?<=[,;:])\s+", r"\s+")
 
@@ -113,14 +115,41 @@ def _filter_value(value: str) -> str:
     return value
 
 
-def burn(video: str | Path, srt: str | Path, theme: Theme, output: str | Path) -> Path:
-    """Write ``output``: ``video`` re-encoded with the ``srt`` cues drawn in the theme style."""
+def burn(
+    video: str | Path,
+    srt: str | Path,
+    theme: Theme,
+    output: str | Path,
+    size: tuple[int, int] | None = None,
+) -> Path:
+    """Write ``output``: ``video`` re-encoded with the ``srt`` cues drawn in the theme style.
+
+    ``size`` (pixel width, height) of a vertical or square video lays the text out in pixels:
+    the font is sized to the short side (as landscape sizes it to its height) and the margins
+    follow the frame, so subtitles stay readable and inside narrow frames. ``None`` keeps the
+    libass defaults (font and margins relative to the height), used for landscape.
+    """
     ffmpeg, _ = _tools()
+    outline = 2.0
+    layout: list[str] = []
+    if size is not None:
+        width, height = size
+        scale = min(width, height) / ASS_PLAY_RES_Y
+        outline = 2.0 * scale
+        layout = [
+            f"PlayResX={width}",
+            f"PlayResY={height}",
+            f"FontSize={16 * scale:.2f}",
+            f"MarginV={10 * height / ASS_PLAY_RES_Y:.0f}",
+            f"MarginL={10 * width / ASS_PLAY_RES_X:.0f}",
+            f"MarginR={10 * width / ASS_PLAY_RES_X:.0f}",
+        ]
     style = [
+        *layout,
         f"PrimaryColour={_ass_color(theme.text)}",
         "OutlineColour=&H00000000",
         "BorderStyle=1",
-        "Outline=2",
+        f"Outline={outline:g}",
         "Shadow=0",
     ]
     if theme.font:

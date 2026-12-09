@@ -322,8 +322,14 @@ def _full_frame(rgba: np.ndarray) -> ImageMobject:
     return image
 
 
+def _frame_pixels(long: int) -> tuple[int, int]:
+    """(width, height) of an overlay array with ``long`` cells on the frame's long side."""
+    w, h = config.frame_width, config.frame_height
+    return (long, round(long * h / w)) if w >= h else (round(long * w / h), long)
+
+
 def radial_light(theme: Theme) -> VGroup:
-    w = config.frame_width
+    w = max(config.frame_width, config.frame_height)  # the long side, in every format
     return VGroup(
         *[
             Circle(radius=r, stroke_width=0).set_fill(theme.background_light, opacity=0.07)
@@ -348,12 +354,13 @@ def aurora(theme: Theme, seed: int = 5) -> VGroup:
     """Soft lights in the theme colors drifting on slow Lissajous paths."""
     rng = np.random.default_rng(seed)
     w, h = config.frame_width, config.frame_height
+    size = max(w, h)  # blob size follows the long side, in every format
     blobs = VGroup()
     for color in (theme.primary, theme.secondary, theme.accent, theme.primary):
         blob = VGroup(
             *[
                 Circle(radius=r, stroke_width=0).set_fill(color, opacity=0.03)
-                for r in np.linspace(w * 0.28, w * 0.04, 10)
+                for r in np.linspace(size * 0.28, size * 0.04, 10)
             ]
         )
         ax, ay = rng.uniform(0.2, 0.38) * w, rng.uniform(0.18, 0.32) * h
@@ -388,9 +395,9 @@ def grid(theme: Theme, spacing: float = 0.8) -> VGroup:
     return VGroup(radial_light(theme), lines)
 
 
-def film_grain(amount: float, size: tuple[int, int] = (384, 216), seed: int = 0) -> ImageMobject:
-    """Monochrome noise overlay that changes every frame."""
-    w, h = size
+def film_grain(amount: float, size: tuple[int, int] | None = None, seed: int = 0) -> ImageMobject:
+    """Monochrome noise overlay that changes every frame (square grains in every format)."""
+    w, h = size or _frame_pixels(384)
     rng = np.random.default_rng(seed)
     alpha = np.full((h, w), int(round(amount * 48)), dtype=np.uint8)
 

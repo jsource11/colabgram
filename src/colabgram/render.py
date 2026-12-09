@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from manim import Scene, tempconfig
+from manim.constants import QUALITIES
 
 from .audio.mix import media_duration, mix_audio, preflight
 from .director import Director
@@ -21,6 +22,25 @@ MANIM_QUALITY = {
     "high": "high_quality",
     "4k": "fourk_quality",
 }
+
+
+FRAME_WIDTH = 8.0  # scene units across a vertical or square frame (landscape: 8 tall)
+
+
+def frame_settings(fmt: str, quality: str) -> dict[str, Any]:
+    """Manim size settings: the quality's short side is kept, the frame follows the format."""
+    if fmt == "landscape":
+        return {"quality": MANIM_QUALITY[quality]}
+    preset = QUALITIES[MANIM_QUALITY[quality]]
+    short, long = preset["pixel_height"], preset["pixel_width"]
+    height, frame_height = (long, FRAME_WIDTH * 16 / 9) if fmt == "vertical" else (short, FRAME_WIDTH)
+    return {
+        "pixel_width": short,
+        "pixel_height": height,
+        "frame_rate": preset["frame_rate"],
+        "frame_width": FRAME_WIDTH,
+        "frame_height": frame_height,
+    }
 
 
 class ColabgramScene(Scene):
@@ -53,8 +73,10 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             voice = script.get("voice") or {"engine": "edge", "voice": DEFAULT_VOICES["edge"]}
             clips = tts.synthesize_all(texts, voice, media)
         seconds = [media_duration(clip) if clip else None for clip in clips]
+        fmt = script.get("format", "landscape")
+        frame = frame_settings(fmt, quality)
         settings = {
-            "quality": MANIM_QUALITY[quality],
+            **frame,
             "media_dir": media,
             "output_file": target.stem,
             "disable_caching": True,
@@ -79,6 +101,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             )
             if script.get("subtitles") == "burn":
                 burned = Path(media) / "burned.mp4"
-                subtitles.burn(target, srt, resolve_theme(script), burned)
+                size = None if fmt == "landscape" else (frame["pixel_width"], frame["pixel_height"])
+                subtitles.burn(target, srt, resolve_theme(script), burned, size=size)
                 shutil.move(str(burned), target)
     return target

@@ -9,7 +9,7 @@ import typer
 from .audio import PRESETS, synthesize, write_wav
 from .fonts import FONTS
 from .primitives import PRIMITIVES, ScriptError
-from .script import load_script, normalize_script, read_script_data
+from .script import FORMATS, load_script, normalize_script, read_script_data
 from .themes import BACKGROUNDS, THEMES
 from .video import QUALITIES, Video
 
@@ -50,6 +50,9 @@ def render(
         None, "--music", help="Override the script's music: a preset or an audio file."
     ),
     no_music: bool = typer.Option(False, "--no-music", help="Render without music."),
+    format_: str = typer.Option(
+        None, "--format", help=f"Override the script's format: {', '.join(FORMATS)}."
+    ),
 ) -> None:
     """Validate and render a script to mp4."""
     if music is not None and no_music:
@@ -62,6 +65,8 @@ def render(
                 # an override file is relative to where the command runs
                 is_file = music not in PRESETS and Path(music).suffix
                 data["music"] = str(Path(music).expanduser().resolve()) if is_file else music
+        if isinstance(data, dict) and format_ is not None:
+            data = {**data, "format": format_}
         video = Video.from_script(normalize_script(data, base_dir=script.parent.resolve()))
         target = video.render(output or script.with_suffix(".mp4"), quality=quality)
     except ScriptError as exc:

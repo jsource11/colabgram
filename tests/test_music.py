@@ -168,7 +168,7 @@ def test_seed_rejected_for_files(tmp_path):
 def test_unknown_top_level_lists_music():
     with pytest.raises(ScriptError) as exc:
         normalize_script({"scenes": SCENES, "fps": 60})
-    assert str(exc.value) == "unknown top-level key 'fps'; valid: theme, pace, palette, font, background, music, voice, subtitles, scenes"
+    assert str(exc.value) == "unknown top-level key 'fps'; valid: theme, pace, palette, font, background, music, voice, subtitles, format, scenes"
 
 
 def test_round_trip_preset_mapping_and_yaml(tmp_path):
