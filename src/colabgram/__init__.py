@@ -11,7 +11,7 @@ from .script import load_script, normalize_script
 from .themes import DEFAULT_THEME, THEMES, Theme, get_theme
 from .video import QUALITIES, Video
 
-__version__ = "0.1.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "DEFAULT_THEME",

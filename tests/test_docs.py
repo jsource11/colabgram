@@ -44,6 +44,13 @@ def test_voice_doc_covers_every_key_value_and_flag():
     assert "docs/voice.md" in readme
 
 
+def test_readme_version_badge_matches_pyproject():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    version = re.search(r'^version = "([^"]+)"', pyproject, re.M).group(1)
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"badge/version-{version}-" in readme
+
+
 def test_voice_doc_scripts_validate():
     doc = DOC.read_text(encoding="utf-8")
     blocks = [b for b in re.findall(r"```yaml\n(.*?)```", doc, re.S) if "scenes:" in b]

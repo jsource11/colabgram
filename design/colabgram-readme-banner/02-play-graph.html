@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColabGram README — 02 Play graph</title>
+<style>
+  :root {
+    --bg: #07080f; --panel: #11152a; --blue-bg: #1f2b55;
+    --violet: #c08cf0; --blue: #8ea0f2; --green: #63d6a8; --yellow: #d6d562; --red: #f0907e;
+    --text: #dfe0e6; --muted: #a2a6b4;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0d1117; color: var(--text); font-family: var(--sans); }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; }
+  .label { color: var(--muted); font: 12px var(--mono); margin: 0 0 8px; }
+  .banner { width: 100%; max-width: 900px; aspect-ratio: 900 / 506; margin: 0 auto; border-radius: 6px; overflow: hidden;
+    background: linear-gradient(135deg, #0b0c1c 0%, var(--bg) 55%, #0a1420 100%);
+    display: grid; grid-template-columns: 40% 60%; align-items: center; }
+  .mark { width: 74%; justify-self: center; }
+  .tile { fill: var(--panel); stroke: url(#edge); stroke-width: 4; }
+  .grid line { stroke: var(--blue); stroke-width: 1; opacity: .18; }
+  .tri { fill: none; stroke: var(--violet); stroke-width: 7; stroke-linejoin: round;
+    stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 6s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(192,140,240,.7)); }
+  .node { fill: var(--green); opacity: 0; animation: pop 6s infinite; }
+  .right { padding-right: 6%; display: grid; gap: 14px; }
+  .term { background: var(--panel); border: 1px solid var(--blue-bg); border-radius: 8px; padding: 10px 14px;
+    font: clamp(10px, 1.7vw, 15px)/1.7 var(--mono); }
+  .term p { margin: 0; white-space: nowrap; overflow: hidden; }
+  .bar { display: flex; gap: 6px; margin-bottom: 6px; } .bar i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+  .prompt { color: var(--violet); }
+  .typed { display: inline-block; width: 0; vertical-align: bottom; overflow: hidden; animation: type 6s steps(26) infinite; }
+  .out { color: var(--muted); opacity: 0; animation: show 6s infinite; } .ok { color: var(--green); } .file { color: var(--blue); }
+  .preview { aspect-ratio: 16 / 7; background: var(--bg); border: 1px solid var(--blue-bg); border-radius: 8px; display: grid; place-items: center;
+    font: italic 600 clamp(18px, 3.6vw, 34px) Georgia, "Times New Roman", serif; color: var(--text); }
+  .preview span { opacity: 0; animation: show 6s infinite; } .hl { color: var(--violet); border: 2px solid var(--violet); border-radius: 6px; padding: 0 6px; }
+  @keyframes draw { 0% { stroke-dashoffset: 420; } 40%, 100% { stroke-dashoffset: 0; } }
+  @keyframes pop { 0%, 38% { opacity: 0; } 44%, 100% { opacity: 1; } }
+  @keyframes type { 0% { width: 0; } 30%, 100% { width: 26ch; } }
+  @keyframes show { 0%, 50% { opacity: 0; } 58%, 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .tri { animation: none; stroke-dashoffset: 0; } .node, .out, .preview span { animation: none; opacity: 1; } .typed { animation: none; width: 26ch; }
+  }
+  .readme { max-width: 900px; margin: 28px auto 0; text-align: center; }
+  h1 { font: 700 42px/1.1 var(--mono); margin: 0 0 10px;
+    background: linear-gradient(90deg, var(--violet), var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { font-size: 18px; margin: 0 0 18px; }
+  .badges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .badge { font: 600 12px var(--sans); display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid var(--blue-bg); }
+  .badge span { padding: 5px 10px; } .badge span:first-child { color: var(--muted); } .badge span:last-child { background: var(--blue-bg); color: var(--violet); }
+  nav { margin-top: 18px; font-weight: 600; } nav a { color: #58a6ff; text-decoration: none; } nav a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="label">Banner GIF (900×506) — app-icon mark + terminal + live video preview</p>
+  <section class="banner" aria-label="ColabGram banner: a play button drawn as a plotted path over a grid, a terminal and the rendered equation">
+    <svg class="mark" viewBox="0 0 300 300" aria-hidden="true">
+      <defs><linearGradient id="edge" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#c08cf0"/><stop offset="1" stop-color="#8ea0f2"/></linearGradient></defs>
+      <rect class="tile" x="20" y="20" width="260" height="260" rx="64"/>
+      <g class="grid"><line x1="20" y1="90" x2="280" y2="90"/><line x1="20" y1="150" x2="280" y2="150"/><line x1="20" y1="210" x2="280" y2="210"/>
+        <line x1="90" y1="20" x2="90" y2="280"/><line x1="150" y1="20" x2="150" y2="280"/><line x1="210" y1="20" x2="210" y2="280"/></g>
+      <path class="tri" d="M112 88 L212 150 L112 212 Z"/>
+      <circle class="node" cx="112" cy="88" r="9"/><circle class="node" cx="212" cy="150" r="9"/><circle class="node" cx="112" cy="212" r="9"/>
+    </svg>
+    <div class="right">
+      <div class="term">
+        <div class="bar" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--yellow)"></i><i style="background:var(--green)"></i></div>
+        <p><span class="prompt">~ ›</span> <span class="typed">colabgram render clase.yaml</span></p>
+        <p class="out"><span class="ok">✓</span> rendered <span class="file">clase.mp4</span> · <span class="file">clase.gif</span></p>
+      </div>
+      <div class="preview"><span>f′(x) = <span class="hl">2x</span></span></div>
+    </div>
+  </section>
+
+  <p class="label" style="margin-top:28px">README header</p>
+  <header class="readme">
+    <h1>ColabGram</h1>
+    <p class="tagline">Animated math and science explainer videos from a YAML script or a few lines of Python.</p>
+    <div class="badges">
+      <span class="badge"><span>python</span><span>3.10+</span></span>
+      <span class="badge"><span>powered by</span><span>manim</span></span>
+      <span class="badge"><span>version</span><span>0.4</span></span>
+      <span class="badge"><span>license</span><span>MIT</span></span>
+    </div>
+    <nav><a href="#install">Install</a> · <a href="#quickstart">Quickstart</a> · <a href="#docs">Docs</a> · <a href="#roadmap">Roadmap</a></nav>
+  </header>
+</main>
+</body>
+</html>
