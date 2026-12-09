@@ -80,6 +80,7 @@ def test_voice_round_trips_and_collapses_defaults():
 
 def test_piper_model_path_resolves_relative_to_script(tmp_path):
     (tmp_path / "voz.onnx").write_bytes(b"x")
+    (tmp_path / "voz.onnx.json").write_text("{}")
     (tmp_path / "v.yaml").write_text(
         "voice: { engine: piper, voice: voz.onnx }\nscenes:\n  - title: Hola\n    say: Hola\n",
         encoding="utf-8",
@@ -295,3 +296,66 @@ def test_render_with_real_engine(tmp_path, engine):
     v.title("Derivadas").say("Hoy vemos qué es una derivada")
     out = v.render(tmp_path / f"{engine}.mp4", quality="draft")
     assert _loudness(out, 0.3, 1.5) > -40
+
+
+# -- verifier/review follow-ups: piper model files and failure ordering ---------------------------
+def test_piper_model_path_needs_its_json(tmp_path):
+    (tmp_path / "solo.onnx").write_bytes(b"x")
+    with pytest.raises(ScriptError) as exc:
+        norm(voice={"engine": "piper", "voice": str(tmp_path / "solo.onnx")})
+    assert str(exc.value) == (
+        f"piper model config not found: '{tmp_path / 'solo.onnx.json'}' "
+        "(download it next to the .onnx model)"
+    )
+
+
+def test_broken_piper_model_is_actionable(tmp_path):
+    from colabgram.voice import tts
+
+    (tmp_path / "roto.onnx").write_bytes(b"not a model")
+    (tmp_path / "roto.onnx.json").write_text("{}")
+    voice = {"engine": "piper", "voice": str(tmp_path / "roto.onnx")}
+    with pytest.raises(ScriptError) as exc:
+        tts.synthesize_all(["Hola"], voice, tmp_path)
+    assert str(exc.value).startswith(f"piper could not use model '{tmp_path / 'roto.onnx'}': ")
+    assert str(exc.value).endswith("; use a voice name like 'es_MX-ald-medium' or a valid model")
+
+
+def test_piper_failed_download_leaves_no_files(monkeypatch, tmp_path):
+    import io
+
+    import piper_tts.download_voices as dv
+
+    from colabgram.voice import tts
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+
+    class Short(io.BytesIO):
+        headers = {"Content-Length": "999"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(dv, "urlopen", lambda url: Short(b"short"))
+    with pytest.raises(ScriptError, match="could not download piper voice"):
+        tts.preflight({"engine": "piper", "voice": "es_MX-ald-medium"})
+    assert list((tmp_path / "colabgram" / "piper").iterdir()) == []
+
+
+def test_edge_failure_happens_before_render(monkeypatch, tmp_path):
+    from colabgram import render as rendering
+    from colabgram.voice import tts
+
+    def offline(*args):
+        raise OSError("offline")
+
+    monkeypatch.setattr(tts, "_edge_save", offline)
+    monkeypatch.setattr(rendering.ColabgramScene, "render", lambda self: pytest.fail("rendered"))
+    v = Video()
+    v.title("Hola").say("Hola")
+    with pytest.raises(ScriptError, match="edge-tts could not speak scene 1: offline"):
+        v.render(tmp_path / "o.mp4", quality="draft")
+    assert not (tmp_path / "o.mp4").exists()

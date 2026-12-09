@@ -81,12 +81,18 @@ def synthesize_all(texts: list[str | None], voice: dict[str, str], workdir: str 
                     "check your internet connection or use voice: piper (offline)"
                 ) from None
         else:
-            if piper_voice is None:
-                from piper_tts import PiperVoice
-
-                piper_voice = PiperVoice.load(model)
             path = workdir / f"say-{index}.wav"
-            with wave.open(str(path), "wb") as wav_file:
-                piper_voice.synthesize_wav(text, wav_file)
+            try:
+                if piper_voice is None:
+                    from piper_tts import PiperVoice
+
+                    piper_voice = PiperVoice.load(model)
+                with wave.open(str(path), "wb") as wav_file:
+                    piper_voice.synthesize_wav(text, wav_file)
+            except Exception as exc:  # noqa: BLE001 - onnxruntime/config errors vary
+                raise ScriptError(
+                    f"piper could not use model '{model}': {exc!r}; "
+                    "use a voice name like 'es_MX-ald-medium' or a valid model"
+                ) from None
         clips.append(path)
     return clips

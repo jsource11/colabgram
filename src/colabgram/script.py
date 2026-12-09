@@ -215,6 +215,11 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, s
             model = Path(base_dir or Path.cwd()) / model
         if not model.is_file():
             raise ScriptError(f"piper model not found: '{name}'")
+        if not Path(f"{model}.json").is_file():
+            raise ScriptError(
+                f"piper model config not found: '{model}.json' "
+                "(download it next to the .onnx model)"
+            )
         name = str(model.resolve())
     elif engine == "piper" and not PIPER_VOICE.fullmatch(name):
         raise ScriptError(

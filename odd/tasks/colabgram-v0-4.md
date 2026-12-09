@@ -34,3 +34,4 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - L2 constraint carried from v0.3 (verbatim): "para las pruebas de rednder a futuro no aplique todo en uno ya que me afectas la memoria" — renders only via scripts/render_jobs.py.
 - L3 decisions (verbatim labels): Narración "`say:` por escena"; Subtítulos "Ambos, elegible"; Voces Piper "Descarga automática"; Formato redes "Re-maquetar".
 - L4 Probe: ffmpeg has libass (subtitles) and palettegen; edge-tts 7.4.2 and piper-tts 1.9.0 wheels available for Python 3.13. Engram tools unavailable: this file is the only tracker.
+- L5 T1 review-09f81ec143ff83b6 approved; verifier (mxfo2kmp-1-bawq) S1 met, S6 met, S2 blocker: piper .onnx path without .onnx.json passed check then crashed render. Fixed: config checked at validation, piper load/synthesis errors become ScriptError; regression tests added. Open product question (review R1): default engine is online edge when `voice` is omitted.
