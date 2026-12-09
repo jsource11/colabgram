@@ -27,3 +27,4 @@ Every new script key is validated before rendering, round-trips through to_dict/
 - L3 decisions (verbatim): Voz TTS = "Ambos, elegible por script" (v0.4); Tipografías = "Incluir fuentes libres (OFL)"; Colores = "Temas nuevos + paleta propia"; Entrega = "Una versión por parte".
 - L4 Engram memory tools unavailable this session: no mirror; this file is the only tracker.
 - L5 user request (verbatim, new session): "continuar donde te quedaste ya que la otra sesion se cerro y para las pruebas de rednder a futuro no aplique todo en uno ya que me afectas la memoria crea un skill donde se ejecute por jobs validando el estado actual de la ram y lanzarlo uno a uno"
+- L6 review-f6db760aafb68213 approved T4; follow-up fixes: kill the running render on SIGTERM/Ctrl-C, nothing collected = exit 2, a RAM stop before launch counts as not run (not aborted).

@@ -9,7 +9,8 @@ and the agent shell are never OOM-killed. Linux only (/proc/meminfo).
     python scripts/render_jobs.py tests/test_style.py  # only that file
     python scripts/render_jobs.py -k aurora            # filter by name
 
-Exit codes: 0 all passed, 1 some test failed, 2 bad arguments, 3 stopped for low RAM.
+Exit codes: 0 all passed, 1 some test failed, 2 bad arguments or no test collected,
+3 stopped for low RAM (ABORTED = a running test killed below the floor).
 """
 
 from __future__ import annotations
@@ -65,17 +66,20 @@ def run_one(test_id: str, floor_mb: int) -> tuple[str, int]:
             cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, text=True, start_new_session=True,
         )
         lowest = available_mb()
-        while True:
-            try:
-                proc.wait(timeout=POLL_SECONDS)
-                break
-            except subprocess.TimeoutExpired:
-                free = available_mb()
-                lowest = min(lowest, free)
-                if free < floor_mb:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                    proc.wait()
-                    return "ABORTED", lowest
+        try:
+            while True:
+                try:
+                    proc.wait(timeout=POLL_SECONDS)
+                    break
+                except subprocess.TimeoutExpired:
+                    free = available_mb()
+                    lowest = min(lowest, free)
+                    if free < floor_mb:
+                        return "ABORTED", lowest
+        finally:  # killed for low RAM, Ctrl-C or job stop: never leave a render running
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
         if proc.returncode != 0:
             log.seek(0)
             print(log.read()[-3000:], flush=True)
@@ -96,15 +100,20 @@ def main() -> int:
     if args.floor_mb >= args.min_start_mb:
         ap.error("--floor-mb must be below --min-start-mb")
 
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # run the cleanup in run_one
     ids = collect(args.marker, args.k, args.paths)
+    if not ids:
+        print("no tests collected; check the paths, -m and -k filters", flush=True)
+        return 2
     print(f"{len(ids)} test(s), start >= {args.min_start_mb} MB free, kill < {args.floor_mb} MB free", flush=True)
     passed = failed = aborted = 0
+    low_ram = False
     for n, test_id in enumerate(ids, 1):
         free = wait_for_ram(args.min_start_mb, args.wait)
         if free is None:
             print(f"stop: not enough free RAM ({available_mb()} MB < {args.min_start_mb} MB) "
                   f"after {args.wait:.0f}s; next test: {test_id}", flush=True)
-            aborted += 1
+            low_ram = True
             break
         start = time.monotonic()
         status, lowest = run_one(test_id, args.floor_mb)
@@ -118,11 +127,12 @@ def main() -> int:
                 break
         else:
             aborted += 1
+            low_ram = True
             print(f"stop: free RAM fell below {args.floor_mb} MB; test killed", flush=True)
             break
     print(f"summary: {passed} passed, {failed} failed, {aborted} aborted, "
           f"{len(ids) - passed - failed - aborted} not run", flush=True)
-    if aborted:
+    if low_ram:
         return 3
     return 1 if failed else 0
 

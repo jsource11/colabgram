@@ -35,7 +35,7 @@ several renders at once, OOM-killed the user's shell before.
 2. Launch one `bash_background` job with the runner command; keep its job id.
 3. On the exit notice read the log: per-test lines `[n/N] PASS|FAIL|ABORTED id time free= lowest=`
    and the `summary:` line.
-4. Exit codes: 0 all passed; 1 a test failed (fix, then rerun only that id); 2 bad arguments;
+4. Exit codes: 0 all passed; 1 a test failed (fix, then rerun only that id); 2 bad arguments or nothing collected;
    3 stopped for low RAM (report free RAM and the next test; do not retry blindly).
 
 ## Output Contract

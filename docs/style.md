@@ -99,4 +99,4 @@ python scripts/render_jobs.py --min-start-mb 5000 --floor-mb 1500 --keep-going
 ```
 
 Each test prints `[n/N] PASS|FAIL|ABORTED <id> <time> free=<MB> lowest=<MB>`, then a `summary:`
-line. Exit codes: 0 all passed, 1 a test failed, 2 bad arguments, 3 stopped for low RAM.
+line. Exit codes: 0 all passed, 1 a test failed, 2 bad arguments or no test collected, 3 stopped for low RAM.

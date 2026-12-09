@@ -18,10 +18,18 @@ def run(*args: str) -> subprocess.CompletedProcess:
 
 
 def test_refuses_to_launch_when_ram_never_frees():
-    result = run("--min-start-mb", "999999999", "--wait", "0", "-m", "not render", FAST_ID)
+    result = run("--min-start-mb", "999999999", "--wait", "0", "-m", "not render", "-k", "deep_expressions", FAST_ID)
     assert result.returncode == 3
     assert "not enough free RAM" in result.stdout
     assert "PASS" not in result.stdout
+    assert "summary: 0 passed, 0 failed, 0 aborted, 3 not run" in result.stdout
+
+
+def test_no_collected_test_is_an_error_not_a_pass():
+    result = run("-m", "not render", "-k", "no_such_test_name", FAST_ID)
+    assert result.returncode == 2
+    assert "no tests collected" in result.stdout
+    assert "summary" not in result.stdout
 
 
 def test_runs_each_test_in_its_own_process_and_reports_summary():
