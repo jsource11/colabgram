@@ -35,6 +35,7 @@ _UNARY = {ast.USub: lambda a: -a, ast.UAdd: lambda a: a}
 
 MAX_LENGTH = 400
 MAX_DEPTH = 40
+MAX_MAGNITUDE = 1e12  # beyond this, axis maths loses precision or overflows
 DOMAIN_SAMPLES = 401  # odd, so symmetric ranges sample x = 0
 
 
@@ -125,6 +126,10 @@ def sample_domain(source: str, x_min: float, x_max: float) -> tuple[list[float],
         if not math.isfinite(y):
             raise ExpressionError(
                 f"'{source}' is undefined at x={x:.3g} inside range [{x_min:g}, {x_max:g}]"
+            )
+        if abs(y) > MAX_MAGNITUDE:
+            raise ExpressionError(
+                f"'{source}' exceeds {MAX_MAGNITUDE:g} in magnitude at x={x:.3g}"
             )
         ys.append(y)
     return xs, ys

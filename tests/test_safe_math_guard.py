@@ -111,3 +111,13 @@ def test_tiny_value_spans_get_a_drawable_axis(ys):
     assert hi - lo >= 1.0
     step = _nice_step(hi - lo)
     assert math.isfinite(step) and (hi - lo) / step <= 12
+
+
+@pytest.mark.parametrize("expr", ["1e17", "exp(40)", "1e308*sin(x)"])
+def test_huge_magnitudes_fail_before_rendering(expr):
+    with pytest.raises(ScriptError, match=r"^scene 1 \(plot\): parameter 'fn' .* exceeds 1e\+12"):
+        normalize_scene(0, {"plot": expr})
+
+
+def test_large_but_drawable_magnitude_still_ok():
+    normalize_scene(0, {"plot": "1e11*sin(x)"})
