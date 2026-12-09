@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .safe_math import ExpressionError, compile_expression
+from .safe_math import ExpressionError, compile_expression, sample_domain
 
 COLOR_ROLES = ("primary", "secondary", "accent")
 
@@ -205,6 +205,11 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
         else:
             default = param.default
             params[param.name] = list(default) if isinstance(default, list) else default
+    if kind == "plot":
+        try:
+            sample_domain(params["fn"], *params["range"])
+        except ExpressionError as exc:
+            raise ScriptError(f"{where}: parameter 'fn' {exc}") from None
     return {"type": kind, "params": params}
 
 

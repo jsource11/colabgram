@@ -11,7 +11,6 @@ import textwrap
 from html import escape
 from typing import Any
 
-import numpy as np
 from manim import (
     BOLD,
     DOWN,
@@ -39,7 +38,7 @@ from manim import (
 from . import style
 from .mathtext import build_equation
 from .primitives import ScriptError
-from .safe_math import compile_expression
+from .safe_math import ExpressionError, compile_expression, sample_domain
 from .themes import get_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
@@ -202,16 +201,10 @@ class Director:
         self.clear_stage()
         f = compile_expression(fn)
         x_min, x_max = range
-        xs = np.linspace(x_min, x_max, 400)
-        ys = []
-        for x in xs:
-            try:
-                y = f(x)
-            except (ValueError, ZeroDivisionError, OverflowError):
-                raise ScriptError(f"'{fn}' is undefined at x={x:.3g} inside range {range}") from None
-            if not math.isfinite(y):
-                raise ScriptError(f"'{fn}' is not finite at x={x:.3g} inside range {range}")
-            ys.append(y)
+        try:
+            _, ys = sample_domain(fn, x_min, x_max)
+        except ExpressionError as exc:
+            raise ScriptError(str(exc)) from None
         y_lo, y_hi = float(min(ys)), float(max(ys))
         if math.isclose(y_lo, y_hi):
             y_lo, y_hi = y_lo - 1, y_hi + 1

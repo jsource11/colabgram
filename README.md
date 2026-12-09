@@ -84,9 +84,10 @@ Scripts are validated before rendering; errors name the scene, e.g.
 
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow), `scenes`.
 
-Plot expressions are evaluated safely (whitelisted math only: `x`, numbers, `+ - * / ** %`,
+Plot expressions are evaluated safely (whitelisted math only, max 400 chars and 40 nesting levels: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted
-sources such as AI generators.
+sources such as AI generators. `colabgram check` also samples the function over its range, so
+expressions undefined inside the range (e.g. `log(x)` on `[-3, 3]`) fail before rendering.
 
 ## Themes
 

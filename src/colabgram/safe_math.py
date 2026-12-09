@@ -18,6 +18,8 @@ _FUNCS: dict[str, Callable[..., float]] = {
     )
 }
 _FUNCS["abs"] = abs
+_ARITY: dict[str, tuple[int, int]] = {name: (1, 1) for name in _FUNCS}
+_ARITY["log"] = (1, 2)
 _CONSTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
 
 _BINOPS = {
@@ -31,18 +33,25 @@ _BINOPS = {
 _UNARY = {ast.USub: lambda a: -a, ast.UAdd: lambda a: a}
 
 
+MAX_LENGTH = 400
+MAX_DEPTH = 40
+DOMAIN_SAMPLES = 401  # odd, so symmetric ranges sample x = 0
+
+
 class ExpressionError(ValueError):
     pass
 
 
-def _check(node: ast.AST) -> None:
+def _check(node: ast.AST, depth: int = 0) -> None:
+    if depth > MAX_DEPTH:
+        raise ExpressionError(f"expression is nested deeper than {MAX_DEPTH} levels")
     if isinstance(node, ast.Expression):
-        _check(node.body)
+        _check(node.body, depth + 1)
     elif isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
-        _check(node.left)
-        _check(node.right)
+        _check(node.left, depth + 1)
+        _check(node.right, depth + 1)
     elif isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
-        _check(node.operand)
+        _check(node.operand, depth + 1)
     elif isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
         pass
     elif isinstance(node, ast.Name) and (node.id == "x" or node.id in _CONSTS):
@@ -52,9 +61,16 @@ def _check(node: ast.AST) -> None:
         and isinstance(node.func, ast.Name)
         and node.func.id in _FUNCS
         and not node.keywords
+        and not any(isinstance(a, ast.Starred) for a in node.args)
     ):
+        low, high = _ARITY[node.func.id]
+        if not low <= len(node.args) <= high:
+            expected = str(low) if low == high else f"{low} or {high}"
+            raise ExpressionError(
+                f"{node.func.id}() takes {expected} argument(s), got {len(node.args)}"
+            )
         for arg in node.args:
-            _check(arg)
+            _check(arg, depth + 1)
     else:
         allowed = ", ".join(sorted([*_FUNCS, *_CONSTS]))
         raise ExpressionError(
@@ -75,14 +91,37 @@ def _eval(node: ast.AST, x: float) -> float:
     if isinstance(node, ast.Name):
         return x if node.id == "x" else _CONSTS[node.id]
     assert isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-    return _FUNCS[node.func.id](*(_eval(a, x) for a in node.args))
+    # float(): floor/ceil return ints, and int ** int is unbounded big-int math.
+    return float(_FUNCS[node.func.id](*(_eval(a, x) for a in node.args)))
 
 
 def compile_expression(source: str) -> Callable[[float], float]:
     """Return ``f(x)`` for a whitelisted math expression, or raise ExpressionError."""
+    if len(source) > MAX_LENGTH:
+        raise ExpressionError(f"expression is longer than {MAX_LENGTH} characters")
     try:
         tree = ast.parse(source, mode="eval")
     except SyntaxError as exc:
         raise ExpressionError(f"invalid expression '{source}': {exc.msg}") from None
+    except (RecursionError, MemoryError):
+        raise ExpressionError("expression is too deeply nested") from None
     _check(tree)
     return lambda x: float(_eval(tree, x))
+
+
+def sample_domain(source: str, x_min: float, x_max: float) -> tuple[list[float], list[float]]:
+    """Evaluate ``source`` across [x_min, x_max]; raise ExpressionError where undefined."""
+    f = compile_expression(source)
+    xs = [x_min + (x_max - x_min) * i / (DOMAIN_SAMPLES - 1) for i in range(DOMAIN_SAMPLES)]
+    ys = []
+    for x in xs:
+        try:
+            y = f(x)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            y = math.nan
+        if not math.isfinite(y):
+            raise ExpressionError(
+                f"'{source}' is undefined at x={x:.3g} inside range [{x_min:g}, {x_max:g}]"
+            )
+        ys.append(y)
+    return xs, ys
