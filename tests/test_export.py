@@ -248,3 +248,15 @@ def test_render_cli_gif_and_thumbnail_flags(tmp_path):
         info = _probe(tmp_path / name)
         assert (info["width"], info["height"]) == size
 
+
+
+@pytest.mark.parametrize("value", ["0", "false", "''", "{}"])
+def test_cli_flags_do_not_hide_an_invalid_export_value(tmp_path, monkeypatch, value):
+    rendered = []
+    monkeypatch.setattr(Video, "render", lambda self, *a, **k: rendered.append(1))
+    path = tmp_path / "v.yaml"
+    path.write_text(f'export: {value}\nscenes:\n  - title: {{ text: "Hola" }}\n', encoding="utf-8")
+    result = runner.invoke(app, ["render", str(path), "--gif"])
+    assert result.exit_code != 0
+    assert "'export' must be a list of: gif, thumbnail" in result.output
+    assert rendered == []

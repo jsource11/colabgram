@@ -72,8 +72,8 @@ def render(
         if isinstance(data, dict) and format_ is not None:
             data = {**data, "format": format_}
         flags = [name for name, on in (("gif", gif), ("thumbnail", thumbnail)) if on]
-        if isinstance(data, dict) and flags and isinstance(data.get("export") or [], list):
-            data = {**data, "export": [*(data.get("export") or []), *flags]}
+        if isinstance(data, dict) and flags and isinstance(data.get("export", []), list):
+            data = {**data, "export": [*data.get("export", []), *flags]}
         video = Video.from_script(normalize_script(data, base_dir=script.parent.resolve()))
         target = video.render(output or script.with_suffix(".mp4"), quality=quality)
     except ScriptError as exc:
