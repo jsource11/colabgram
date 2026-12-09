@@ -33,11 +33,11 @@ core: fluent `Video` API, themes, YAML script, CLI. ML module, AI generation and
 
 ## Tasks
 
-- T1 [S1,S2] package skeleton, pyproject, venv, README — inline
-- T2 [S5,S8] themes + stage/layout + effects (glow, gradient bg) — inline
-- T3 [S4,S7,S9] Video fluent API, primitives, equation fallback, render — inline
-- T4 [S6,S9] YAML loader/validator + CLI (render, themes, new) — inline
-- T2b [S10] signature motion language (style.py) used by all primitives — inline
+- T1 [S1,S2] package skeleton, pyproject, venv, README — inline — done 2cdaa0f, 37fe51d
+- T2 [S5,S8] themes + stage/layout + effects (glow, gradient bg) — inline — done 2cdaa0f, d0c713d
+- T3 [S4,S7,S9] Video fluent API, primitives, equation fallback, render — inline — done 2cdaa0f, d0c713d
+- T4 [S6,S9] YAML loader/validator + CLI (render, check, themes, primitives, new) — inline — done 2cdaa0f, 37fe51d
+- T2b [S10] signature motion language (style.py) used by all primitives — inline — done d0c713d
 - T5 [S3] tests + example videos rendered + docs — inline
 
 ## Log
@@ -47,3 +47,4 @@ core: fluent `Video` API, themes, YAML script, CLI. ML module, AI generation and
 - L3 evidence: `sudo -n` fails ("no new privileges" flag) → user must install texlive; fallback implemented (S7). No Engram memory tools available in this session → no mirror.
 - L4 (user correction, verbatim): "que generar un versión nueva y novedosa que tenga un estilo propio de animaciones que distinga de los estilos actuales y de 3Blue1Brown, que hacer este un nuevo repositorio propio y distinto" → S5 rewritten, S10/S11 added, 'classic' theme removed, T2b added. Themes are now aurora/synth/ink, so the S4/S6 examples use those names.
 - L5 evidence: the first draft render showed text dissolving before it could be read, dim axes and small equations; fixed with reading_time-based holds, brighter axes and larger equations. The render test found a `kind` keyword collision in Video.shape; fixed after RED->GREEN with test_every_api_method_builds_its_scene.
+- L6 evidence: render frames showed axis lines missing; cause: LaggedStart's fresh Group made Scene.add restructure families, dropping parents with own strokes; fix group=mob + regression test. 40/40 tests pass.
