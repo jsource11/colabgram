@@ -15,11 +15,11 @@ Any registered primitive is automatically a Video method (`v.network([3, 5, 2])`
 
 ## Tasks
 
-- T0 [S4] extension point (handlers registry, spec auto-registration, generic Video.add/__getattr__) — inline
-- T1 [S1,S4,S5] fx package + director/style upgrades — worker (fx)
-- T2 [S2,S4,S5] music: synthesis + file mixing + script/API/CLI — worker (music)
-- T3 [S3,S4,S5] neural package — worker (neural)
-- T4 [S5] README, example showcase video, integration render in 3 themes — inline
+- T0 [S4] extension point (handlers registry, spec auto-registration, generic Video.add/__getattr__) — inline — done 0ffb571
+- T1 [S1,S4,S5] fx package + director/style upgrades — worker (fx) — done 40b3be4
+- T2 [S2,S4,S5] music: synthesis + file mixing + script/API/CLI — worker (music) — done c4309bf
+- T3 [S3,S4,S5] neural package — worker (neural) — done 70d793a
+- T4 [S5] README, example showcase video, integration render in 3 themes — inline — done ac86561 (+ this doc)
 
 ## Log
 
@@ -27,3 +27,5 @@ Any registered primitive is automatically a Video method (`v.network([3, 5, 2])`
 - L2 evidence: animg.app/es/library = prompt-to-Manim generator with a topic library (Computer Science 28, Math 34, Biology 7, Chemistry 8, Economics 6, Physics 22; e.g. "Backpropagation — Gradient Flow", "Serie de Fourier — Onda cuadrada", "DNA Double Helix"); no music/audio mentioned; default Manim look.
 - L3 decisions: Alcance v0.2 = "Efectos + música + redes neuronales"; Música = "Generador original + archivo propio".
 - L4 v0.1 published: origin/main = 0e6f42b.
+- L5 session resumed after close ("continuemos con los pasos pendientes se cerro la sesion"): T0 committed in 0ffb571; T1-T3 code+tests found uncommitted; fast suite 230 pass / 1 fail (missing examples/fx_showcase.yaml and docs/effects.md). Added fx showcase example, docs/effects.md, docs/music.md, docs/neural.md and README links -> 231 passed, 11 render deselected.
+- L6 checks: fast suite 231 passed; render suite 11 passed (all fx/neural/music renders in aurora, synth, ink, 108s). Slice boundary: v0.2 = 0ffb571..HEAD (~3.2k authored lines in 5 commits, one per unit); delivery shape (single PR vs chained PRs) is the user's decision.
