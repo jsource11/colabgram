@@ -94,7 +94,7 @@ THEMES: dict[str, Theme] = {
         muted="#5b4a78",
         card="#140a24",
         glow=True,
-        font="Noto Sans",
+        font="Space Grotesk",
     ),
     "cyber": Theme(
         name="cyber",
@@ -108,7 +108,7 @@ THEMES: dict[str, Theme] = {
         muted="#3d5a73",
         card="#06192e",
         glow=True,
-        font="Noto Sans",
+        font="JetBrains Mono",
     ),
     "candy": Theme(
         name="candy",
@@ -122,7 +122,7 @@ THEMES: dict[str, Theme] = {
         muted="#c9a7d6",
         card="#ffffff",
         glow=False,
-        font="Noto Sans",
+        font="Poppins",
     ),
 }
 

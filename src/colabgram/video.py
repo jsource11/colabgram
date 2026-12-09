@@ -58,13 +58,15 @@ class Video:
         pace: float = 1.0,
         music: Any = None,
         palette: dict[str, str] | None = None,
+        font: str | None = None,
     ) -> None:
-        # Validate theme/pace/palette/music through the same contract as scripts.
+        # Validate theme/pace/palette/font/music through the same contract as scripts.
         script = normalize_script(
             {
                 "theme": theme,
                 "pace": pace,
                 "palette": palette,
+                "font": font,
                 "music": music,
                 "scenes": [{"wait": 0}],
             }
@@ -72,6 +74,7 @@ class Video:
         self.theme = theme
         self.pace = float(pace)
         self.palette: dict[str, str] | None = script["palette"]
+        self.font: str | None = script["font"]
         self._music: dict[str, Any] | None = script["music"]
         self._scenes: list[dict[str, Any]] = []
 
@@ -160,6 +163,7 @@ class Video:
             "theme": self.theme,
             "pace": self.pace,
             "palette": self.palette,
+            "font": self.font,
             "music": self._music,
             "scenes": list(self._scenes),
         }
@@ -175,6 +179,7 @@ class Video:
         """Build from an already normalized script (see :func:`normalize_script`)."""
         video = cls(theme=script["theme"], pace=script["pace"])
         video.palette = script.get("palette")
+        video.font = script.get("font")
         video._music = script.get("music")
         video._scenes = script["scenes"]
         return video

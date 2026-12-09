@@ -115,3 +115,107 @@ def test_render_bright_theme_with_palette(tmp_path, theme):
     v.shape("star", label="fin")
     out = v.render(tmp_path / f"{theme}.mp4", quality="draft")
     assert out.exists() and out.stat().st_size > 10_000
+
+
+# -- S2 bundled OFL fonts --------------------------------------------------------
+FONT_NAMES = ["Inter", "Montserrat", "Space Grotesk", "JetBrains Mono", "Poppins", "Bebas Neue"]
+
+
+def test_bundled_fonts_ship_with_their_ofl_license():
+    from colabgram.fonts import FONTS
+
+    assert list(FONTS) == FONT_NAMES
+    for font in FONTS.values():
+        assert font.files and all(f.is_file() and f.suffix == ".ttf" for f in font.files)
+        assert "SIL OPEN FONT LICENSE" in font.license.read_text(encoding="utf-8").upper()
+
+
+def test_register_fonts_makes_families_visible_to_pango():
+    import manimpango
+
+    from colabgram.fonts import register_fonts
+
+    register_fonts()
+    register_fonts()  # idempotent
+    available = set(manimpango.list_fonts())
+    assert set(FONT_NAMES) <= available
+
+
+@pytest.mark.parametrize(("theme", "font"), [("neon", "Space Grotesk"), ("cyber", "JetBrains Mono"), ("candy", "Poppins")])
+def test_bright_themes_default_to_bundled_fonts(theme, font):
+    assert get_theme(theme).font == font
+
+
+def test_font_round_trips_and_default_is_omitted(tmp_path):
+    v = Video(theme="aurora", font="Montserrat")
+    v.title("x")
+    assert v.to_dict() == {"theme": "aurora", "font": "Montserrat", "scenes": [{"title": {"text": "x"}}]}
+    path = tmp_path / "f.yaml"
+    path.write_text(v.to_yaml(), encoding="utf-8")
+    assert Video.from_yaml(path).to_dict() == v.to_dict()
+    plain = Video()
+    plain.title("x")
+    assert "font" not in plain.to_dict()
+
+
+@pytest.mark.parametrize(
+    ("font", "message"),
+    [
+        ("Comic Sans", f"unknown font 'Comic Sans'; valid fonts: {', '.join(FONT_NAMES)}"),
+        (12, f"'font' must be one of the bundled fonts: {', '.join(FONT_NAMES)}"),
+    ],
+)
+def test_invalid_font_messages(font, message):
+    with pytest.raises(ScriptError) as exc:
+        normalize_script({"font": font, "scenes": SCENES})
+    assert str(exc.value) == message
+
+
+def test_cli_fonts_lists_bundled_fonts():
+    result = runner.invoke(app, ["fonts"])
+    assert result.exit_code == 0
+    lines = result.stdout.splitlines()
+    assert [line[:15].strip() for line in lines] == FONT_NAMES
+    assert all("OFL" in line for line in lines)
+
+
+def test_cli_rejects_bad_font_before_rendering(tmp_path):
+    path = tmp_path / "bad.yaml"
+    path.write_text("font: Papyrus\nscenes:\n  - wait: 1\n", encoding="utf-8")
+    result = runner.invoke(app, ["render", str(path), "-q", "draft"])
+    assert result.exit_code == 1
+    assert result.stderr == f"error: unknown font 'Papyrus'; valid fonts: {', '.join(FONT_NAMES)}\n"
+    assert not (tmp_path / "bad.mp4").exists()
+
+
+def test_director_applies_script_font_over_theme():
+    from colabgram.director import Director
+
+    d = Director(_FakeScene(), normalize_script({"theme": "ink", "font": "Bebas Neue", "scenes": SCENES}))
+    assert d.theme.font == "Bebas Neue"
+    assert d.text("hola", 30).font == "Bebas Neue"
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("font", FONT_NAMES)
+def test_render_each_bundled_font(tmp_path, font):
+    v = Video(theme="neon", pace=0.2, font=font)
+    v.title("Tipografía ñ á", subtitle=font)
+    v.text("El veloz murciélago hindú comía feliz cardillo y kiwi.")
+    out = v.render(tmp_path / "font.mp4", quality="draft")
+    assert out.exists() and out.stat().st_size > 5_000
+
+
+def test_each_bundled_font_is_really_used_not_a_fallback(tmp_path, monkeypatch):
+    from manim import Text, tempconfig
+
+    from colabgram.fonts import register_fonts
+
+    register_fonts()
+    monkeypatch.chdir(tmp_path)  # Text caches its SVGs under the media dir
+    with tempconfig({"media_dir": str(tmp_path)}):
+        sample = "Hamburgefonstiv 0123"
+        fallback = Text(sample, font="No Such Font Colabgram").width
+        widths = {name: round(Text(sample, font=name).width, 3) for name in FONT_NAMES}
+    assert all(abs(w - fallback) > 0.01 for w in widths.values()), widths
+    assert len(set(widths.values())) == len(FONT_NAMES), widths

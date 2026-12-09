@@ -25,6 +25,9 @@ colabgram = "colabgram.cli:app"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"colabgram.fonts" = ["*.ttf", "*-OFL.txt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["render: slow tests that render real video with Manim"]

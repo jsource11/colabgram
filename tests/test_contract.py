@@ -98,7 +98,7 @@ def test_error_names_scene_index():
     [
         ([], "script must be a mapping with a 'scenes' list"),
         ({"scenes": []}, "'scenes' must be a non-empty list"),
-        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, palette, music, scenes"),
+        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, palette, font, music, scenes"),
         ({"scenes": [{"wait": 1}], "pace": 0}, "'pace' must be a number > 0"),
     ],
 )

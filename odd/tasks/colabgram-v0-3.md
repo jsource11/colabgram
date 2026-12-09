@@ -15,7 +15,7 @@ Every new script key is validated before rendering, round-trips through to_dict/
 ## Tasks
 
 - T1 [S3,S4,S5] bright themes + script `palette` override — inline — done (this commit)
-- T2 [S2,S4,S5] bundled OFL fonts + script `font` — inline — pending
+- T2 [S2,S4,S5] bundled OFL fonts + script `font` — inline — done (this commit)
 - T3 [S1,S4,S5] background styles + grain + vignette — inline — pending
 - T4 [S5] docs/style.md, README, example, one-by-one render checks — inline — pending
 

@@ -11,6 +11,7 @@ from manim import Scene, tempconfig
 
 from .audio.mix import add_music, preflight
 from .director import Director
+from .fonts import register_fonts
 
 MANIM_QUALITY = {
     "draft": "low_quality",
@@ -37,6 +38,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
     music = script.get("music")
     if music is not None:
         preflight(music)  # missing ffmpeg or audio file fails before any rendering
+    register_fonts()
     with tempfile.TemporaryDirectory(prefix="colabgram-") as media:
         settings = {
             "quality": MANIM_QUALITY[quality],

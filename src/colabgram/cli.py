@@ -7,6 +7,7 @@ from pathlib import Path
 import typer
 
 from .audio import PRESETS, synthesize, write_wav
+from .fonts import FONTS
 from .primitives import PRIMITIVES, ScriptError
 from .script import load_script, normalize_script, read_script_data
 from .themes import THEMES
@@ -21,6 +22,7 @@ app = typer.Typer(
 TEMPLATE = """\
 # colabgram script — render with: colabgram render {name}
 theme: aurora        # aurora | synth | ink | neon | cyber | candy
+# font: Inter        # optional: Inter | Montserrat | Space Grotesk | JetBrains Mono | Poppins | Bebas Neue
 pace: 1.0            # 2.0 = twice as slow
 music: ambient       # ambient | curious | uplifting | focus | your licensed file.mp3; remove for silence
 scenes:
@@ -81,6 +83,13 @@ def themes() -> None:
     """List built-in themes."""
     for theme in THEMES.values():
         typer.echo(f"{theme.name:<8} {theme.description}")
+
+
+@app.command()
+def fonts() -> None:
+    """List the bundled fonts (SIL Open Font License)."""
+    for font in FONTS.values():
+        typer.echo(f"{font.name:<15} {font.description} (OFL)")
 
 
 @app.command()

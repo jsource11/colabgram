@@ -49,9 +49,10 @@ FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 class Director:
     def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
         self.scene = scene
-        self.theme = dataclasses.replace(
-            get_theme(script["theme"]), **(script.get("palette") or {})
-        )
+        overrides = dict(script.get("palette") or {})
+        if script.get("font"):
+            overrides["font"] = script["font"]
+        self.theme = dataclasses.replace(get_theme(script["theme"]), **overrides)
         self.pace = script["pace"]
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
