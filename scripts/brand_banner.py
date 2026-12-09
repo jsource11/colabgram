@@ -81,7 +81,7 @@ BLUE = [
     ((300, 230), (380, 170), (460, 170), (540, 230)),
     ((540, 230), (620, 290), (680, 290), (740, 230)),
 ]
-COMMAND = "colabgram render clase.yaml"
+COMMAND = "clg render clase.yaml"
 DONE = "✓ clase.mp4 · clase.srt · clase.gif"
 
 
@@ -228,7 +228,7 @@ def strip() -> tuple[RoundedRectangle, Text, Text]:
     baseline = px(0, top + 28)[1]
     line = text(f"~ › {COMMAND}", mono, 16, 0.73, color=BRAND.text, t2c={"~": BRAND.primary, "›": BRAND.primary})
     line.shift(px(PAD_X + 15, 0)[0] * np.array([1, 0, 0]) - line.get_left() * np.array([1, 0, 0]))
-    sit(line, 2, baseline)  # "c" of colabgram
+    sit(line, 2, baseline)  # "c" of clg
     done = text(DONE, mono, 16, 0.73, color=BRAND.accent)
     done.shift(px(WIDTH - PAD_X - 15, 0)[0] * np.array([1, 0, 0]) - done.get_right() * np.array([1, 0, 0]))
     sit(done, 1, baseline)  # "c" of clase

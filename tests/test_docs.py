@@ -87,3 +87,12 @@ def test_voice_doc_quotes_the_real_errors():
         _error({"scenes": [{"title": "Hola", "say": ""}]}),
     ):
         assert message in doc, message
+
+
+def test_clg_is_a_short_alias_of_the_colabgram_command():
+    from importlib.metadata import entry_points
+
+    scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts") if ep.value.startswith("colabgram.")}
+    assert scripts == {"colabgram": "colabgram.cli:app", "clg": "colabgram.cli:app"}
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "`clg`" in readme
