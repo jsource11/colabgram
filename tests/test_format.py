@@ -204,8 +204,12 @@ class _LayoutScene:
 LONG_SUBTITLE = "Todo se reacomoda al cuadro y un subtítulo largo se parte en varias líneas"
 
 
-def _layout(tmp_path, fmt):
-    """(stage boxes, title bottoms, director) of a mixed script laid out in ``fmt``."""
+def _layout(tmp_path, fmt, subtitles="srt"):
+    """(stage boxes, frame size, director) of a mixed script laid out in ``fmt``.
+
+    Boxes are (left, right, bottom, top, title bottom) in scene order: bullets, plot, network,
+    equation, text.
+    """
     from manim import config, tempconfig
 
     from colabgram.director import Director
@@ -213,7 +217,7 @@ def _layout(tmp_path, fmt):
     from colabgram.render import frame_settings
 
     register_fonts()  # as render does: Pango must see the bundled fonts before any Text
-    v = Video(format=fmt)
+    v = Video(format=fmt, subtitles=subtitles)
     v.title("Derivadas en formato redes", subtitle=LONG_SUBTITLE)
     v.bullets("Una idea larga que debe partirse en varias líneas", "Otra idea")
     v.plot("x**2", range=(-3, 3), label="x^2")
@@ -258,6 +262,55 @@ def test_landscape_stage_area_is_unchanged(tmp_path):
     assert d.max_w == pytest.approx(8 * 16 / 9 - 1.6)
 
 
+# Landscape without burned subtitles, measured before the L10 layout rules: must not move.
+LANDSCAPE_BOXES = [
+    (-4.945, 4.945, -1.857, 0.757),  # bullets
+    (-5.049, 5.364, -2.718, 2.0),  # plot
+    (-5.715, 5.602, -2.892, 2.177),  # network
+    (-6.761, 6.761, -2.463, 1.363),  # equation
+    (-5.021, 5.021, -2.106, 1.006),  # text
+]
+
+
+def test_landscape_layout_without_burn_is_unchanged(tmp_path):
+    boxes, _, _ = _layout(tmp_path, "landscape")
+    assert [b[:4] for b in boxes] == [pytest.approx(b, abs=2e-3) for b in LANDSCAPE_BOXES]
+
+
+# -- L10 "Limitar alto ≈ ancho": a plot keeps natural proportions in a tall stage -------------
+@pytest.mark.parametrize("fmt", ["vertical", "square"])
+def test_plot_height_is_capped_at_about_its_width(tmp_path, fmt):
+    boxes, _, d = _layout(tmp_path, fmt)
+    left, right, bottom, top, _ = boxes[1]
+    assert top - bottom <= (right - left) * 1.1, (right - left, top - bottom)
+    area_bottom, area_top = d.stage_center[1] - d.max_h / 2, d.stage_center[1] + d.max_h / 2
+    assert area_bottom - 0.1 < bottom and top < area_top + 0.1
+    assert (bottom + top) / 2 == pytest.approx(d.stage_center[1], abs=0.4)  # centered in the area
+
+
+# -- L10 "Reservar solo si hay subtítulos": burned subtitles get the bottom band ---------------
+def _subtitle_zone_top(fw: float, fh: float) -> float:
+    """Top of two burned lines + margin, with the sizing burn uses (libass 16/288 font, 10/288 margin)."""
+    font = min(fw, fh) * 16 / 288
+    return -fh / 2 + fh * 10 / 288 + 2 * 1.2 * font
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_burned_subtitles_keep_the_bottom_band_free(tmp_path, fmt):
+    boxes, (fw, fh), _ = _layout(tmp_path, fmt, subtitles="burn")
+    assert len(boxes) == 5
+    zone = _subtitle_zone_top(fw, fh)
+    for left, right, bottom, top, title_bottom in boxes:
+        assert bottom > zone, (bottom, zone)
+        assert -fw / 2 < left and right < fw / 2 and top < fh / 2
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_stage_bottom_is_unchanged_without_burn(tmp_path, fmt):
+    _, (fw, fh), d = _layout(tmp_path, fmt)
+    assert d.stage_center[1] - d.max_h / 2 == pytest.approx(-fh / 2 + 0.9)
+
+
 # -- S4 burned subtitles stay readable in a vertical frame ------------------------------------
 def _bright_box(path: Path, size: tuple[int, int], at: float) -> tuple[int, int, int, int]:
     w, h = size
@@ -290,6 +343,27 @@ def test_burn_sizes_text_to_the_short_side_of_a_vertical_video(tmp_path):
     assert font * 0.4 <= y1 - y0 + 1 <= font  # capitals: ~0.7 of the font size
     assert h * 10 / 288 - 2 <= h - 1 - y1 <= h * 10 / 288 + font * 0.5  # bottom margin ∝ height
     assert 0 < x0 and x1 < w - 1
+
+
+@pytest.mark.parametrize("size", [(320, 180), (180, 320), (240, 240)])
+def test_burn_band_covers_two_burned_lines(tmp_path, size):
+    from colabgram.themes import get_theme
+    from colabgram.voice.subtitles import Cue, burn, burn_band, write_srt
+
+    w, h = size
+    video = tmp_path / "v.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c=black:s={w}x{h}:d=1",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(video)],
+        check=True,
+    )
+    srt = write_srt([Cue(0.0, 1.0, "Hola gjy\nOtra Ágil")], tmp_path / "v.srt")
+    landscape = w > h
+    out = burn(video, srt, get_theme("aurora"), tmp_path / "out.mp4", size=None if landscape else size)
+    _, _, y0, _ = _bright_box(out, size, 0.5)
+    band = burn_band(w, h)
+    assert h - band <= y0, (y0, h - band)  # both lines inside the band
+    assert band <= (h - y0) * 1.5  # and the band is not much taller than them
 
 
 # -- render (run with scripts/render_jobs.py, one test per process) ------------------------------

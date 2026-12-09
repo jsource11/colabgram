@@ -24,6 +24,8 @@ LINE = 42
 CHUNK = 2 * LINE
 # ffmpeg's SRT -> ASS header: PlayResX/Y 384x288, Fontsize 16, margins 10 (libass scales to height)
 ASS_PLAY_RES_X, ASS_PLAY_RES_Y = 384, 288
+ASS_FONT_SIZE, ASS_MARGIN = 16, 10
+BAND_LINES, BAND_LINE_HEIGHT = 2, 1.25  # a cue has at most two lines; libass line height ≈ 1.25 font
 # Where a long text may break, most preferred first: after a sentence, after a comma, any space.
 BREAKS = (r"(?<=[.!?…])\s+", r"(?<=[,;:])\s+", r"\s+")
 
@@ -115,6 +117,15 @@ def _filter_value(value: str) -> str:
     return value
 
 
+def burn_band(width: float, height: float) -> float:
+    """Height, from the bottom edge, of two burned lines plus their margin (same units as given).
+
+    Same sizing as :func:`burn`: the font follows the short side and the margin the height.
+    """
+    font = min(width, height) * ASS_FONT_SIZE / ASS_PLAY_RES_Y
+    return height * ASS_MARGIN / ASS_PLAY_RES_Y + BAND_LINES * BAND_LINE_HEIGHT * font
+
+
 def burn(
     video: str | Path,
     srt: str | Path,
@@ -139,10 +150,10 @@ def burn(
         layout = [
             f"PlayResX={width}",
             f"PlayResY={height}",
-            f"FontSize={16 * scale:.2f}",
-            f"MarginV={10 * height / ASS_PLAY_RES_Y:.0f}",
-            f"MarginL={10 * width / ASS_PLAY_RES_X:.0f}",
-            f"MarginR={10 * width / ASS_PLAY_RES_X:.0f}",
+            f"FontSize={ASS_FONT_SIZE * scale:.2f}",
+            f"MarginV={ASS_MARGIN * height / ASS_PLAY_RES_Y:.0f}",
+            f"MarginL={ASS_MARGIN * width / ASS_PLAY_RES_X:.0f}",
+            f"MarginR={ASS_MARGIN * width / ASS_PLAY_RES_X:.0f}",
         ]
     style = [
         *layout,

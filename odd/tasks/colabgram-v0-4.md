@@ -24,7 +24,7 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 
 - T1 [S1,S2,S6] `voice` + scene `say`, edge/piper engines, Piper auto-download, scenes stretched to voice, narration mixed under music — inline — done (commit below; 302 fast + 3 voice renders pass)
 - T2 [S3,S6] .srt sidecar from `say` timings + `subtitles: burn` — inline — done (322 fast pass; render_jobs tests/test_subtitles.py: 3 passed)
-- T3 [S4,S6] `format: landscape|vertical|square` with re-layout — inline — pending
+- T3 [S4,S6] `format: landscape|vertical|square` with re-layout — worker — done (6e750f5 + L10 commit; 370 fast, 4 renders pass)
 - T4 [S5,S6] GIF and thumbnail outputs — inline — pending
 - T5 [S6] docs, README, example, render checks one by one — inline — pending
 
@@ -40,3 +40,4 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - L8 incident: sessions cut by OOM (journal: gentle-shell-*.service killed by the OOM killer 22:03, 22:16, 22:50, 23:33, 00:27). Cause: the shell service cgroup has memory.max 3 GiB, swap 0; renders run from the shell (parent or worker) shared it, while the runner only gated system MemAvailable. Fix: render_jobs runs each test in its own `systemd-run --user --scope` capped at --max-mb (4000), OOM status, exit 2 without a scope; skill: workers never render. Evidence: tests/test_render_jobs.py 7 passed (hog killed alone, shell oom_kill 0); render_jobs tests/test_subtitles.py 3 passed; 325 fast passed at a95a4a0. Verifier mxfp2x5b-2-btpp: checks 1-5 met; gap fixed next commit: a child process (ffmpeg) over the cap reported FAIL/1 -> now OOM/3 via the named scope Result; --max-mb <= 0 rejected.
 - L9 T3 base (worker mxfp2gmz-1-u62u): format key, CLI --format, frame sizes, re-layout incl. content under the real title bottom. Evidence: 356 fast passed; render_jobs tests/test_format.py 3 passed (vertical, square, vertical+voice+burn), shell oom_kill 0.
 - L10 decisions (verbatim labels): vertical plot shape = "Limitar alto ≈ ancho"; bottom band for burned subtitles = "Reservar solo si hay subtítulos".
+- L11 T3 L10 decisions applied (worker mxfpdo7p-3-yocl): plot height capped at width when stage is taller than wide; with `subtitles: burn` stage bottom raised above burn_band (any format). Evidence: 370 fast passed; render_jobs 4 passed (vertical, square, vertical+voice+burn, burns_subtitles), shell oom_kill 0.
