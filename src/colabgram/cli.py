@@ -53,6 +53,10 @@ def render(
     format_: str = typer.Option(
         None, "--format", help=f"Override the script's format: {', '.join(FORMATS)}."
     ),
+    gif: bool = typer.Option(False, "--gif", help="Also write <video>.gif (adds to 'export')."),
+    thumbnail: bool = typer.Option(
+        False, "--thumbnail", help="Also write <video>.png (adds to 'export')."
+    ),
 ) -> None:
     """Validate and render a script to mp4."""
     if music is not None and no_music:
@@ -67,6 +71,9 @@ def render(
                 data["music"] = str(Path(music).expanduser().resolve()) if is_file else music
         if isinstance(data, dict) and format_ is not None:
             data = {**data, "format": format_}
+        flags = [name for name, on in (("gif", gif), ("thumbnail", thumbnail)) if on]
+        if isinstance(data, dict) and flags and isinstance(data.get("export") or [], list):
+            data = {**data, "export": [*(data.get("export") or []), *flags]}
         video = Video.from_script(normalize_script(data, base_dir=script.parent.resolve()))
         target = video.render(output or script.with_suffix(".mp4"), quality=quality)
     except ScriptError as exc:

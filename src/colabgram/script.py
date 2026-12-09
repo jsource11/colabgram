@@ -21,10 +21,11 @@ from .themes import (
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "scenes",
+    "export", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
+EXPORTS = ("gif", "thumbnail")  # extra files written next to the mp4
 EDGE_VOICE = re.compile(r"[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)?-\w+Neural")
 PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
@@ -240,6 +241,18 @@ def serialize_voice(voice: dict[str, str]) -> Any:
     return dict(voice)
 
 
+def normalize_export(raw: Any) -> list[str]:
+    """Validate the ``export`` key: a list of extra outputs, returned in canonical order."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ScriptError(f"'export' must be a list of: {', '.join(EXPORTS)}")
+    for item in raw:
+        if not isinstance(item, str) or item not in EXPORTS:
+            raise ScriptError(f"unknown export '{item}'; valid: {', '.join(EXPORTS)}")
+    return [name for name in EXPORTS if name in raw]
+
+
 def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str, Any]:
     """Validate a whole script and return ``{"theme", "pace", "music", "scenes"}``.
 
@@ -273,6 +286,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     fmt = data.get("format", "landscape")
     if not isinstance(fmt, str) or fmt not in FORMATS:
         raise ScriptError(f"unknown format '{fmt}'; valid: {', '.join(FORMATS)}")
+    export = normalize_export(data.get("export"))
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -286,6 +300,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "voice": voice,
         "subtitles": subtitles,
         "format": fmt,
+        "export": export,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
 
@@ -309,6 +324,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["subtitles"] = script["subtitles"]
     if script.get("format", "landscape") != "landscape":
         out["format"] = script["format"]
+    if script.get("export"):
+        out["export"] = list(script["export"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

@@ -64,6 +64,7 @@ class Director:
         self.scene = scene
         self.voice_seconds = voice_seconds or []
         self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
+        self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
         self.theme = resolve_theme(script)
         self.pace = script["pace"]
         self.title: VGroup | None = None
@@ -153,6 +154,7 @@ class Director:
                 remaining = start + spoken + VOICE_GAP - self.scene.renderer.time
                 if remaining > 1 / config.frame_rate:
                     self.scene.wait(remaining)
+            self.scene_ends.append(self.scene.renderer.time)
         self.clear_stage()
         if self.title is not None:
             self.play(style.dissolve(self.title), run_time=0.7)

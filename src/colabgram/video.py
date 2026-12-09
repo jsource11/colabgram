@@ -70,8 +70,10 @@ class Video:
         voice: Any = None,
         subtitles: str = "srt",
         format: str = "landscape",  # noqa: A002 - mirrors the script key
+        export: list[str] | None = None,
     ) -> None:
-        # Validate theme/pace/palette/font/background/music/voice/subtitles/format through the script contract.
+        # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export
+        # through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -83,6 +85,7 @@ class Video:
                 "voice": voice,
                 "subtitles": subtitles,
                 "format": format,
+                "export": export,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -95,6 +98,7 @@ class Video:
         self.voice: dict[str, str] | None = script["voice"]
         self.subtitles: str = script["subtitles"]
         self.format: str = script["format"]
+        self.export: list[str] = script["export"]
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -188,6 +192,7 @@ class Video:
             "voice": self.voice,
             "subtitles": self.subtitles,
             "format": self.format,
+            "export": list(self.export),
             "scenes": list(self._scenes),
         }
 
@@ -208,6 +213,7 @@ class Video:
         video.voice = script.get("voice")
         video.subtitles = script.get("subtitles", "srt")
         video.format = script.get("format", "landscape")
+        video.export = list(script.get("export") or [])
         video._scenes = script["scenes"]
         return video
 

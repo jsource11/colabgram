@@ -7,11 +7,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from manim import Scene, tempconfig
+from manim import Scene, config, tempconfig
 from manim.constants import QUALITIES
 
 from .audio.mix import media_duration, mix_audio, preflight
 from .director import Director
+from .export import write_gif, write_thumbnail
 from .fonts import register_fonts
 from .themes import resolve_theme
 from .voice import DEFAULT_VOICES, subtitles, tts
@@ -89,6 +90,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             scene = ColabgramScene(script, seconds)
             scene.render()
             produced = Path(scene.renderer.file_writer.movie_file_path)
+            frame_seconds = 1 / config.frame_rate
         starts = scene.director.voice_starts if scene.director else []
         narration = [(clip, start) for clip, start in zip(clips, starts) if clip and start is not None]
         if music is None and not narration:
@@ -104,4 +106,12 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
                 size = None if fmt == "landscape" else (frame["pixel_width"], frame["pixel_height"])
                 subtitles.burn(target, srt, resolve_theme(script), burned, size=size)
                 shutil.move(str(burned), target)
+        export = script.get("export") or []
+        if "gif" in export:
+            write_gif(target, target.with_suffix(".gif"))
+        if "thumbnail" in export:  # the last frame of the first scene, from the final video
+            ends = scene.director.scene_ends if scene.director else []
+            # ffmpeg takes the first frame at or after `at`: 1.5 frames back is the scene's last
+            at = ends[0] - frame_seconds * 1.5 if ends else 0.0
+            write_thumbnail(target, at, target.with_suffix(".png"))
     return target

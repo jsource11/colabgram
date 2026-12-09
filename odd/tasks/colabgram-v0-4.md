@@ -25,7 +25,7 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - T1 [S1,S2,S6] `voice` + scene `say`, edge/piper engines, Piper auto-download, scenes stretched to voice, narration mixed under music — inline — done (commit below; 302 fast + 3 voice renders pass)
 - T2 [S3,S6] .srt sidecar from `say` timings + `subtitles: burn` — inline — done (322 fast pass; render_jobs tests/test_subtitles.py: 3 passed)
 - T3 [S4,S6] `format: landscape|vertical|square` with re-layout — worker — done (6e750f5 + L10 commit; 370 fast, 4 renders pass)
-- T4 [S5,S6] GIF and thumbnail outputs — inline — pending
+- T4 [S5,S6] GIF and thumbnail outputs — worker — done (397 fast, 2 export renders pass)
 - T5 [S6] docs, README, example, render checks one by one — inline — pending
 
 ## Log
@@ -42,3 +42,4 @@ Every new key is validated before rendering, round-trips through to_dict/from_di
 - L10 decisions (verbatim labels): vertical plot shape = "Limitar alto ≈ ancho"; bottom band for burned subtitles = "Reservar solo si hay subtítulos".
 - L11 T3 L10 decisions applied (worker mxfpdo7p-3-yocl): plot height capped at width when stage is taller than wide; with `subtitles: burn` stage bottom raised above burn_band (any format). Evidence: 370 fast passed; render_jobs 4 passed (vertical, square, vertical+voice+burn, burns_subtitles), shell oom_kill 0.
 - L12 T4 decisions (verbatim labels): request = "Clave en el guion + flags CLI" (`export: [gif, thumbnail]` in YAML and Video(export=...), `--gif` / `--thumbnail` in CLI); thumbnail = "Final de la 1ª escena"; GIF = "Completo, resolución del video".
+- L13 T4 (worker mxfpow6j-4-2k30): `export: [gif, thumbnail]` key + Video(export=) + CLI --gif/--thumbnail; src/colabgram/export.py writes <video>.gif (whole video, video size/fps, palettegen) and <video>.png (end of first scene, from final mp4) after mix and burn. Evidence: 397 fast passed; render_jobs tests/test_export.py 2 passed, shell oom_kill 0. Not built (nobody asked): string shorthand, GIF without mp4, GIF size cap.
