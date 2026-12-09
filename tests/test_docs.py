@@ -49,6 +49,23 @@ def test_readme_version_badge_matches_pyproject():
     version = re.search(r'^version = "([^"]+)"', pyproject, re.M).group(1)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"badge/version-{version}-" in readme
+    import colabgram
+
+    assert colabgram.__version__ == version
+
+
+def _slug(heading: str) -> str:
+    return re.sub(r"[^a-z0-9 -]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def test_readme_local_assets_and_nav_anchors_resolve():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    links = re.findall(r'(?:src|href)="([^"#:]+)"', readme) + re.findall(r"\]\(([^)#:]+)\)", readme)
+    for link in links:
+        assert (ROOT / link).exists(), link
+    headings = {_slug(h) for h in re.findall(r"^#+ (.+)$", readme, re.M)}
+    for anchor in re.findall(r'href="#([^"]+)"', readme):
+        assert anchor in headings, anchor
 
 
 def test_voice_doc_scripts_validate():

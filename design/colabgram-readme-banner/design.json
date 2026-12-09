@@ -18,8 +18,8 @@
     },
     {
       "file": "03-wordmark-stage.html",
-      "title": "Wordmark stage + Cartesian plane",
-      "tradeoff": "Strongest name recognition; grid background and a Cartesian x/y axis with a green point riding the curve with its tangent (derivative) make it read as math; still no standalone icon for small sizes",
+      "title": "Wordmark stage + x axis",
+      "tradeoff": "Strongest name recognition; soft grid background, a single x axis with evenly spaced ticks and a green point riding the curve with its tangent (derivative) make it read as math; no standalone icon for small sizes",
       "width": 1000,
       "height": 880
     }
