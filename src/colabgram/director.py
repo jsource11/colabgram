@@ -90,7 +90,7 @@ class Director:
 
     def clear_stage(self) -> None:
         if self.stage is not None:
-            self.play(style.dissolve(self.stage), run_time=0.7)
+            self.play(*style.light_sweep(self.stage, self.theme), run_time=0.9)
             self._remove(self.stage)
             self.stage = None
 

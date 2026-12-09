@@ -7,6 +7,7 @@ plain FadeIn on flat black):
 * ``light_trace``  – a glowing pen tip draws strokes, leaving a fading halo.
 * ``glass_card``   – content sits on translucent rounded cards that unfold.
 * ``dissolve``     – parts drift upward and evaporate when leaving.
+* ``light_sweep``  – a soft band of light crosses the stage; content evaporates behind it.
 * ``constellation``– a living background of drifting, linked dots over radial light.
 * ``spotlight``    – a breathing rounded halo marks what matters.
 * ``snap``         – back-out easing with a small overshoot, used everywhere.
@@ -29,6 +30,7 @@ from manim import (
     Line,
     Mobject,
     MoveAlongPath,
+    Rectangle,
     Restore,
     RoundedRectangle,
     Succession,
@@ -149,6 +151,95 @@ def dissolve(mob: Mobject, run_time: float = 0.8, seed: int = 11) -> Animation:
     return LaggedStart(*anims, group=mob, lag_ratio=lag, run_time=run_time)
 
 
+class _SweepOut(Animation):
+    """Leaves evaporate (drift up, shrink, fade) as the sweep front passes their x."""
+
+    def __init__(self, mob: Mobject, front, x0: float, x1: float, **kwargs) -> None:  # noqa: ANN001, ANN003
+        self.front = front
+        self.parts = leaves(mob)
+        span = max(x1 - x0, 1e-6)
+        rng = np.random.default_rng(5)
+        self.plan = [
+            (
+                part,
+                part.copy(),
+                (part.get_center()[0] - x0) / span,
+                UP * rng.uniform(0.25, 0.7) + RIGHT * rng.uniform(0.1, 0.5),
+            )
+            for part in self.parts
+        ]
+        super().__init__(mob, **kwargs)
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        front = self.front(alpha)
+        for part, original, x, drift in self.plan:
+            local = float(np.clip((front - x) / SWEEP_WIDTH, 0.0, 1.0))
+            part.become(original)
+            if local <= 0:
+                continue
+            e = rate_functions.ease_in_cubic(local)
+            part.shift(drift * e).scale(1 - 0.45 * e)
+            if local >= 1:
+                part.set_opacity(0)
+            else:
+                _fade(part, original, 1 - e)
+
+
+def _fade(part: Mobject, original: Mobject, keep: float) -> None:
+    if isinstance(part, VMobject):
+        part.set_fill(opacity=original.get_fill_opacity() * keep)
+        part.set_stroke(opacity=original.get_stroke_opacity() * keep)
+    else:
+        part.set_opacity(keep)
+
+
+SWEEP_WIDTH = 0.35  # fraction of the content width the evaporation front spans
+_BAND = ((1.6, 0.05), (0.9, 0.08), (0.45, 0.14), (0.16, 0.35))
+
+
+def light_sweep(mob: Mobject, theme: Theme, run_time: float = 0.9) -> tuple[Animation, Animation]:
+    """Transition out: a slanted band of light crosses ``mob`` left to right and the
+    content evaporates right behind it. Returns ``(content_out, band_pass)``; play both
+    together. ``content_out`` animates ``mob`` itself (already on stage).
+    """
+    x0, x1 = mob.get_left()[0], mob.get_right()[0]
+    width = max(x1 - x0, 1e-6)
+    y = mob.get_center()[1]
+    height = max(mob.height + 1.5, 2.5) * 1.15
+    color = theme.primary if theme.glow else theme.accent
+    gain = 1.0 if theme.glow else 0.6
+    stripes = VGroup(
+        *[Rectangle(width=w, height=height, stroke_width=0).set_fill(color, opacity=0) for w, _ in _BAND]
+    )
+    edge = Line(UP * height / 2, DOWN * height / 2, stroke_width=2.5 if theme.glow else 1.5)
+    edge.set_stroke("#ffffff" if theme.glow else color, opacity=0)
+    band = VGroup(stripes, edge).rotate(-0.28)
+    lead = 0.12
+
+    def front(alpha: float) -> float:
+        """Normalized content x (0..1) the band has reached."""
+        return -lead + rate_functions.ease_in_out_sine(alpha) * (1 + SWEEP_WIDTH + 2 * lead)
+
+    class _Band(Animation):
+        def __init__(self) -> None:
+            super().__init__(band, run_time=run_time, rate_func=rate_functions.linear,
+                             introducer=True)
+
+        def interpolate_mobject(self, alpha: float) -> None:
+            band.move_to([x0 + front(alpha) * width, y, 0])
+            fade = max(0.0, min(1.0, alpha / 0.15, (1 - alpha) / 0.15))
+            for stripe, (_, opacity) in zip(stripes, _BAND):
+                stripe.set_fill(opacity=opacity * fade * gain)
+            edge.set_stroke(opacity=0.8 * fade * gain)
+
+        def clean_up_from_scene(self, scene) -> None:  # noqa: ANN001
+            super().clean_up_from_scene(scene)
+            scene.remove(band)
+
+    out = _SweepOut(mob, front, x0, x1, run_time=run_time, rate_func=rate_functions.linear)
+    return out, _Band()
+
+
 # -- surfaces ---------------------------------------------------------------------
 def glass_card(content: Mobject, theme: Theme, buff: float = 0.45) -> VGroup:
     """Translucent rounded card sized to ``content`` (not included)."""
@@ -240,6 +331,7 @@ __all__ = [
     "glow_dot",
     "halo",
     "leaves",
+    "light_sweep",
     "light_trace",
     "materialize",
     "snap",
