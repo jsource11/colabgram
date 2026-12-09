@@ -1,0 +1,14 @@
+# colabgram render examples/neural_demo.yaml -q high
+theme: aurora
+scenes:
+  - title: { text: "Redes neuronales", subtitle: "Forward, backprop y convolución" }
+  - network:
+      layers: [3, 5, 4, 2]
+      labels: ["entrada", "oculta", "oculta", "salida"]
+      caption: "La señal viaja de capa en capa"
+  - backprop:
+      layers: [3, 5, 4, 2]
+      labels: ["entrada", "oculta", "oculta", "salida"]
+      caption: "El gradiente vuelve hacia atrás"
+  - title: { text: "Convolución" }
+  - conv: { size: 6, kernel: 3, numbers: true, caption: "El kernel recorre la imagen y produce el mapa de rasgos" }

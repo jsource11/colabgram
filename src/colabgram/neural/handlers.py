@@ -1,0 +1,484 @@
+"""Render handlers for colabgram.neural primitives (see colabgram.handlers).
+
+Native rewrite of the ideas popularized by ManimML (MIT) in colabgram's motion language:
+neurons are glowing nodes, edges are thin light, signals are comets.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+from manim import (
+    DOWN,
+    LEFT,
+    RIGHT,
+    UP,
+    Animation,
+    AnimationGroup,
+    Circle,
+    Dot,
+    LaggedStart,
+    Line,
+    RoundedRectangle,
+    Square,
+    UpdateFromAlphaFunc,
+    VGroup,
+    VMobject,
+    ManimColor,
+    rate_functions,
+)
+
+from .. import style
+from ..handlers import handler
+from .spec import conv_values, pseudo_gradients
+
+MAX_VISIBLE = 7  # layers with more neurons show 3 + ellipsis + 3
+CAPTION_BAND = 0.75  # height reserved under the network / grids for the caption
+BACKPROP_CAPTION = "Backward pass: brighter, thicker edges carry larger gradients"
+
+
+# -- shared pieces -----------------------------------------------------------------
+class _Grow(Animation):
+    """Edges grow from their source like beams of light (all lines at once)."""
+
+    def __init__(self, lines: VGroup, **kwargs: Any) -> None:
+        self.full = [line.copy() for line in lines]
+        for line, full in zip(lines, self.full):
+            line.pointwise_become_partial(full, 0, 0)
+        super().__init__(lines, rate_func=style.glide, **kwargs)
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        for line, full in zip(self.mobject, self.full):
+            line.pointwise_become_partial(full, 0, max(alpha, 1e-3))
+
+
+def _caption(director, text: str) -> VMobject:  # noqa: ANN001
+    cap = director.text(text, 24, director.theme.muted, width=70)
+    if cap.width > director.max_w:
+        cap.scale_to_fit_width(director.max_w)
+    bottom = director.stage_center[1] - director.max_h / 2
+    return cap.move_to([director.stage_center[0], bottom + CAPTION_BAND / 2, 0])
+
+
+def _mix(a: str, b: str, t: float) -> ManimColor:
+    return ManimColor(a).interpolate(ManimColor(b), t)
+
+
+def _remove(director, *mobs) -> None:  # noqa: ANN001, ANN002
+    for mob in mobs:
+        director.scene.remove(*mob.get_family())
+
+
+# -- network geometry ----------------------------------------------------------------
+class _Network(VGroup):
+    """A laid-out network: ``edges[g]`` (gap g, row-major source x target), ``nodes[l]``.
+
+    ``nodes[l]`` holds the visible neurons of layer l; ``slots[l]`` maps each visible
+    neuron to its row in the full layer (used to index pseudo-gradients).
+    """
+
+    def __init__(self, director, layers: list[int], labels: list[str]) -> None:  # noqa: ANN001
+        super().__init__()
+        theme = director.theme
+        self.layers = list(layers)
+        self.labels = list(labels)
+        self.colors: list[str] = []
+
+        width = director.max_w * (0.82 if len(layers) > 2 else 0.6)
+        label_band = 0.75 if labels else 0.0
+        top = director.stage_center[1] + director.max_h / 2 - 0.25
+        bottom = director.stage_center[1] - director.max_h / 2 + CAPTION_BAND + label_band
+        height = top - bottom
+        cx = director.stage_center[0]
+        xs = (
+            np.linspace(cx - width / 2, cx + width / 2, len(layers))
+            if len(layers) > 1
+            else np.array([cx])
+        )
+        rows = max(min(n, MAX_VISIBLE) for n in layers)
+        dy = height / max(rows - 1, 1) if rows > 1 else height
+        dx = (xs[1] - xs[0]) if len(xs) > 1 else width
+        radius = float(min(0.26, dy * 0.3, dx * 0.12))
+        self.radius = radius
+        mid_y = (top + bottom) / 2
+
+        self.nodes = VGroup()
+        self.ellipses = VGroup()
+        self.slots: list[list[int]] = []
+        positions: list[list[np.ndarray]] = []
+        for li, (n, x) in enumerate(zip(layers, xs)):
+            color = theme.primary if li == 0 else theme.accent if li == len(layers) - 1 else theme.secondary
+            if len(layers) == 1:
+                color = theme.primary
+            self.colors.append(color)
+            if n > MAX_VISIBLE:
+                half = (MAX_VISIBLE - 1) // 2
+                slots = [*range(half), *range(n - half, n)]
+                visual = [*range(half), *range(half + 1, MAX_VISIBLE)]
+                count = MAX_VISIBLE
+            else:
+                slots = list(range(n))
+                visual = list(range(n))
+                count = n
+            ys = [mid_y + (count - 1) / 2 * dy - v * dy for v in range(count)]
+            layer = VGroup()
+            pos = []
+            for v in visual:
+                p = np.array([x, ys[v], 0.0])
+                layer.add(_neuron(theme, color, radius).move_to(p))
+                pos.append(p)
+            if n > MAX_VISIBLE:
+                gap_y = ys[(MAX_VISIBLE - 1) // 2]
+                dots = VGroup(
+                    *[
+                        Dot([x, gap_y + k * radius * 0.75, 0], radius=radius * 0.16, color=theme.muted)
+                        for k in (-1, 0, 1)
+                    ]
+                )
+                count_label = director.text(str(n), 18, theme.muted).next_to(
+                    dots, RIGHT, buff=radius * 0.6
+                )
+                self.ellipses.add(VGroup(dots, count_label))
+            self.nodes.add(layer)
+            self.slots.append(slots)
+            positions.append(pos)
+
+        self.edges = VGroup()
+        glow = theme.glow
+        for li in range(len(layers) - 1):
+            gap = VGroup()
+            for a in positions[li]:
+                for b in positions[li + 1]:
+                    direction = (b - a) / np.linalg.norm(b - a)
+                    line = Line(a + direction * radius, b - direction * radius)
+                    line.set_stroke(
+                        theme.primary if glow else theme.muted,
+                        width=1.3,
+                        opacity=0.28 if glow else 0.75,
+                    )
+                    gap.add(line)
+            self.edges.add(gap)
+
+        self.label_group = VGroup()
+        for label, x, layer in zip(labels, xs, self.nodes):
+            text = director.text(label, 22, theme.muted, width=16)
+            if text.width > max(dx * 0.9, 1.2) and len(xs) > 1:
+                text.scale_to_fit_width(max(dx * 0.9, 1.2))
+            text.move_to([x, bottom - label_band * 0.6, 0])
+            self.label_group.add(text)
+
+        self.add(self.edges, self.nodes, self.ellipses, self.label_group)
+
+    def edge(self, gap: int, i: int, j: int) -> Line:
+        return self.edges[gap][i * len(self.nodes[gap + 1]) + j]
+
+    def entrance(self, director) -> Animation:  # noqa: ANN001
+        """Neurons materialize, then edges grow as light. Add ``self`` after this call."""
+        parts = VGroup(self.nodes, self.ellipses, self.label_group)
+        nodes_in = style.materialize(parts, run_time=director.t(1.0))
+        anims: list[Animation] = [nodes_in]
+        if len(self.edges):
+            anims.append(_Grow(self.edges, run_time=director.t(0.9)))
+        return AnimationGroup(*anims, lag_ratio=0.7, group=self)
+
+
+def _neuron(theme, color: str, radius: float) -> VGroup:  # noqa: ANN001
+    body = Circle(radius=radius).set_stroke(color, width=2.5).set_fill(theme.card, opacity=0.95)
+    core = Circle(radius=radius * 0.45, stroke_width=0).set_fill(color, opacity=0.0)
+    group = VGroup(body, core)
+    if theme.glow:
+        group.add_to_back(
+            Circle(radius=radius * 1.7, stroke_width=0).set_fill(color, opacity=0.0)
+        )
+    return group
+
+
+def _light(theme, neuron: VGroup, color: str, level: float) -> Animation:  # noqa: ANN001
+    """Light a neuron (level 0 = dark, 1 = fully lit)."""
+    target = neuron.copy()
+    if theme.glow:
+        target[0].set_fill(color, opacity=0.22 * level)
+    target[-1].set_fill(color, opacity=0.95 * level)
+    target[-2].set_fill(_mix(theme.card, color, 0.35 * level), opacity=0.95)
+    return neuron.animate(rate_func=style.snap).become(target)
+
+
+def _layer_light(director, net: _Network, li: int, color: str, level: float) -> list[Animation]:  # noqa: ANN001
+    return [_light(director.theme, n, color, level) for n in net.nodes[li]]
+
+
+def _pulses(net: _Network, gap: int, color: str, reverse: bool, limit: int, seed: int) -> list:
+    """Pick up to ``limit`` edges of a gap and build comets running along them."""
+    rng = np.random.default_rng(seed + gap)
+    lines = list(net.edges[gap])
+    if len(lines) > limit:
+        idx = sorted(rng.choice(len(lines), size=limit, replace=False))
+        lines = [lines[i] for i in idx]
+    out = []
+    for line in lines:
+        path = Line(line.get_end(), line.get_start()) if reverse else line.copy()
+        dot = style.glow_dot(color, radius=min(0.055, net.radius * 0.3))
+        dot.move_to(path.get_start())
+        out.append((dot, path))
+    return out
+
+
+def _travel(director, pulses: list, run_time: float) -> tuple[list, Animation]:  # noqa: ANN001
+    from manim import MoveAlongPath
+
+    dots = [d for d, _ in pulses]
+    anims = [
+        MoveAlongPath(d, p, rate_func=rate_functions.ease_in_out_sine) for d, p in pulses
+    ]
+    return dots, LaggedStart(*anims, lag_ratio=0.04, run_time=run_time)
+
+
+def _show_network(director, layers: list[int], labels: list[str], caption: str | None) -> _Network:  # noqa: ANN001
+    net = _Network(director, layers, labels)
+    entrance = net.entrance(director)
+    director.scene.add(net)
+    director.play(entrance)
+    if caption:
+        cap = _caption(director, caption)
+        cap_in = style.materialize(cap, run_time=director.t(0.7))
+        net.add(cap)
+        net.caption = cap
+        director.play(cap_in)
+    director.stage = net
+    return net
+
+
+# -- primitives ------------------------------------------------------------------------
+@handler("network")
+def network(director, layers: list[int], labels: list[str], caption: str | None, forward: bool) -> None:  # noqa: ANN001
+    director.clear_stage()
+    net = _show_network(director, layers, labels, caption)
+    if forward:
+        _forward(director, net)
+    director.scene.wait(director.t(0.6))
+
+
+def _forward(director, net: _Network) -> None:  # noqa: ANN001
+    theme = director.theme
+    director.play(AnimationGroup(*_layer_light(director, net, 0, net.colors[0], 1.0), group=net), run_time=0.5)
+    for gap in range(len(net.layers) - 1):
+        pulses = _pulses(net, gap, theme.accent if theme.glow else net.colors[gap + 1], False, 14, 0)
+        dots, travel = _travel(director, pulses, director.t(0.9))
+        director.scene.add(*dots)
+        director.play(travel)
+        _remove(director, *dots)
+        level = 1.0
+        anims = _layer_light(director, net, gap + 1, net.colors[gap + 1], level)
+        anims += _layer_light(director, net, gap, net.colors[gap], 0.35)
+        director.play(AnimationGroup(*anims, group=net), run_time=0.45)
+
+
+@handler("backprop")
+def backprop(director, layers: list[int], labels: list[str], caption: str | None, seed: int) -> None:  # noqa: ANN001
+    theme = director.theme
+    stage = director.stage
+    if isinstance(stage, _Network) and stage.layers == layers and (not labels or stage.labels == labels):
+        net = stage
+        old_caption = getattr(net, "caption", None)
+        resets = []
+        for li in range(len(layers)):
+            resets += _layer_light(director, net, li, net.colors[li], 0.0)
+        if old_caption is not None:
+            resets.append(style.dissolve(old_caption, run_time=director.t(0.6)))
+        director.play(AnimationGroup(*resets, group=net), run_time=0.6)
+        if old_caption is not None:
+            net.remove(old_caption)
+            _remove(director, old_caption)
+            net.caption = None
+    else:
+        director.clear_stage()
+        net = _show_network(director, layers, labels, None)
+
+    grads = pseudo_gradients(layers, seed)
+    grad_color = theme.secondary if theme.glow else theme.accent
+    cap = _caption(director, caption or BACKPROP_CAPTION)
+    cap_in = style.materialize(cap, run_time=director.t(0.8))
+    net.add(cap)
+    net.caption = cap
+    last = len(layers) - 1
+    director.play(
+        AnimationGroup(cap_in, *_layer_light(director, net, last, theme.accent, 1.0), group=net),
+        run_time=0.8,
+    )
+    base = theme.primary if theme.glow else theme.muted
+    for gap in range(len(layers) - 2, -1, -1):
+        pulses = _pulses(net, gap, grad_color, True, 14, seed)
+        dots, travel = _travel(director, pulses, director.t(0.9))
+        director.scene.add(*dots)
+        director.play(travel)
+        _remove(director, *dots)
+        recolor = []
+        mags = grads[gap]
+        n_to = layers[gap + 1]
+        for vi, i in enumerate(net.slots[gap]):
+            for vj, j in enumerate(net.slots[gap + 1]):
+                m = mags[i * n_to + j]
+                line = net.edge(gap, vi, vj)
+                recolor.append(
+                    line.animate.set_stroke(
+                        _mix(base, grad_color, 0.25 + 0.75 * m),
+                        width=0.8 + 5.2 * m,
+                        opacity=0.25 + 0.7 * m,
+                    )
+                )
+        recolor += _layer_light(director, net, gap, grad_color, 0.85)
+        director.play(AnimationGroup(*recolor, group=net), run_time=0.6)
+    director.stage = net
+    director.scene.wait(director.t(1.2))
+
+
+@handler("conv")
+def conv(director, size: int, kernel: int, numbers: bool, caption: str | None, seed: int) -> None:  # noqa: ANN001
+    director.clear_stage()
+    theme = director.theme
+    grid_vals, kernel_vals, out_vals = conv_values(size, kernel, seed)
+    side = size - kernel + 1
+
+    # Layout first (materialize scatters the parts afterwards).
+    label_band = 0.55
+    avail_h = director.max_h - CAPTION_BAND - label_band - 0.2
+    gaps = 1.6
+    cell = min(0.55, avail_h / size, (director.max_w * 0.92 - 2 * gaps) / (size + kernel + side))
+    # center grids + their labels vertically in the area above the caption band
+    area_top = director.stage_center[1] + director.max_h / 2
+    area_bottom = director.stage_center[1] - director.max_h / 2 + CAPTION_BAND
+    top = (area_top + area_bottom) / 2 + (size * cell + label_band) / 2
+
+    def grid(n: int, color: str, fill: float) -> VGroup:
+        g = VGroup()
+        for r in range(n):
+            for c in range(n):
+                sq = Square(side_length=cell)
+                sq.set_stroke(color, width=1.4, opacity=0.8).set_fill(color, opacity=fill)
+                sq.move_to([c * cell, -r * cell, 0])
+                g.add(sq)
+        return g
+
+    lo = min(min(row) for row in grid_vals)
+    hi = max(max(row) for row in grid_vals) or 1
+    inp = grid(size, theme.primary, 0.0)
+    for k, sq in enumerate(inp):
+        v = grid_vals[k // size][k % size]
+        sq.set_fill(theme.primary, opacity=0.08 + 0.42 * (v - lo) / max(hi - lo, 1))
+    ker = grid(kernel, theme.accent, 0.0)
+    for k, sq in enumerate(ker):
+        w = kernel_vals[k // kernel][k % kernel]
+        sq.set_fill(theme.accent, opacity={-1: 0.08, 0: 0.25, 1: 0.6}[w])
+    out = grid(side, theme.secondary, 0.0)
+
+    total_w = (size + kernel + side) * cell + 2 * gaps
+    x0 = director.stage_center[0] - total_w / 2
+    inp.move_to([x0 + size * cell / 2, top - size * cell / 2, 0])
+    ker.move_to([x0 + size * cell + gaps + kernel * cell / 2, inp.get_center()[1], 0])
+    out.move_to([x0 + (size + kernel) * cell + 2 * gaps + side * cell / 2, inp.get_center()[1], 0])
+    mid1 = (inp.get_right() + ker.get_left()) / 2
+    mid2 = (ker.get_right() + out.get_left()) / 2
+    star = director.text("∗", 48, theme.text).move_to(mid1)
+    arrow = director.text("→", 40, theme.text).move_to(mid2)
+
+    font = max(10, int(cell * 30))
+    inp_nums = VGroup()
+    ker_nums = VGroup()
+    out_nums = VGroup()
+    if numbers:
+        for k, sq in enumerate(inp):
+            inp_nums.add(director.text(str(grid_vals[k // size][k % size]), font, theme.text).move_to(sq))
+        for k, sq in enumerate(ker):
+            ker_nums.add(director.text(str(kernel_vals[k // kernel][k % kernel]), font, theme.text).move_to(sq))
+        for k, sq in enumerate(out):
+            num = director.text(str(out_vals[k // side][k % side]), font, theme.text).move_to(sq)
+            if num.width > cell * 0.85:
+                num.scale_to_fit_width(cell * 0.85)
+            out_nums.add(num)
+
+    labels = VGroup(
+        director.text(f"input {size}×{size}", 22, theme.muted).next_to(inp, DOWN, buff=0.25),
+        director.text(f"kernel {kernel}×{kernel}", 22, theme.muted).next_to(ker, DOWN, buff=0.25),
+        director.text(f"feature map {side}×{side}", 22, theme.muted).next_to(out, DOWN, buff=0.25),
+    )
+    cap = _caption(director, caption) if caption else VGroup()
+
+    # Output cells start dark and are revealed as the kernel passes.
+    o_lo = min(min(row) for row in out_vals)
+    o_hi = max(max(row) for row in out_vals)
+    out_levels = [
+        0.12 + 0.68 * (out_vals[k // side][k % side] - o_lo) / max(o_hi - o_lo, 1)
+        for k in range(side * side)
+    ]
+    for sq in out:
+        sq.set_fill(theme.secondary, opacity=0.0)
+    out_nums.set_opacity(0)
+
+    window = RoundedRectangle(corner_radius=min(0.08, cell * 0.2), width=kernel * cell, height=kernel * cell)
+    window.set_stroke(theme.accent, width=4).set_fill(theme.accent, opacity=0.14)
+    window_group = VGroup(style.halo(window, theme.accent, layers=3), window) if theme.glow else VGroup(window)
+    # top-left placement: the window covers the first kernel x kernel input cells
+    origin = inp[0].get_center() + (RIGHT + DOWN) * (kernel - 1) * cell / 2
+    window_group.move_to(origin)
+    # a twin cursor marks the feature-map cell being computed
+    cursor = Square(side_length=cell).set_stroke(theme.accent, width=3.5).set_fill(theme.accent, opacity=0.0)
+    cursor.move_to(out[0])
+    cursor_group = VGroup(style.halo(cursor, theme.accent, layers=3), cursor) if theme.glow else VGroup(cursor)
+
+    # Only ``moving`` is animated while the kernel slides, so Manim can cache the
+    # static grids as a background image (keeps large grids with numbers fast).
+    static = VGroup(inp, inp_nums, ker, ker_nums, star, arrow, labels, cap)
+    moving = VGroup(out, out_nums)
+    stage = VGroup(static, moving)
+    entrance = AnimationGroup(
+        style.materialize(static, run_time=director.t(1.3)),
+        style.materialize(out, run_time=director.t(1.3), seed=8),
+        group=stage,
+    )
+    director.scene.add(stage)
+    director.play(entrance)
+
+    window_in = AnimationGroup(
+        style.materialize(window_group, run_time=director.t(0.6), seed=5),
+        style.materialize(cursor_group, run_time=director.t(0.6), seed=6),
+        group=moving,
+    )
+    moving.add(window_group, cursor_group)
+    director.play(window_in)
+
+    steps = side * side
+    positions = [origin + RIGHT * (k % side) * cell + DOWN * (k // side) * cell for k in range(steps)]
+
+    def slide(mob: VGroup, alpha: float) -> None:
+        f = alpha * steps
+        k = min(int(f), steps - 1)
+        frac = f - k
+        # dwell on a cell, then glide to the next one
+        move = 0.0 if frac < 0.55 or k == steps - 1 else rate_functions.smooth((frac - 0.55) / 0.45)
+        pos = positions[k] + (positions[min(k + 1, steps - 1)] - positions[k]) * move
+        window_group.move_to(pos)
+        reveal = min(1.0, frac / 0.35) if alpha < 1 else 1.0
+        for i in range(steps):
+            level = 1.0 if i < k else reveal if i == k else 0.0
+            out[i].set_fill(theme.secondary, opacity=out_levels[i] * level)
+            if numbers:
+                out_nums[i].set_opacity(level)
+        cursor_group.move_to(out[k].get_center() + (out[min(k + 1, steps - 1)].get_center() - out[k].get_center()) * move)
+
+    per_step = max(0.12, min(0.5, 7.0 / steps))
+    director.play(UpdateFromAlphaFunc(moving, slide, rate_func=rate_functions.linear), run_time=per_step * steps)
+    director.play(
+        AnimationGroup(
+            style.dissolve(window_group, run_time=director.t(0.6)),
+            style.dissolve(cursor_group, run_time=director.t(0.6)),
+            *[sq.animate(rate_func=rate_functions.there_and_back).set_stroke(theme.secondary, width=3, opacity=1) for sq in out],
+            lag_ratio=0.0,
+            group=moving,
+        ),
+        run_time=0.7,
+    )
+    moving.remove(window_group, cursor_group)
+    _remove(director, window_group, cursor_group)
+    director.stage = stage
+    director.scene.wait(director.t(0.8))

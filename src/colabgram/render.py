@@ -9,6 +9,7 @@ from typing import Any
 
 from manim import Scene, tempconfig
 
+from .audio.mix import add_music, preflight
 from .director import Director
 
 MANIM_QUALITY = {
@@ -33,6 +34,9 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
     if target.suffix.lower() != ".mp4":
         target = target.with_suffix(".mp4")
     target.parent.mkdir(parents=True, exist_ok=True)
+    music = script.get("music")
+    if music is not None:
+        preflight(music)  # missing ffmpeg or audio file fails before any rendering
     with tempfile.TemporaryDirectory(prefix="colabgram-") as media:
         settings = {
             "quality": MANIM_QUALITY[quality],
@@ -48,5 +52,8 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             scene = ColabgramScene(script)
             scene.render()
             produced = Path(scene.renderer.file_writer.movie_file_path)
-        shutil.move(str(produced), target)
+        if music is None:
+            shutil.move(str(produced), target)
+        else:
+            add_music(produced, music, target)
     return target

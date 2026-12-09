@@ -6,7 +6,13 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .primitives import ScriptError, normalize_scene
-from .script import dump_script, load_script, normalize_script, serialize_script
+from .script import (
+    dump_script,
+    load_script,
+    normalize_music,
+    normalize_script,
+    serialize_script,
+)
 from .themes import DEFAULT_THEME
 
 QUALITIES = ("draft", "medium", "high", "4k")
@@ -46,12 +52,30 @@ class Video:
     <...SceneRef...>
     """
 
-    def __init__(self, theme: str = DEFAULT_THEME, pace: float = 1.0) -> None:
-        # Validate theme/pace through the same contract as scripts.
-        normalize_script({"theme": theme, "pace": pace, "scenes": [{"wait": 0}]})
+    def __init__(self, theme: str = DEFAULT_THEME, pace: float = 1.0, music: Any = None) -> None:
+        # Validate theme/pace/music through the same contract as scripts.
+        script = normalize_script(
+            {"theme": theme, "pace": pace, "music": music, "scenes": [{"wait": 0}]}
+        )
         self.theme = theme
         self.pace = float(pace)
+        self._music: dict[str, Any] | None = script["music"]
         self._scenes: list[dict[str, Any]] = []
+
+    def music(
+        self,
+        source: str | None,
+        volume: float | None = None,
+        fade: float | None = None,
+        seed: int | None = None,
+    ) -> "Video":
+        """Set background music: a preset (``"ambient"``) or an audio file; ``None`` = silence."""
+        if source is None:
+            self._music = None
+            return self
+        spec = {"source": source, "volume": volume, "fade": fade, "seed": seed}
+        self._music = normalize_music({k: v for k, v in spec.items() if v is not None})
+        return self
 
     # -- primitives ---------------------------------------------------------
     def _add(self, primitive_: str, ref: type[SceneRef] = SceneRef, **params: Any) -> SceneRef:
@@ -90,11 +114,41 @@ class Video:
     def wait(self, seconds: float = 1.0) -> SceneRef:
         return self._add("wait", seconds=seconds)
 
+    def add(self, primitive: str, *value: Any, **params: Any) -> SceneRef:
+        """Add any registered primitive; one positional value fills its primary param."""
+        from .primitives import PRIMITIVES
+
+        if primitive not in PRIMITIVES:
+            raise ScriptError(
+                f"unknown primitive '{primitive}'; valid primitives: {', '.join(PRIMITIVES)}"
+            )
+        if len(value) > 1:
+            raise ScriptError(f"{primitive}() takes at most one positional value")
+        primary = PRIMITIVES[primitive].primary
+        if value:
+            if primary is None:
+                raise ScriptError(f"{primitive}() takes keyword parameters only")
+            params[primary] = value[0]
+        return self._add(primitive, **params)
+
+    def __getattr__(self, name: str) -> Any:
+        # Extension primitives (fx, neural, ...) become methods: v.network([3, 5, 2])
+        from .primitives import PRIMITIVES
+
+        if not name.startswith("_") and name in PRIMITIVES:
+            return lambda *value, **params: self.add(name, *value, **params)
+        raise AttributeError(f"'Video' object has no attribute '{name}'")
+
     # -- script contract ----------------------------------------------------
     def _script(self) -> dict[str, Any]:
         if not self._scenes:
             raise ScriptError("the video has no scenes yet")
-        return {"theme": self.theme, "pace": self.pace, "scenes": list(self._scenes)}
+        return {
+            "theme": self.theme,
+            "pace": self.pace,
+            "music": self._music,
+            "scenes": list(self._scenes),
+        }
 
     def to_dict(self) -> dict[str, Any]:
         return serialize_script(self._script())
@@ -103,18 +157,20 @@ class Video:
         return dump_script(self._script())
 
     @classmethod
-    def from_dict(cls, data: Any) -> "Video":
-        script = normalize_script(data)
+    def from_script(cls, script: dict[str, Any]) -> "Video":
+        """Build from an already normalized script (see :func:`normalize_script`)."""
         video = cls(theme=script["theme"], pace=script["pace"])
+        video._music = script.get("music")
         video._scenes = script["scenes"]
         return video
 
     @classmethod
+    def from_dict(cls, data: Any, base_dir: str | Path | None = None) -> "Video":
+        return cls.from_script(normalize_script(data, base_dir=base_dir))
+
+    @classmethod
     def from_yaml(cls, path: str | Path) -> "Video":
-        script = load_script(path)
-        video = cls(theme=script["theme"], pace=script["pace"])
-        video._scenes = script["scenes"]
-        return video
+        return cls.from_script(load_script(path))
 
     # -- output -------------------------------------------------------------
     def render(self, output: str | Path = "colabgram.mp4", quality: str = "medium") -> Path:

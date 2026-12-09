@@ -12,7 +12,7 @@ The serialized (script) form is ``{<primitive>: {...explicit params...}}`` or
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from .safe_math import ExpressionError, compile_expression, sample_domain
 
@@ -33,6 +33,9 @@ class Param:
     default: Any = None
     choices: tuple[str, ...] = ()
     doc: str = ""
+    # Extension hook: returns the normalized value or raises ValueError(<message>);
+    # the message is reported as "scene N (<type>): parameter '<name>' <message>".
+    check: Callable[[Any], Any] | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,9 @@ class Primitive:
     primary: str | None
     params: tuple[Param, ...]
     doc: str
+    # Cross-parameter hook: receives the normalized params, raises ValueError("<msg>")
+    # reported as "scene N (<type>): <msg>".
+    check: Callable[[dict[str, Any]], None] | None = field(default=None, compare=False)
     param_map: dict[str, Param] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -128,6 +134,12 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
     def fail(msg: str) -> ScriptError:
         return ScriptError(f"{where}: parameter '{param.name}' {msg}")
 
+    if param.check is not None:
+        try:
+            return param.check(value)
+        except ValueError as exc:
+            raise fail(str(exc)) from None
+
     if param.kind in ("str", "expression"):
         if not isinstance(value, str) or not value.strip():
             raise fail("must be a non-empty string")
@@ -212,6 +224,11 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
         else:
             default = param.default
             params[param.name] = list(default) if isinstance(default, list) else default
+    if prim.check is not None:
+        try:
+            prim.check(params)
+        except ValueError as exc:
+            raise ScriptError(f"{where}: {exc}") from None
     if kind == "plot":
         try:
             sample_domain(params["fn"], *params["range"])
@@ -229,3 +246,16 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
         if value is not None and value != prim.param_map[name].default
     }
     return {scene["type"]: explicit}
+
+
+def _register_extensions() -> None:
+    from .fx.spec import PRIMITIVES as fx_primitives
+    from .neural.spec import PRIMITIVES as neural_primitives
+
+    for prim in (*fx_primitives, *neural_primitives):
+        if prim.name in PRIMITIVES:
+            raise ValueError(f"duplicate primitive '{prim.name}'")
+        PRIMITIVES[prim.name] = prim
+
+
+_register_extensions()

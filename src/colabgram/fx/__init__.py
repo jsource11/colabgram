@@ -1,0 +1,1 @@
+"""colabgram.fx extension package."""

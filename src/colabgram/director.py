@@ -36,6 +36,7 @@ from manim import (
 )
 
 from . import style
+from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
@@ -55,6 +56,7 @@ class Director:
         self.max_w = config.frame_width - 1.6
         self.max_h = config.frame_height - 2.9
 
+        load_extensions()
         scene.camera.background_color = self.theme.background
         scene.add(style.constellation(self.theme))
 
@@ -88,7 +90,7 @@ class Director:
 
     def clear_stage(self) -> None:
         if self.stage is not None:
-            self.play(style.dissolve(self.stage), run_time=0.7)
+            self.play(*style.light_sweep(self.stage, self.theme), run_time=0.9)
             self._remove(self.stage)
             self.stage = None
 
@@ -111,7 +113,11 @@ class Director:
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
             try:
-                getattr(self, f"_{item['type']}")(**item["params"])
+                builtin = getattr(self, f"_{item['type']}", None)
+                if builtin is not None:
+                    builtin(**item["params"])
+                else:
+                    HANDLERS[item["type"]](self, **item["params"])
             except ScriptError as exc:
                 raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
         self.clear_stage()

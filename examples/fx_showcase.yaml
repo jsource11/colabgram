@@ -1,0 +1,15 @@
+# colabgram render examples/fx_showcase.yaml -q high
+theme: synth
+music: curious
+scenes:
+  - title: { text: "Efectos colabgram", subtitle: "v0.2" }
+  - particles: { word: "colabgram", count: 300 }
+  - kinetic:
+      text: "Las ideas grandes se explican paso a paso"
+      emphasis: ["grandes", "paso"]
+  - morph:
+      steps: ["(a+b)^2", "a^2 + 2ab + b^2"]
+      caption: "Expandir el binomio"
+  - zoom: { factor: 1.6, focus: center }
+  - counter: { to: 1250, prefix: "$", label: "ingresos" }
+  - field: { kind: vortex, label: "Un campo vectorial en rotación" }

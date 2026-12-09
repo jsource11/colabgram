@@ -81,8 +81,11 @@ Scripts are validated before rendering; errors name the scene, e.g.
 | `plot` | `- plot: "sin(x)"` | `fn*`, `range` [min, max] (within ±1e6, span ≥ 1e-6), `label`, `color` (primary, secondary, accent) |
 | `shape` | `- shape: star` | `kind*` (circle, square, triangle, hexagon, star), `label`, `color` |
 | `wait` | `- wait: 2` | `seconds` |
+| `morph`, `counter`, `particles`, `kinetic`, `field`, `zoom` | | visual effects, see [docs/effects.md](docs/effects.md) |
+| `network`, `backprop`, `conv` | | neural networks, see [docs/neural.md](docs/neural.md) |
 
-Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow), `scenes`.
+Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
+`music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)), `scenes`.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted
@@ -110,8 +113,8 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 
 ## Roadmap
 
-- **0.1** core: API, themes, YAML, CLI, signature motion *(this release)*
-- **0.2** ML module: neural networks, layers, convolutions, forward pass (rewriting ManimML ideas)
+- **0.1** core: API, themes, YAML, CLI, signature motion
+- **0.2** visual effects, original background music, neural networks *(this release)*
 - **0.3** `colabgram generate "prompt"`: LLM writes a validated script
 - **0.4** voice-over / subtitles synced to the timeline, post effects
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
