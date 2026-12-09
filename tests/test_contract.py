@@ -98,7 +98,7 @@ def test_error_names_scene_index():
     [
         ([], "script must be a mapping with a 'scenes' list"),
         ({"scenes": []}, "'scenes' must be a non-empty list"),
-        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, scenes"),
+        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, music, scenes"),
         ({"scenes": [{"wait": 1}], "pace": 0}, "'pace' must be a number > 0"),
     ],
 )
@@ -179,3 +179,38 @@ def test_generic_add_and_unknown_attribute():
         v.add("nope")
     with pytest.raises(AttributeError):
         v.not_a_primitive  # noqa: B018
+
+
+def test_param_check_hook_normalizes_and_reports():
+    from colabgram.primitives import Param, Primitive, PRIMITIVES
+
+    def positive_int(v):
+        if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+            raise ValueError("must be an integer >= 1")
+        return v
+
+    PRIMITIVES["_probe"] = Primitive("_probe", "n", (Param("n", "custom", required=True, check=positive_int),), "")
+    try:
+        assert normalize_scene(0, {"_probe": 3})["params"] == {"n": 3}
+        with pytest.raises(ScriptError, match=r"^scene 1 \(_probe\): parameter 'n' must be an integer >= 1$"):
+            normalize_scene(0, {"_probe": 0})
+    finally:
+        del PRIMITIVES["_probe"]
+
+
+def test_primitive_cross_param_check():
+    from colabgram.primitives import Param, Primitive, PRIMITIVES
+
+    def same_len(params):
+        if len(params["a"]) != len(params["b"]):
+            raise ValueError("'a' and 'b' must have the same length")
+
+    PRIMITIVES["_pair"] = Primitive(
+        "_pair", None, (Param("a", "str_list", True), Param("b", "str_list", True)), "", check=same_len
+    )
+    try:
+        assert normalize_scene(0, {"_pair": {"a": ["x"], "b": ["y"]}})["params"] == {"a": ["x"], "b": ["y"]}
+        with pytest.raises(ScriptError, match=r"^scene 1 \(_pair\): 'a' and 'b' must have the same length$"):
+            normalize_scene(0, {"_pair": {"a": ["x"], "b": ["y", "z"]}})
+    finally:
+        del PRIMITIVES["_pair"]

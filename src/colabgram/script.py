@@ -10,11 +10,96 @@ import yaml
 from .primitives import ScriptError, normalize_scene, serialize_scene
 from .themes import DEFAULT_THEME, UnknownThemeError, get_theme
 
-TOP_LEVEL_KEYS = ("theme", "pace", "scenes")
+TOP_LEVEL_KEYS = ("theme", "pace", "music", "scenes")
+MUSIC_KEYS = ("source", "volume", "fade", "seed")
+MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
 
 
-def normalize_script(data: Any) -> dict[str, Any]:
-    """Validate a whole script and return ``{"theme", "pace", "scenes": [normalized]}``."""
+def _number(value: Any) -> bool:
+    return not isinstance(value, bool) and isinstance(value, (int, float))
+
+
+def normalize_music(raw: Any, base_dir: str | Path | None = None) -> dict[str, Any] | None:
+    """Validate the ``music`` key.
+
+    Returns ``None`` (silence) or ``{"source", "volume", "fade", "seed", "path"}`` where
+    ``path`` is the resolved audio file (``None`` for a synthesized preset) and ``seed`` is
+    ``None`` for files. Relative file paths resolve against ``base_dir`` (the script's
+    folder for YAML) or the current directory.
+    """
+    from .audio import PRESETS
+    from .audio.mix import AUDIO_EXTENSIONS
+
+    if raw is None:
+        return None
+    if isinstance(raw, str) and raw:
+        raw = {"source": raw}
+    if not isinstance(raw, dict):
+        raise ScriptError(
+            "'music' must be a preset name, an audio file path or a mapping with 'source'"
+        )
+    unknown = [k for k in raw if k not in MUSIC_KEYS]
+    if unknown:
+        raise ScriptError(
+            f"'music' has unknown key '{unknown[0]}'; valid: {', '.join(MUSIC_KEYS)}"
+        )
+    if "source" not in raw:
+        raise ScriptError("'music' mapping needs 'source' (a preset name or an audio file path)")
+    source = raw["source"]
+    if not isinstance(source, str) or not source.strip():
+        raise ScriptError("'music.source' must be a preset name or an audio file path")
+    volume = raw.get("volume", MUSIC_DEFAULTS["volume"])
+    if not _number(volume) or not 0 <= volume <= 1:
+        raise ScriptError("'music.volume' must be a number between 0 and 1")
+    fade = raw.get("fade", MUSIC_DEFAULTS["fade"])
+    if not _number(fade) or not 0 <= fade < float("inf"):
+        raise ScriptError("'music.fade' must be a number of seconds >= 0")
+    seed = raw.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or seed < 0):
+        raise ScriptError("'music.seed' must be an integer >= 0")
+    music = {"source": source, "volume": float(volume), "fade": float(fade)}
+    if source in PRESETS:
+        return {**music, "seed": seed or 0, "path": None}
+    suffix = Path(source).suffix.lower()
+    if not suffix:
+        raise ScriptError(
+            f"'music' unknown preset '{source}'; valid presets: {', '.join(sorted(PRESETS))} "
+            "(or give an audio file path)"
+        )
+    if suffix not in AUDIO_EXTENSIONS:
+        raise ScriptError(
+            f"'music' file '{source}' is not a supported audio format; "
+            f"use one of: {', '.join(AUDIO_EXTENSIONS)}"
+        )
+    path = Path(source).expanduser()
+    if not path.is_absolute():
+        path = Path(base_dir or Path.cwd()) / path
+    path = path.resolve()
+    if not path.is_file():
+        raise ScriptError(f"'music' file not found: '{path}'")
+    if seed is not None:
+        raise ScriptError("'music.seed' only applies to preset music")
+    return {**music, "seed": None, "path": str(path)}
+
+
+def serialize_music(music: dict[str, Any] | None) -> Any:
+    """Inverse of normalize_music: preset shorthand when everything is default."""
+    if music is None:
+        return None
+    out: dict[str, Any] = {"source": music["source"]}
+    for key, default in MUSIC_DEFAULTS.items():
+        if music[key] != default:
+            out[key] = music[key]
+    if music["seed"]:
+        out["seed"] = music["seed"]
+    return out["source"] if len(out) == 1 else out
+
+
+def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str, Any]:
+    """Validate a whole script and return ``{"theme", "pace", "music", "scenes"}``.
+
+    ``music`` is ``None`` when the script has no background music.
+    """
     if not isinstance(data, dict):
         raise ScriptError("script must be a mapping with a 'scenes' list")
     unknown = sorted(set(data) - set(TOP_LEVEL_KEYS))
@@ -30,12 +115,14 @@ def normalize_script(data: Any) -> dict[str, Any]:
     pace = data.get("pace", 1.0)
     if isinstance(pace, bool) or not isinstance(pace, (int, float)) or pace <= 0:
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
+    music = normalize_music(data.get("music"), base_dir)
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
     return {
         "theme": theme,
         "pace": float(pace),
+        "music": music,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
 
@@ -44,11 +131,14 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"theme": script["theme"]}
     if script["pace"] != 1.0:
         out["pace"] = script["pace"]
+    if script.get("music") is not None:
+        out["music"] = serialize_music(script["music"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 
 
-def load_script(path: str | Path) -> dict[str, Any]:
+def read_script_data(path: str | Path) -> Any:
+    """Read and parse a YAML script without validating it."""
     path = Path(path)
     try:
         text = path.read_text(encoding="utf-8")
@@ -58,7 +148,13 @@ def load_script(path: str | Path) -> dict[str, Any]:
         data = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         raise ScriptError(f"invalid YAML in '{path}': {exc}") from None
-    return normalize_script(data)
+    return data
+
+
+def load_script(path: str | Path) -> dict[str, Any]:
+    """Read and validate a YAML script; music files resolve relative to its folder."""
+    path = Path(path)
+    return normalize_script(read_script_data(path), base_dir=path.parent.resolve())
 
 
 def dump_script(script: dict[str, Any]) -> str:
