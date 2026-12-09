@@ -1,0 +1,19 @@
+# colabgram render examples/style_showcase.yaml -q high
+theme: cyber
+font: Space Grotesk
+palette:
+  accent: "#ff2bd6"
+background:
+  style: aurora
+  grain: 0.35
+  vignette: 0.6
+music: focus
+scenes:
+  - title: { text: "Estilo colabgram", subtitle: "v0.3: fondos, letras y color" }
+  - kinetic:
+      text: "Colores brillantes con tipografía propia"
+      emphasis: ["brillantes", "tipografía"]
+  - bullets: ["6 temas: aurora, synth, ink, neon, cyber, candy", "6 fuentes libres (OFL)", "Fondos vivos con grano y viñeta"]
+  - equation: { tex: "e^{i\\pi} + 1 = 0", highlight: ["\\pi"], caption: "Identidad de Euler" }
+  - plot: { fn: "sin(x) * exp(-x**2 / 8)", range: [-6, 6], label: "onda" }
+  - shape: { kind: star, label: "Listo" }

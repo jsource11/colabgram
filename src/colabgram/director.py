@@ -6,6 +6,7 @@ Each content primitive replaces the stage (the old content dissolves).
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import textwrap
 from html import escape
@@ -40,7 +41,7 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
-from .themes import get_theme
+from .themes import DEFAULT_BACKGROUND, get_theme
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 
@@ -48,7 +49,10 @@ FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 class Director:
     def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
         self.scene = scene
-        self.theme = get_theme(script["theme"])
+        overrides = dict(script.get("palette") or {})
+        if script.get("font"):
+            overrides["font"] = script["font"]
+        self.theme = dataclasses.replace(get_theme(script["theme"]), **overrides)
         self.pace = script["pace"]
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
@@ -58,7 +62,10 @@ class Director:
 
         load_extensions()
         scene.camera.background_color = self.theme.background
-        scene.add(style.constellation(self.theme))
+        background = script.get("background") or DEFAULT_BACKGROUND
+        layers = style.backdrop(self.theme, background)
+        if layers:
+            scene.add(*layers)
 
     # -- plumbing ---------------------------------------------------------------
     def t(self, seconds: float) -> float:

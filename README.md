@@ -63,7 +63,9 @@ colabgram new guion.yaml                 # starter script
 colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
-colabgram themes                         # aurora, synth, ink
+colabgram themes                         # aurora, synth, ink, neon, cyber, candy
+colabgram fonts                          # bundled OFL fonts
+colabgram backgrounds                    # background styles
 colabgram primitives                     # primitives and their parameters
 ```
 
@@ -85,6 +87,7 @@ Scripts are validated before rendering; errors name the scene, e.g.
 | `network`, `backprop`, `conv` | | neural networks, see [docs/neural.md](docs/neural.md) |
 
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
+`palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),
 `music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)), `scenes`.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
@@ -99,6 +102,11 @@ expressions undefined inside the range (e.g. `log(x)` on `[-3, 3]`) fail before 
 | `aurora` | deep night, teal/violet aurora light, glowing strokes |
 | `synth` | retro-futurist sunset: magenta, orange, electric blue |
 | `ink` | editorial paper, ink strokes, vermilion accent |
+| `neon` | night club neon: acid green, hot pink, cyan on black |
+| `cyber` | cyberpunk HUD: cyan, signal yellow, red alerts on deep blue |
+| `candy` | bright pop: hot pink, violet, mint on light blush |
+
+Override any color with `palette`, pick a bundled font and a background: [docs/style.md](docs/style.md).
 
 ## Architecture
 
@@ -114,16 +122,18 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 ## Roadmap
 
 - **0.1** core: API, themes, YAML, CLI, signature motion
-- **0.2** visual effects, original background music, neural networks *(this release)*
-- **0.3** `colabgram generate "prompt"`: LLM writes a validated script
-- **0.4** voice-over / subtitles synced to the timeline, post effects
+- **0.2** visual effects, original background music, neural networks
+- **0.3** visual style: bright themes, own palette, bundled fonts, backgrounds, grain, vignette *(this release)*
+- **0.4** voice-over (edge-tts or offline Piper) with subtitles, export for social media (9:16, square, GIF, thumbnail)
+- **0.5** topic library: ready-made scenes (Fourier, DNA helix, physics, CS algorithms)
+- **0.6** `colabgram generate "prompt"`: LLM writes a validated script
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 
 ## Development
 
 ```bash
 pytest -m "not render"   # fast contract + CLI tests
-pytest -m render         # real renders in every theme (slow)
+python scripts/render_jobs.py   # real renders, one process at a time behind a RAM guard (slow)
 ```
 
 License: MIT.
