@@ -1,0 +1,301 @@
+"""Director: turns normalized scenes into choreography on a Manim scene.
+
+Layout is automatic: a title band pinned at the top and a single *stage* below it.
+Each content primitive replaces the stage (the old content dissolves).
+"""
+
+from __future__ import annotations
+
+import math
+import textwrap
+from html import escape
+from typing import Any
+
+import numpy as np
+from manim import (
+    BOLD,
+    DOWN,
+    LEFT,
+    RIGHT,
+    UP,
+    AnimationGroup,
+    Axes,
+    Circle,
+    GrowFromCenter,
+    MarkupText,
+    Mobject,
+    RegularPolygon,
+    Restore,
+    Scene,
+    Square,
+    Star,
+    Text,
+    Triangle,
+    VGroup,
+    VMobject,
+    config,
+)
+
+from . import style
+from .mathtext import build_equation
+from .primitives import ScriptError
+from .safe_math import compile_expression
+from .themes import get_theme
+
+FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
+
+
+class Director:
+    def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
+        self.scene = scene
+        self.theme = get_theme(script["theme"])
+        self.pace = script["pace"]
+        self.title: VGroup | None = None
+        self.stage: Mobject | None = None
+        self.stage_center = DOWN * 0.55
+        self.max_w = config.frame_width - 1.6
+        self.max_h = config.frame_height - 2.9
+
+        scene.camera.background_color = self.theme.background
+        scene.add(style.constellation(self.theme))
+
+    # -- plumbing ---------------------------------------------------------------
+    def t(self, seconds: float) -> float:
+        return seconds * self.pace
+
+    def play(self, *anims, run_time: float | None = None) -> None:  # noqa: ANN002
+        kwargs = {"run_time": self.t(run_time)} if run_time else {}
+        self.scene.play(*anims, **kwargs)
+
+    def text(self, value: str, size: int, color: str | None = None, width: int = 44) -> Text:
+        wrapped = "\n".join(textwrap.fill(line, width) for line in value.splitlines() or [""])
+        return Text(
+            wrapped,
+            font=self.theme.font,
+            font_size=size,
+            color=color or self.theme.text,
+            line_spacing=0.9,
+        )
+
+    def fit(self, mob: Mobject) -> Mobject:
+        factor = min(1.0, self.max_w / max(mob.width, 1e-6), self.max_h / max(mob.height, 1e-6))
+        return mob.scale(factor).move_to(self.stage_center)
+
+    def role(self, name: str) -> str:
+        return getattr(self.theme, name)
+
+    def _remove(self, mob: Mobject) -> None:
+        self.scene.remove(*mob.get_family())
+
+    def clear_stage(self) -> None:
+        if self.stage is not None:
+            self.play(style.dissolve(self.stage), run_time=0.7)
+            self._remove(self.stage)
+            self.stage = None
+
+    def show_on_card(self, content: Mobject, run_time: float = 1.2) -> None:
+        """Fit ``content``, unfold a glass card around it, then materialize it.
+
+        Layout and card are computed *before* materialize scatters the parts.
+        """
+        self.fit(content)
+        card = style.glass_card(content, self.theme)
+        opening = style.unfold(card)
+        self.scene.add(card)
+        self.play(opening, run_time=0.6)
+        entrance = style.materialize(content, run_time=self.t(run_time))
+        self.scene.add(content)
+        self.play(entrance)
+        self.stage = VGroup(card, content)
+
+    # -- entry point --------------------------------------------------------------
+    def run(self, scenes: list[dict[str, Any]]) -> None:
+        for index, item in enumerate(scenes):
+            try:
+                getattr(self, f"_{item['type']}")(**item["params"])
+            except ScriptError as exc:
+                raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
+        self.clear_stage()
+        if self.title is not None:
+            self.play(style.dissolve(self.title), run_time=0.7)
+            self._remove(self.title)
+        self.scene.wait(self.t(0.4))
+
+    # -- primitives ---------------------------------------------------------------
+    def _title(self, text: str, subtitle: str | None) -> None:
+        self.clear_stage()
+        head = MarkupText(
+            f'<span letter_spacing="4096">{escape(text.upper())}</span>',
+            font=self.theme.font,
+            font_size=38,
+            weight=BOLD,
+            color=self.theme.text,
+        )
+        if head.width > self.max_w:
+            head.scale_to_fit_width(self.max_w)
+        bar = style.accent_bar(min(head.width * 0.5, 3.5), self.theme)
+        parts = [head, bar]
+        if subtitle:
+            parts.append(self.text(subtitle, 24, self.theme.muted, width=70))
+        group = VGroup(*parts).arrange(DOWN, buff=0.2).to_edge(UP, buff=0.45)
+
+        anims = []
+        if self.title is not None:
+            old = self.title
+            anims.append(style.dissolve(old, run_time=0.7))
+        entrance = style.materialize(head, run_time=1.1)
+        self.scene.add(head)
+        self.play(*anims, entrance, run_time=1.1)
+        if self.title is not None:
+            self._remove(self.title)
+        tail = [GrowFromCenter(bar, rate_func=style.snap)]
+        if subtitle:
+            tail.append(style.materialize(parts[2], run_time=0.8))
+            self.scene.add(parts[2])
+        self.play(*tail, run_time=0.8)
+        self.title = group
+
+    def _text(self, text: str, size: str) -> None:
+        self.clear_stage()
+        body = self.text(text, FONT_SIZES[size], width={"small": 52, "medium": 44, "large": 32}[size])
+        self.show_on_card(body, run_time=1.2)
+        self.scene.wait(self.t(reading_time(text)))
+
+    def _bullets(self, items: list[str]) -> None:
+        self.clear_stage()
+        rows = VGroup()
+        for item in items:
+            dot = style.glow_dot(self.theme.accent, radius=0.05)
+            rows.add(VGroup(dot, self.text(item, 30, width=48)).arrange(RIGHT, buff=0.3, aligned_edge=UP))
+        rows.arrange(DOWN, buff=0.35, aligned_edge=LEFT)
+        self.fit(rows)
+        card = style.glass_card(rows, self.theme)
+        opening = style.unfold(card)
+        self.scene.add(card)
+        self.play(opening, run_time=0.6)
+        for i, row in enumerate(rows):
+            entrance = style.materialize(row, run_time=self.t(0.8), seed=i)
+            self.scene.add(row)
+            self.play(entrance)
+            self.scene.wait(self.t(0.3 + reading_time(item) * 0.6))
+        self.stage = VGroup(card, rows)
+
+    def _equation(self, tex: str, highlight: list[str], caption: str | None) -> None:
+        self.clear_stage()
+        eq, found = build_equation(tex, self.theme.text, highlight, self.theme.accent)
+        content = VGroup(eq)
+        if caption:
+            content.add(self.text(caption, 26, self.theme.muted, width=56))
+            content.arrange(DOWN, buff=0.45)
+        self.show_on_card(content, run_time=1.3)
+        spots = []
+        for part in found:
+            ring, breathe = style.spotlight(part, self.theme)
+            self.scene.add(ring)
+            self.play(breathe)
+            spots.append(ring)
+        if spots:
+            self.stage = VGroup(self.stage, *spots)
+        self.scene.wait(self.t(1.2 + (reading_time(caption) if caption else 0.0)))
+
+    def _plot(self, fn: str, range: list[float], label: str | None, color: str) -> None:  # noqa: A002
+        self.clear_stage()
+        f = compile_expression(fn)
+        x_min, x_max = range
+        xs = np.linspace(x_min, x_max, 400)
+        ys = []
+        for x in xs:
+            try:
+                y = f(x)
+            except (ValueError, ZeroDivisionError, OverflowError):
+                raise ScriptError(f"'{fn}' is undefined at x={x:.3g} inside range {range}") from None
+            if not math.isfinite(y):
+                raise ScriptError(f"'{fn}' is not finite at x={x:.3g} inside range {range}")
+            ys.append(y)
+        y_lo, y_hi = float(min(ys)), float(max(ys))
+        if math.isclose(y_lo, y_hi):
+            y_lo, y_hi = y_lo - 1, y_hi + 1
+        pad = (y_hi - y_lo) * 0.1
+        y_lo, y_hi = y_lo - pad, y_hi + pad
+        axes = Axes(
+            x_range=[x_min, x_max, _nice_step(x_max - x_min)],
+            y_range=[y_lo, y_hi, _nice_step(y_hi - y_lo)],
+            x_length=self.max_w * 0.8,
+            y_length=self.max_h * 0.85,
+            tips=False,
+            axis_config={"color": self.theme.text, "stroke_width": 2, "include_ticks": True},
+        ).move_to(self.stage_center)
+        axes.set_stroke(opacity=0.45)
+        stroke = self.role(color)
+        graph: VMobject = axes.plot(f, x_range=[x_min, x_max], color=stroke, stroke_width=4)
+        glow = style.halo(graph, stroke) if self.theme.glow else VGroup()
+
+        axes_in = style.materialize(axes, run_time=self.t(0.9))
+        self.scene.add(axes)
+        self.play(axes_in)
+        self.play(style.light_trace(graph, self.theme, stroke, run_time=self.t(1.8)))
+        glow.save_state()
+        glow.set_opacity(0)
+        self.scene.add(glow)
+        self.play(Restore(glow), run_time=0.5)
+        stage = VGroup(axes, glow, graph)
+        if label:
+            text, _ = build_equation(label, stroke, [], stroke, scale=0.8)
+            text.next_to(graph.get_end(), UP + LEFT, buff=0.2)
+            text.shift(DOWN * max(0.0, text.get_top()[1] - (self.stage_center[1] + self.max_h / 2)))
+            entrance = style.materialize(text, run_time=self.t(0.8))
+            self.scene.add(text)
+            self.play(entrance)
+            stage.add(text)
+        dot, run = style.comet(graph, self.theme.accent, run_time=self.t(1.6))
+        self.scene.add(dot)
+        self.play(run)
+        stage.add(dot)
+        self.stage = stage
+        self.scene.wait(self.t(0.4))
+
+    def _shape(self, kind: str, label: str | None, color: str) -> None:
+        self.clear_stage()
+        builders = {
+            "circle": lambda: Circle(radius=1.5),
+            "square": lambda: Square(side_length=2.6),
+            "triangle": lambda: Triangle().scale(1.7),
+            "hexagon": lambda: RegularPolygon(6).scale(1.6),
+            "star": lambda: Star(outer_radius=1.7, inner_radius=0.75),
+        }
+        stroke = self.role(color)
+        shape: VMobject = builders[kind]().set_stroke(stroke, width=5).set_fill(stroke, opacity=0)
+        content = VGroup(shape)
+        if label:
+            content.add(self.text(label, 30))
+            content.arrange(DOWN, buff=0.4)
+        self.fit(content)
+        self.play(style.light_trace(shape, self.theme, stroke, run_time=self.t(1.6)))
+        glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
+        glow.save_state()
+        glow.set_opacity(0)
+        self.scene.add(glow)
+        anims = [Restore(glow), shape.animate.set_fill(stroke, opacity=0.18)]
+        if label:
+            anims.append(style.materialize(content[1], run_time=self.t(0.8)))
+            self.scene.add(content[1])
+        self.play(AnimationGroup(*anims), run_time=0.8)
+        self.stage = VGroup(glow, content)
+        self.scene.wait(self.t(0.5))
+
+    def _wait(self, seconds: float) -> None:
+        self.scene.wait(max(self.t(seconds), 1 / config.frame_rate))
+
+
+def reading_time(text: str) -> float:
+    """Seconds a viewer needs to read ``text`` (~3.3 words/s, min 1.2s)."""
+    return max(1.2, 0.8 + len(text.split()) * 0.3)
+
+
+def _nice_step(span: float) -> float:
+    raw = span / 6
+    magnitude = 10 ** math.floor(math.log10(raw))
+    for k in (1, 2, 2.5, 5, 10):
+        if raw <= k * magnitude:
+            return k * magnitude
+    return 10 * magnitude
