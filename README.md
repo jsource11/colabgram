@@ -1,6 +1,6 @@
 <p align="center">
   <a href="docs/assets/brand/colabgram-banner.gif">
-    <img src="docs/assets/brand/colabgram-banner.gif" width="900" alt="ColabGram: the wordmark over an x axis where a violet curve draws itself and a green point rides it with its tangent, above a terminal typing colabgram render clase.yaml">
+    <img src="docs/assets/brand/colabgram-banner.gif" width="900" alt="ColabGram: the wordmark over an x axis where a violet curve draws itself and a green point rides it with its tangent, above a terminal typing clg render clase.yaml">
   </a>
 </p>
 
