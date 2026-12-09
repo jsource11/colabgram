@@ -52,13 +52,26 @@ class Video:
     <...SceneRef...>
     """
 
-    def __init__(self, theme: str = DEFAULT_THEME, pace: float = 1.0, music: Any = None) -> None:
-        # Validate theme/pace/music through the same contract as scripts.
+    def __init__(
+        self,
+        theme: str = DEFAULT_THEME,
+        pace: float = 1.0,
+        music: Any = None,
+        palette: dict[str, str] | None = None,
+    ) -> None:
+        # Validate theme/pace/palette/music through the same contract as scripts.
         script = normalize_script(
-            {"theme": theme, "pace": pace, "music": music, "scenes": [{"wait": 0}]}
+            {
+                "theme": theme,
+                "pace": pace,
+                "palette": palette,
+                "music": music,
+                "scenes": [{"wait": 0}],
+            }
         )
         self.theme = theme
         self.pace = float(pace)
+        self.palette: dict[str, str] | None = script["palette"]
         self._music: dict[str, Any] | None = script["music"]
         self._scenes: list[dict[str, Any]] = []
 
@@ -146,6 +159,7 @@ class Video:
         return {
             "theme": self.theme,
             "pace": self.pace,
+            "palette": self.palette,
             "music": self._music,
             "scenes": list(self._scenes),
         }
@@ -160,6 +174,7 @@ class Video:
     def from_script(cls, script: dict[str, Any]) -> "Video":
         """Build from an already normalized script (see :func:`normalize_script`)."""
         video = cls(theme=script["theme"], pace=script["pace"])
+        video.palette = script.get("palette")
         video._music = script.get("music")
         video._scenes = script["scenes"]
         return video

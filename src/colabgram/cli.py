@@ -20,7 +20,7 @@ app = typer.Typer(
 
 TEMPLATE = """\
 # colabgram script — render with: colabgram render {name}
-theme: aurora        # aurora | synth | ink
+theme: aurora        # aurora | synth | ink | neon | cyber | candy
 pace: 1.0            # 2.0 = twice as slow
 music: ambient       # ambient | curious | uplifting | focus | your licensed file.mp3; remove for silence
 scenes:

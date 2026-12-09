@@ -26,6 +26,19 @@ class Theme:
     font: str = ""  # empty: let Pango pick the system default
 
 
+# Color roles a script ``palette`` may override (everything except glow/font).
+PALETTE_ROLES = (
+    "background",
+    "background_light",
+    "text",
+    "primary",
+    "secondary",
+    "accent",
+    "muted",
+    "card",
+)
+
+
 THEMES: dict[str, Theme] = {
     "aurora": Theme(
         name="aurora",
@@ -68,6 +81,48 @@ THEMES: dict[str, Theme] = {
         card="#ffffff",
         glow=False,
         font="URW Bookman",
+    ),
+    "neon": Theme(
+        name="neon",
+        description="Night club neon: acid green, hot pink and cyan tubes on black.",
+        background="#050008",
+        background_light="#2b0057",
+        text="#f5f5ff",
+        primary="#39ff14",
+        secondary="#ff2bd6",
+        accent="#00f0ff",
+        muted="#5b4a78",
+        card="#140a24",
+        glow=True,
+        font="Noto Sans",
+    ),
+    "cyber": Theme(
+        name="cyber",
+        description="Cyberpunk HUD: electric cyan, signal yellow and red alerts on deep blue.",
+        background="#020b1a",
+        background_light="#00345c",
+        text="#e6fbff",
+        primary="#00e5ff",
+        secondary="#fcee0a",
+        accent="#ff003c",
+        muted="#3d5a73",
+        card="#06192e",
+        glow=True,
+        font="Noto Sans",
+    ),
+    "candy": Theme(
+        name="candy",
+        description="Bright pop: hot pink, violet and mint on a light blush background.",
+        background="#fff4fb",
+        background_light="#ffffff",
+        text="#2a1035",
+        primary="#ff2e93",
+        secondary="#7b2ff7",
+        accent="#00c2a8",
+        muted="#c9a7d6",
+        card="#ffffff",
+        glow=False,
+        font="Noto Sans",
     ),
 }
 

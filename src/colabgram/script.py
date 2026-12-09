@@ -5,12 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import re
+
 import yaml
 
 from .primitives import ScriptError, normalize_scene, serialize_scene
-from .themes import DEFAULT_THEME, UnknownThemeError, get_theme
+from .themes import DEFAULT_THEME, PALETTE_ROLES, UnknownThemeError, get_theme
 
-TOP_LEVEL_KEYS = ("theme", "pace", "music", "scenes")
+TOP_LEVEL_KEYS = ("theme", "pace", "palette", "music", "scenes")
+HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
 
@@ -82,6 +85,28 @@ def normalize_music(raw: Any, base_dir: str | Path | None = None) -> dict[str, A
     return {**music, "seed": None, "path": str(path)}
 
 
+def normalize_palette(raw: Any) -> dict[str, str] | None:
+    """Validate the ``palette`` key: color role -> hex color, overriding the theme."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ScriptError(
+            "'palette' must be a mapping of color roles to hex colors, e.g. {primary: '#ff2e93'}"
+        )
+    palette: dict[str, str] = {}
+    for role, value in raw.items():
+        if role not in PALETTE_ROLES:
+            raise ScriptError(
+                f"'palette' has unknown color role '{role}'; valid: {', '.join(PALETTE_ROLES)}"
+            )
+        color = value.lower() if isinstance(value, str) else None
+        if color is None or not HEX_COLOR.fullmatch(color):
+            shown = f"'{value}'" if isinstance(value, str) else repr(value)
+            raise ScriptError(f"'palette.{role}' must be a hex color like '#ff2e93', got {shown}")
+        palette[role] = color
+    return palette or None
+
+
 def serialize_music(music: dict[str, Any] | None) -> Any:
     """Inverse of normalize_music: preset shorthand when everything is default."""
     if music is None:
@@ -115,6 +140,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     pace = data.get("pace", 1.0)
     if isinstance(pace, bool) or not isinstance(pace, (int, float)) or pace <= 0:
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
+    palette = normalize_palette(data.get("palette"))
     music = normalize_music(data.get("music"), base_dir)
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
@@ -122,6 +148,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     return {
         "theme": theme,
         "pace": float(pace),
+        "palette": palette,
         "music": music,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
@@ -131,6 +158,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"theme": script["theme"]}
     if script["pace"] != 1.0:
         out["pace"] = script["pace"]
+    if script.get("palette"):
+        out["palette"] = dict(script["palette"])
     if script.get("music") is not None:
         out["music"] = serialize_music(script["music"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]

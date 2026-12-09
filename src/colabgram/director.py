@@ -6,6 +6,7 @@ Each content primitive replaces the stage (the old content dissolves).
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import textwrap
 from html import escape
@@ -48,7 +49,9 @@ FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
 class Director:
     def __init__(self, scene: Scene, script: dict[str, Any]) -> None:
         self.scene = scene
-        self.theme = get_theme(script["theme"])
+        self.theme = dataclasses.replace(
+            get_theme(script["theme"]), **(script.get("palette") or {})
+        )
         self.pace = script["pace"]
         self.title: VGroup | None = None
         self.stage: Mobject | None = None

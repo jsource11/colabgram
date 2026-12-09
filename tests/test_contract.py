@@ -14,14 +14,14 @@ from colabgram.themes import UnknownThemeError
 
 
 # -- S5 themes -----------------------------------------------------------------
-def test_three_builtin_themes_none_named_classic():
-    assert set(THEMES) == {"aurora", "synth", "ink"}
+def test_builtin_themes_none_named_classic():
+    assert set(THEMES) == {"aurora", "synth", "ink", "neon", "cyber", "candy"}
 
 
 def test_unknown_theme_lists_valid_names():
     with pytest.raises(UnknownThemeError) as exc:
-        get_theme("neon")
-    assert str(exc.value) == "unknown theme 'neon'; valid themes: aurora, ink, synth"
+        get_theme("plasma")
+    assert str(exc.value) == "unknown theme 'plasma'; valid themes: aurora, candy, cyber, ink, neon, synth"
 
 
 def test_video_rejects_unknown_theme():
@@ -98,7 +98,7 @@ def test_error_names_scene_index():
     [
         ([], "script must be a mapping with a 'scenes' list"),
         ({"scenes": []}, "'scenes' must be a non-empty list"),
-        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, music, scenes"),
+        ({"scenes": [{"wait": 1}], "fps": 60}, "unknown top-level key 'fps'; valid: theme, pace, palette, music, scenes"),
         ({"scenes": [{"wait": 1}], "pace": 0}, "'pace' must be a number > 0"),
     ],
 )
