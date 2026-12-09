@@ -158,3 +158,14 @@ def test_every_api_method_builds_its_scene():
         "title", "text", "bullets", "equation", "plot", "shape", "wait"
     ]
     assert v.to_dict()["scenes"][5] == {"shape": {"kind": "star", "label": "end", "color": "primary"}}
+
+
+def test_huge_power_fails_fast_instead_of_hanging():
+    """Integer powers must not run arbitrary-precision math on untrusted scripts."""
+    import time
+
+    f = compile_expression("9**9**9**9 + x")
+    start = time.monotonic()
+    with pytest.raises(OverflowError):
+        f(1.0)
+    assert time.monotonic() - start < 1.0

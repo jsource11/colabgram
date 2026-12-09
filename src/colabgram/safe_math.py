@@ -70,7 +70,8 @@ def _eval(node: ast.AST, x: float) -> float:
     if isinstance(node, ast.UnaryOp):
         return _UNARY[type(node.op)](_eval(node.operand, x))
     if isinstance(node, ast.Constant):
-        return node.value
+        # Floats only: integer ** would run unbounded arbitrary-precision math.
+        return float(node.value)
     if isinstance(node, ast.Name):
         return x if node.id == "x" else _CONSTS[node.id]
     assert isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
