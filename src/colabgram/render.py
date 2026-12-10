@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from manim import Scene, config, tempconfig
 from manim.constants import QUALITIES
@@ -14,6 +14,7 @@ from .audio.mix import media_duration, mix_audio, preflight
 from .director import Director
 from .export import write_gif, write_thumbnail
 from .fonts import register_fonts
+from .progress import RenderProgress
 from .themes import resolve_theme
 from .voice import DEFAULT_VOICES, subtitles, tts
 
@@ -46,15 +47,20 @@ def frame_settings(fmt: str, quality: str) -> dict[str, Any]:
 
 class ColabgramScene(Scene):
     def __init__(
-        self, script: dict[str, Any], voice_seconds: list[float | None], **kwargs: Any
+        self,
+        script: dict[str, Any],
+        voice_seconds: list[float | None],
+        on_scene: Callable[[int, dict[str, Any]], None] | None = None,
+        **kwargs: Any,
     ) -> None:
         self.script = script
         self.director: Director | None = None
         self.voice_seconds = voice_seconds
+        self.on_scene = on_scene
         super().__init__(**kwargs)
 
     def construct(self) -> None:
-        self.director = Director(self, self.script, self.voice_seconds)
+        self.director = Director(self, self.script, self.voice_seconds, on_scene=self.on_scene)
         self.director.run(self.script["scenes"])
 
 
@@ -66,12 +72,23 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
     music = script.get("music")
     if music is not None:
         preflight(music)  # missing ffmpeg or audio file fails before any rendering
-    texts = [scene.get("say") for scene in script["scenes"]]
+    scenes = script["scenes"]
+    texts = [scene.get("say") for scene in scenes]
+    spoken = sum(1 for text in texts if text)
+    export = script.get("export") or []
+    burn = bool(spoken) and script.get("subtitles") == "burn"
+    mixed = [name for name, on in (("música", music is not None), ("voz", spoken)) if on]
+    stages = bool(spoken) + len(scenes) + bool(mixed) + burn
+    stages += ("gif" in export) + ("thumbnail" in export)
     register_fonts()
-    with tempfile.TemporaryDirectory(prefix="colabgram-") as media:
+    with (
+        tempfile.TemporaryDirectory(prefix="colabgram-") as media,
+        RenderProgress(stages) as progress,
+    ):
         clips: list[Path | None] = []
-        if any(texts):  # speak first: engine, network or model problems fail before rendering
+        if spoken:  # speak first: engine, network or model problems fail before rendering
             voice = script.get("voice") or {"engine": "edge", "voice": DEFAULT_VOICES["edge"]}
+            progress.start(f"voz ({voice['engine']}) · {spoken} clip{'s' if spoken > 1 else ''}")
             clips = tts.synthesize_all(texts, voice, media)
         seconds = [media_duration(clip) if clip else None for clip in clips]
         fmt = script.get("format", "landscape")
@@ -87,8 +104,15 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             "progress_bar": "none",
         }
         with tempconfig(settings):
-            scene = ColabgramScene(script, seconds)
+            scene = ColabgramScene(
+                script,
+                seconds,
+                on_scene=lambda i, item: progress.start(
+                    f"escena {i + 1}/{len(scenes)} · {item['type']}"
+                ),
+            )
             scene.render()
+            progress.finish()  # the last scene includes the outro and Manim's encoding
             produced = Path(scene.renderer.file_writer.movie_file_path)
             frame_seconds = 1 / config.frame_rate
         starts = scene.director.voice_starts if scene.director else []
@@ -96,20 +120,24 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
         if music is None and not narration:
             shutil.move(str(produced), target)
         else:
+            progress.start(f"mezcla ({' + '.join(mixed)})")
             mix_audio(produced, music, narration, target)
-        if any(texts):  # always a .srt next to the video; burn it in on request
+            progress.finish()
+        if spoken:  # always a .srt next to the video; burn it in on request
             srt = subtitles.write_srt(
                 subtitles.build_cues(texts, starts, seconds), target.with_suffix(".srt")
             )
-            if script.get("subtitles") == "burn":
+            if burn:
+                progress.start("subtítulos")
                 burned = Path(media) / "burned.mp4"
                 size = None if fmt == "landscape" else (frame["pixel_width"], frame["pixel_height"])
                 subtitles.burn(target, srt, resolve_theme(script), burned, size=size)
                 shutil.move(str(burned), target)
-        export = script.get("export") or []
         if "gif" in export:
+            progress.start("GIF")
             write_gif(target, target.with_suffix(".gif"))
         if "thumbnail" in export:  # the last frame of the first scene, from the final video
+            progress.start("miniatura")
             ends = scene.director.scene_ends if scene.director else []
             # ffmpeg takes the first frame at or after `at`: 1.5 frames back is the scene's last
             at = ends[0] - frame_seconds * 1.5 if ends else 0.0
