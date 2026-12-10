@@ -1,0 +1,27 @@
+# ColabGram: OmniVoice engine, `speed` and `pause_ms`
+
+Branch feat/omnivoice-engine from main (9a1b0ae). Voice engines today: edge/piper in an if/else (src/colabgram/voice/tts.py:74-96), keys only engine+voice (script.py normalize_voice), one clip per scene.
+Engine research and ear-validated settings live in /home/jjgu/PROYECTO/CLAUDE/VOICE-LAB (README "Conclusion", NEXT.md).
+
+## Specs
+
+- S1 Request (verbatim): "si retomemos el proyecto de colabgram y sigamos mejorando nuestra libreria ahora lo vere mucho más robusta con omnivoice que obtenimos, vamos con el plan y la estrategia de incluir esta libreria adicional y hacer que sea flexible para una elección y en la instalación sea eficiente"
+- S2 New engine `omnivoice` (VOICE-LAB decision, verbatim): "omnivoice es super más realista, entonces que pulir lo de omnivoice y dejemos como secundario a chaterbox y kokoro". Default voice = the user's chosen clone prompt (VOICE-LAB samples/omnivoice_voice_auto.pt, picked "omnivoice_auto.wav"), shipped in the package; a `.pt` path is also accepted. Ear-validated settings: num_step 32 ("no pronuncia bien el 1.5" with 16), normalize_text off (`para` "lo lee mejor el 1.5 como lo restante").
+- S3 Pauses (verbatim): "esta excelente el split450ms y el 450 ms dejarlo como parametro configurable pero esta excelente" — omnivoice speaks each sentence of a scene separately and joins them with `pause_ms` of silence, default 450; still one clip per scene.
+- S4 Efficient install (S1 "en la instalación sea eficiente"): separate extra `colabgram[omnivoice]`; `[voice]` (edge, piper) unchanged so edge/piper users never install torch; the missing-package error names the right extra.
+- S5 Flexible choice (S1 "flexible para una elección"): engines dispatched per engine instead of the if/else, so Chatterbox/Kokoro can be added later. Decision (verbatim label): "Después (Recomendado)" — Chatterbox and Kokoro are NOT in this feature.
+- S6 Default engine (verbatim label): "Seguir con edge (Recomendado)" — a script without `voice` still uses edge.
+- S7 `speed` (verbatim label): "Todos (Recomendado)" — `voice.speed` for edge (rate), piper (length_scale) and omnivoice; omnivoice default 0.95 ("la velocidad esta entre 0.9 y 1.0"), edge/piper default 1.0.
+- S8 No NVIDIA GPU (verbatim label): "Usar CPU con aviso (Recomendado)" — omnivoice runs on CPU and the progress line says so.
+
+## Tasks
+
+- T1 [S7] `speed` key for edge and piper: validation, rate/length_scale, serialize, docs, tests — inline — pending
+- T2 [S2-S6, S8] engine dispatch + `omnivoice` engine (bundled prompt, `.pt` path, sentence split + `pause_ms`, CPU notice), `[omnivoice]` extra, docs, tests — inline — pending
+- T3 [S2, S3, S8] real render of a Spanish script with omnivoice in a capped scope; user listens — parent — pending
+
+## Log
+
+- L1 (user, verbatim): see S1.
+- L2 decisions (verbatim labels): "Seguir con edge (Recomendado)"; "Todos (Recomendado)"; "Usar CPU con aviso (Recomendado)"; "Después (Recomendado)".
+- L3 evidence (VOICE-LAB): omnivoice 0.2.1 runs on Python 3.13 with torch 2.6.0 cu124 (driver 550); ~16 s of narration in ~4 s on an RTX 3060, 6.6 s split in 4 sentences; peak VRAM < 4 GiB; ~9 GB installed; model k2-fsa/OmniVoice (~3 GB) via Hugging Face cache.

@@ -183,13 +183,13 @@ def serialize_music(music: dict[str, Any] | None) -> Any:
     return out["source"] if len(out) == 1 else out
 
 
-def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, str] | None:
-    """Validate the ``voice`` key: ``None`` or ``{"engine", "voice"}``.
+def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, Any] | None:
+    """Validate the ``voice`` key: ``None`` or ``{"engine", "voice"}`` plus ``speed`` when not default.
 
     A piper voice is a downloadable name or a ``.onnx`` model path, resolved against
     ``base_dir`` (the script's folder for YAML) and required to exist.
     """
-    from .voice import DEFAULT_VOICES, ENGINES, VOICE_KEYS
+    from .voice import DEFAULT_SPEEDS, DEFAULT_VOICES, ENGINES, SPEED_RANGE, VOICE_KEYS
 
     if raw is None:
         return None
@@ -230,13 +230,20 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, s
             f"piper voice '{name}' must be a name like 'es_MX-ald-medium' "
             "or a path to a .onnx model"
         )
-    return {"engine": engine, "voice": name}
+    out: dict[str, Any] = {"engine": engine, "voice": name}
+    speed = raw.get("speed", DEFAULT_SPEEDS[engine])
+    low, high = SPEED_RANGE
+    if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not low <= speed <= high:
+        raise ScriptError(f"'voice.speed' must be a number from {low:g} to {high:g}, got {speed!r}")
+    if speed != DEFAULT_SPEEDS[engine]:
+        out["speed"] = speed
+    return out
 
 
-def serialize_voice(voice: dict[str, str]) -> Any:
+def serialize_voice(voice: dict[str, Any]) -> Any:
     from .voice import DEFAULT_VOICES
 
-    if voice["voice"] == DEFAULT_VOICES[voice["engine"]]:
+    if voice == {"engine": voice["engine"], "voice": DEFAULT_VOICES[voice["engine"]]}:
         return voice["engine"]
     return dict(voice)
 

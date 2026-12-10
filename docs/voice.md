@@ -75,8 +75,19 @@ voice: { engine: piper, voice: es_ES-davefx-medium }    # any piper voice name
 voice: { engine: piper, voice: voces/mi_voz.onnx }      # your own piper model file
 ```
 
-Valid keys are `engine` and `voice`. Edge voices look like `es-MX-DaliaNeural`; piper voices
+Valid keys are `engine`, `voice` and `speed`. Edge voices look like `es-MX-DaliaNeural`; piper voices
 are a name like `es_MX-ald-medium` or a path to a `.onnx` model.
+
+**`speed`.** How fast the voice talks, from `0.5` (half speed) to `2` (double); `1` is the
+engine's normal pace and the default:
+
+```yaml
+voice: { engine: edge, speed: 0.9 }     # 10% slower
+voice: { engine: piper, speed: 1.2 }    # 20% faster
+```
+
+Anything else fails before rendering with
+`'voice.speed' must be a number from 0.5 to 2, got 3`.
 
 **Piper models.** The first time a piper voice name is used, its model is downloaded to
 `~/.cache/colabgram/piper` (or `$XDG_CACHE_HOME/colabgram/piper`); later renders are fully

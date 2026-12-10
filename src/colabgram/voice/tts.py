@@ -55,17 +55,21 @@ def preflight(voice: dict[str, str]) -> Path | None:
     return folder / f"{name}.onnx"
 
 
-def _edge_save(text: str, voice: str, path: Path) -> None:
+def _edge_save(text: str, voice: str, path: Path, rate: str) -> None:
     import edge_tts
 
-    edge_tts.Communicate(text, voice).save_sync(str(path))
+    edge_tts.Communicate(text, voice, rate=rate).save_sync(str(path))
 
 
 def synthesize_all(texts: list[str | None], voice: dict[str, str], workdir: str | Path) -> list[Path | None]:
     """Write one audio clip per non-empty text (scene order); ``None`` where a scene is silent."""
     workdir = Path(workdir)
+    from . import DEFAULT_SPEEDS
+
     model = preflight(voice)
+    speed = voice.get("speed", DEFAULT_SPEEDS[voice["engine"]])
     piper_voice = None
+    piper_config = None
     clips: list[Path | None] = []
     for index, text in enumerate(texts):
         if not text:
@@ -74,7 +78,7 @@ def synthesize_all(texts: list[str | None], voice: dict[str, str], workdir: str 
         if voice["engine"] == "edge":
             path = workdir / f"say-{index}.mp3"
             try:
-                _edge_save(text, voice["voice"], path)
+                _edge_save(text, voice["voice"], path, f"{round((speed - 1) * 100):+d}%")
             except Exception as exc:  # noqa: BLE001 - aiohttp/edge errors vary by version
                 raise ScriptError(
                     f"edge-tts could not speak scene {index + 1}: {exc}; "
@@ -87,8 +91,12 @@ def synthesize_all(texts: list[str | None], voice: dict[str, str], workdir: str 
                     from piper_tts import PiperVoice
 
                     piper_voice = PiperVoice.load(model)
+                    if speed != 1:  # longer phonemes = slower speech, relative to the model's own pace
+                        from piper_tts import SynthesisConfig
+
+                        piper_config = SynthesisConfig(length_scale=piper_voice.config.length_scale / speed)
                 with wave.open(str(path), "wb") as wav_file:
-                    piper_voice.synthesize_wav(text, wav_file)
+                    piper_voice.synthesize_wav(text, wav_file, syn_config=piper_config)
             except Exception as exc:  # noqa: BLE001 - onnxruntime/config errors vary
                 raise ScriptError(
                     f"piper could not use model '{model}': {exc!r}; "

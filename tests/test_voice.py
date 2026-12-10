@@ -93,18 +93,72 @@ def test_piper_model_path_resolves_relative_to_script(tmp_path):
     ("voice", "message"),
     [
         ("google", "unknown voice engine 'google'; valid: edge, piper"),
-        ({"engine": "edge", "speed": 2}, "'voice' has unknown key 'speed'; valid: engine, voice"),
+        ({"engine": "edge", "pitch": 2}, "'voice' has unknown key 'pitch'; valid: engine, voice, speed"),
+        ({"engine": "edge", "speed": "fast"}, "'voice.speed' must be a number from 0.5 to 2, got 'fast'"),
+        ({"engine": "piper", "speed": 0.4}, "'voice.speed' must be a number from 0.5 to 2, got 0.4"),
+        ({"engine": "edge", "speed": 2.5}, "'voice.speed' must be a number from 0.5 to 2, got 2.5"),
+        ({"engine": "edge", "speed": True}, "'voice.speed' must be a number from 0.5 to 2, got True"),
         ({"voice": "es-MX-DaliaNeural"}, "'voice' needs an 'engine': edge, piper"),
         ({"engine": "edge", "voice": "Dalia"}, "edge voice 'Dalia' must look like 'es-MX-DaliaNeural'"),
         ({"engine": "piper", "voice": "dalia"}, "piper voice 'dalia' must be a name like 'es_MX-ald-medium' or a path to a .onnx model"),
         ({"engine": "piper", "voice": "/no/such/voz.onnx"}, "piper model not found: '/no/such/voz.onnx'"),
-        (3, "'voice' must be an engine name (edge, piper) or a mapping with: engine, voice"),
+        (3, "'voice' must be an engine name (edge, piper) or a mapping with: engine, voice, speed"),
     ],
 )
 def test_bad_voice_fails_before_rendering(voice, message):
     with pytest.raises(ScriptError) as exc:
         norm(voice=voice)
     assert str(exc.value) == message
+
+
+# -- S7 speed (T1) -------------------------------------------------------------------------
+def test_speed_is_kept_only_when_not_default_and_round_trips():
+    fast = norm(voice={"engine": "edge", "speed": 1.25})
+    assert fast["voice"] == {"engine": "edge", "voice": "es-MX-DaliaNeural", "speed": 1.25}
+    assert normalize_script(serialize_script(fast))["voice"] == fast["voice"]
+    plain = norm(voice={"engine": "piper", "speed": 1})
+    assert plain["voice"] == {"engine": "piper", "voice": "es_MX-ald-medium"}
+    assert serialize_script(plain)["voice"] == "piper"
+    assert norm(voice={"engine": "edge", "speed": 0.5})["voice"]["speed"] == 0.5
+    assert norm(voice={"engine": "edge", "speed": 2})["voice"]["speed"] == 2
+
+
+@pytest.mark.parametrize(("speed", "rate"), [(None, "+0%"), (1.25, "+25%"), (0.9, "-10%")])
+def test_edge_speed_becomes_rate(monkeypatch, tmp_path, speed, rate):
+    from colabgram.voice import tts
+
+    calls = []
+    monkeypatch.setattr(tts, "_edge_save", lambda text, voice, path, rate: calls.append(rate))
+    voice = {"engine": "edge", "voice": "es-MX-DaliaNeural"}
+    if speed is not None:
+        voice["speed"] = speed
+    tts.synthesize_all(["Hola"], voice, tmp_path)
+    assert calls == [rate]
+
+
+@pytest.mark.parametrize(("speed", "scale"), [(None, None), (1.25, 0.8), (0.8, 1.25)])
+def test_piper_speed_scales_the_model_length(monkeypatch, tmp_path, speed, scale):
+    import piper_tts
+
+    from colabgram.voice import tts
+
+    configs = []
+
+    class FakeVoice:
+        config = type("Config", (), {"length_scale": 1.0})()
+
+        def synthesize_wav(self, text, wav_file, syn_config=None):
+            configs.append(syn_config)
+            wav_file.setnchannels(1), wav_file.setsampwidth(2), wav_file.setframerate(22050)
+            wav_file.writeframes(b"\0\0")
+
+    model = tmp_path / "voz.onnx"
+    monkeypatch.setattr(piper_tts.PiperVoice, "load", staticmethod(lambda path: FakeVoice()))
+    voice = {"engine": "piper", "voice": str(model)}
+    if speed is not None:
+        voice["speed"] = speed
+    tts.synthesize_all(["Hola"], voice, tmp_path)
+    assert [c and round(c.length_scale, 6) for c in configs] == [scale]
 
 
 def test_unknown_top_level_lists_voice():
@@ -185,7 +239,7 @@ def test_piper_cached_model_needs_no_download(monkeypatch, tmp_path):
 def test_edge_network_failure_is_actionable(monkeypatch, tmp_path):
     from colabgram.voice import tts
 
-    def broken(text, voice, path):
+    def broken(text, voice, path, rate):
         raise OSError("Cannot connect to host speech.platform.bing.com")
 
     monkeypatch.setattr(tts, "_edge_save", broken)
