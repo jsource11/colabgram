@@ -19,6 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 voice = ["edge-tts>=7", "piper-tts>=1.9"]
+omnivoice = ["omnivoice>=0.2.1"]
 
 [project.scripts]
 colabgram = "colabgram.cli:app"
@@ -29,6 +30,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "colabgram.fonts" = ["*.ttf", "*-OFL.txt"]
+"colabgram.voice" = ["*.pt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
