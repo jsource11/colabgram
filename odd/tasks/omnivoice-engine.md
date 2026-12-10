@@ -16,12 +16,14 @@ Engine research and ear-validated settings live in /home/jjgu/PROYECTO/CLAUDE/VO
 
 ## Tasks
 
-- T1 [S7] `speed` key for edge and piper: validation, rate/length_scale, serialize, docs, tests — inline — pending
-- T2 [S2-S6, S8] engine dispatch + `omnivoice` engine (bundled prompt, `.pt` path, sentence split + `pause_ms`, CPU notice), `[omnivoice]` extra, docs, tests — inline — pending
+- T1 [S7] `speed` key for edge and piper: validation, rate/length_scale, serialize, docs, tests — inline — done (2725bb5)
+- T2 [S2-S6, S8] engine dispatch + `omnivoice` engine (bundled prompt, `.pt` path, sentence split + `pause_ms`, CPU notice), `[omnivoice]` extra, docs, tests — worker mxh5dr9y-5-v48b — done (see L5)
 - T3 [S2, S3, S8] real render of a Spanish script with omnivoice in a capped scope; user listens — parent — pending
 
 ## Log
 
 - L1 (user, verbatim): see S1.
 - L2 decisions (verbatim labels): "Seguir con edge (Recomendado)"; "Todos (Recomendado)"; "Usar CPU con aviso (Recomendado)"; "Después (Recomendado)".
+- L4 T1 evidence: RED 12 failed (new speed tests + docs); GREEN `.venv/bin/pytest -q -m "not render"` 428 passed. speed 1 is dropped from the normalized voice so existing scripts and their serialization are unchanged; edge rate = round((speed-1)*100) %, piper length_scale = model length_scale / speed.
 - L3 evidence (VOICE-LAB): omnivoice 0.2.1 runs on Python 3.13 with torch 2.6.0 cu124 (driver 550); ~16 s of narration in ~4 s on an RTX 3060, 6.6 s split in 4 sentences; peak VRAM < 4 GiB; ~9 GB installed; model k2-fsa/OmniVoice (~3 GB) via Hugging Face cache.
+- L5 T2 evidence (worker mxh5dr9y-5-v48b, context backstop): RED 34 failed in test_voice/test_docs; GREEN parent rerun `.venv/bin/pytest -q -m "not render"` 456 passed, 37 deselected. Real OmniVoice/torch calls only faked so far; T3 checks them. Bundled voice src/colabgram/voice/colabgram.pt = VOICE-LAB samples/omnivoice_voice_auto.pt (11165 bytes).

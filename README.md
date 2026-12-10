@@ -50,13 +50,14 @@ scenes:
 
 ## Voice-over and social formats
 
-Add `say:` to any scene and ColabGram narrates it (edge-tts online, or Piper fully offline),
+Add `say:` to any scene and ColabGram narrates it (edge-tts online, Piper fully offline, or
+the most realistic OmniVoice with `pip install 'colabgram[omnivoice]'`),
 stretches the scene to the voice, ducks the music under it and writes a `.srt` next to the
 video. Render straight to vertical or square with the content re-laid out, burn the
 subtitles in, and get a GIF and a thumbnail too: [docs/voice.md](docs/voice.md).
 
 ```yaml
-voice: piper              # edge (default, online) | piper (offline)
+voice: piper              # edge (default, online) | piper (offline) | omnivoice (GPU)
 subtitles: burn           # srt (default) | burn
 format: vertical          # landscape | vertical | square
 export: [gif, thumbnail]
@@ -125,6 +126,7 @@ git clone https://github.com/jsource11/colabgram.git && cd colabgram   # or your
 python3 -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .            # library + `colabgram` command
 pip install -e ".[voice]"   # optional: voice-over engines (edge-tts, piper-tts)
+pip install -e ".[omnivoice]"   # optional: OmniVoice engine (PyTorch, GPU recommended, see docs/voice.md)
 pip install -e ".[dev]"     # optional: pytest, to run the tests
 ```
 

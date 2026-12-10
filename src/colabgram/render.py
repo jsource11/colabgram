@@ -88,7 +88,10 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
         clips: list[Path | None] = []
         if spoken:  # speak first: engine, network or model problems fail before rendering
             voice = script.get("voice") or {"engine": "edge", "voice": DEFAULT_VOICES["edge"]}
-            progress.start(f"voz ({voice['engine']}) · {spoken} clip{'s' if spoken > 1 else ''}")
+            engine = voice["engine"]
+            if engine == "omnivoice" and tts.omnivoice_device() == "cpu":
+                engine += ", CPU: lento"  # no NVIDIA GPU: it works, but slowly
+            progress.start(f"voz ({engine}) · {spoken} clip{'s' if spoken > 1 else ''}")
             clips = tts.synthesize_all(texts, voice, media)
         seconds = [media_duration(clip) if clip else None for clip in clips]
         fmt = script.get("format", "landscape")

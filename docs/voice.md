@@ -5,7 +5,7 @@ vertical or square frames for social media, and also write a GIF and a thumbnail
 video. Everything is a script key, so it is validated before rendering like the rest.
 
 ```yaml
-voice: edge               # or piper (offline)
+voice: edge               # or piper (offline) or omnivoice (most realistic, GPU)
 subtitles: burn           # srt (default) | burn
 format: vertical          # landscape (default) | vertical | square
 export: [gif, thumbnail]
@@ -28,7 +28,19 @@ pip install 'colabgram[voice]'    # edge-tts and piper-tts
 
 Without it, a script with `say` fails before rendering with
 `voice engine 'edge' needs the 'edge-tts' package: pip install 'colabgram[voice]'`
-(or the same for `piper` / `piper-tts`). Mixing and subtitles need `ffmpeg` and `ffprobe`;
+(or the same for `piper` / `piper-tts`).
+
+`omnivoice` is a separate extra, so edge and piper users never install PyTorch. Install a
+torch build that matches your NVIDIA driver **first** (for example, with CUDA 12.4 drivers:
+`pip install torch==2.6.0 torchaudio==2.6.0`), then:
+
+```bash
+pip install 'colabgram[omnivoice]'    # OmniVoice (~9 GB installed with torch)
+```
+
+Without it, a script with `voice: omnivoice` fails with
+`voice engine 'omnivoice' needs the 'omnivoice' package: pip install 'colabgram[omnivoice]'`.
+The first render downloads the model (~3 GB) to the Hugging Face cache (`~/.cache/huggingface`). Mixing and subtitles need `ffmpeg` and `ffprobe`;
 burned subtitles need an `ffmpeg` built with libass.
 
 ## `say`: narration per scene
@@ -64,6 +76,7 @@ v.render("derivadas.mp4", quality="draft")
 |---|---|---|
 | `edge` | internet while rendering (Microsoft Edge online voices, best quality) | `es-MX-DaliaNeural` |
 | `piper` | internet once, then offline | `es_MX-ald-medium` |
+| `omnivoice` | the most realistic voice; NVIDIA GPU recommended (works on CPU, slowly); internet once for the model | `colabgram` (bundled) |
 
 When the script has `say` but no `voice` key, `edge` is used with its default voice.
 
@@ -73,13 +86,16 @@ voice: piper                                     # shorthand: engine with its de
 voice: { engine: edge, voice: es-ES-AlvaroNeural }      # any edge voice name
 voice: { engine: piper, voice: es_ES-davefx-medium }    # any piper voice name
 voice: { engine: piper, voice: voces/mi_voz.onnx }      # your own piper model file
+voice: omnivoice                                        # the bundled `colabgram` voice
+voice: { engine: omnivoice, voice: voces/mia.pt }       # your own OmniVoice voice file
 ```
 
-Valid keys are `engine`, `voice` and `speed`. Edge voices look like `es-MX-DaliaNeural`; piper voices
-are a name like `es_MX-ald-medium` or a path to a `.onnx` model.
+Valid keys are `engine`, `voice`, `speed` and `pause_ms`. Edge voices look like `es-MX-DaliaNeural`; piper voices
+are a name like `es_MX-ald-medium` or a path to a `.onnx` model; omnivoice voices are `colabgram`
+or a path to a `.pt` voice file.
 
 **`speed`.** How fast the voice talks, from `0.5` (half speed) to `2` (double); `1` is the
-engine's normal pace and the default:
+engine's normal pace and the default for `edge` and `piper`; `omnivoice` defaults to `0.95`:
 
 ```yaml
 voice: { engine: edge, speed: 0.9 }     # 10% slower
@@ -88,6 +104,19 @@ voice: { engine: piper, speed: 1.2 }    # 20% faster
 
 Anything else fails before rendering with
 `'voice.speed' must be a number from 0.5 to 2, got 3`.
+
+**OmniVoice.** The bundled `colabgram` voice ships with colabgram; to use another voice, give
+the path of a `.pt` voice saved with OmniVoice's `VoiceClonePrompt.save` (relative to the
+script's folder). Each sentence of a `say` is spoken separately and joined with `pause_ms`
+milliseconds of silence (an integer from `0` to `3000`, default `450`); still one clip per
+scene:
+
+```yaml
+voice: { engine: omnivoice, pause_ms: 300 }    # shorter pauses between sentences
+```
+
+Without an NVIDIA GPU, omnivoice runs on the CPU and the progress line says so:
+`voz (omnivoice, CPU: lento)`. The model is loaded once per render and freed after the voice.
 
 **Piper models.** The first time a piper voice name is used, its model is downloaded to
 `~/.cache/colabgram/piper` (or `$XDG_CACHE_HOME/colabgram/piper`); later renders are fully
@@ -103,10 +132,19 @@ and a piper download that cannot reach the internet says
 Errors:
 
 ```text
-unknown voice engine 'azure'; valid: edge, piper
+unknown voice engine 'azure'; valid: edge, piper, omnivoice
 edge voice 'Dalia' must look like 'es-MX-DaliaNeural'
 piper voice 'mivoz' must be a name like 'es_MX-ald-medium' or a path to a .onnx model
+omnivoice voice 'mivoz' must be 'colabgram' (the bundled voice) or a path to a .pt voice file
+omnivoice voice file not found: 'voces/mia.pt'
+'voice.pause_ms' must be an integer from 0 to 3000, got 5000
+'voice.pause_ms' only applies to engine omnivoice
 ```
+
+OmniVoice failures also stop before rendering: `omnivoice could not load its model: …` (the
+first use needs internet; check that torch matches your NVIDIA driver),
+`omnivoice could not use voice '…': …` (not a valid `.pt` voice) and
+`omnivoice could not speak scene 1: …` (for example, the GPU ran out of memory).
 
 ## Voice and music
 

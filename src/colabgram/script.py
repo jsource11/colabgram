@@ -184,12 +184,22 @@ def serialize_music(music: dict[str, Any] | None) -> Any:
 
 
 def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, Any] | None:
-    """Validate the ``voice`` key: ``None`` or ``{"engine", "voice"}`` plus ``speed`` when not default.
+    """Validate the ``voice`` key: ``None`` or ``{"engine", "voice"}`` plus ``speed`` and
+    ``pause_ms`` (omnivoice only) when not default.
 
-    A piper voice is a downloadable name or a ``.onnx`` model path, resolved against
-    ``base_dir`` (the script's folder for YAML) and required to exist.
+    A piper voice is a downloadable name or a ``.onnx`` model path, an omnivoice voice is the
+    bundled ``colabgram`` or a ``.pt`` file; paths resolve against ``base_dir`` (the script's
+    folder for YAML) and must exist.
     """
-    from .voice import DEFAULT_SPEEDS, DEFAULT_VOICES, ENGINES, SPEED_RANGE, VOICE_KEYS
+    from .voice import (
+        DEFAULT_PAUSE_MS,
+        DEFAULT_SPEEDS,
+        DEFAULT_VOICES,
+        ENGINES,
+        PAUSE_RANGE,
+        SPEED_RANGE,
+        VOICE_KEYS,
+    )
 
     if raw is None:
         return None
@@ -230,6 +240,18 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, A
             f"piper voice '{name}' must be a name like 'es_MX-ald-medium' "
             "or a path to a .onnx model"
         )
+    if engine == "omnivoice" and name.lower().endswith(".pt"):
+        prompt = Path(name).expanduser()
+        if not prompt.is_absolute():
+            prompt = Path(base_dir or Path.cwd()) / prompt
+        if not prompt.is_file():
+            raise ScriptError(f"omnivoice voice file not found: '{name}'")
+        name = str(prompt.resolve())
+    elif engine == "omnivoice" and name != DEFAULT_VOICES["omnivoice"]:
+        raise ScriptError(
+            f"omnivoice voice '{name}' must be 'colabgram' (the bundled voice) "
+            "or a path to a .pt voice file"
+        )
     out: dict[str, Any] = {"engine": engine, "voice": name}
     speed = raw.get("speed", DEFAULT_SPEEDS[engine])
     low, high = SPEED_RANGE
@@ -237,6 +259,17 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, A
         raise ScriptError(f"'voice.speed' must be a number from {low:g} to {high:g}, got {speed!r}")
     if speed != DEFAULT_SPEEDS[engine]:
         out["speed"] = speed
+    if "pause_ms" in raw:
+        if engine != "omnivoice":
+            raise ScriptError("'voice.pause_ms' only applies to engine omnivoice")
+        pause = raw["pause_ms"]
+        low, high = PAUSE_RANGE
+        if isinstance(pause, bool) or not isinstance(pause, int) or not low <= pause <= high:
+            raise ScriptError(
+                f"'voice.pause_ms' must be an integer from {low} to {high}, got {pause!r}"
+            )
+        if pause != DEFAULT_PAUSE_MS:
+            out["pause_ms"] = pause
     return out
 
 

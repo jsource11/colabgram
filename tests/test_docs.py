@@ -39,9 +39,12 @@ def test_voice_doc_covers_every_key_value_and_flag():
     for name in names:
         assert f"`{name}`" in doc, name
     assert "pip install 'colabgram[voice]'" in doc
+    assert "pip install 'colabgram[omnivoice]'" in doc
+    assert "`450`" in doc  # the pause_ms default
     assert "~/.cache/colabgram" in doc
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "docs/voice.md" in readme
+    assert "colabgram[omnivoice]" in readme
 
 
 def test_readme_version_badge_matches_pyproject():
@@ -81,6 +84,10 @@ def test_voice_doc_quotes_the_real_errors():
     scenes = [{"title": "Hola"}]
     for message in (
         _error({"voice": "azure", "scenes": scenes}),
+        _error({"voice": {"engine": "omnivoice", "voice": "mivoz"}, "scenes": scenes}),
+        _error({"voice": {"engine": "omnivoice", "voice": "voces/mia.pt"}, "scenes": scenes}),
+        _error({"voice": {"engine": "omnivoice", "pause_ms": 5000}, "scenes": scenes}),
+        _error({"voice": {"engine": "edge", "pause_ms": 300}, "scenes": scenes}),
         _error({"subtitles": "on", "scenes": scenes}),
         _error({"format": "portrait", "scenes": scenes}),
         _error({"export": ["mp3"], "scenes": scenes}),
