@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import textwrap
 from html import escape
-from typing import Any
+from typing import Any, Callable
 
 from manim import (
     BOLD,
@@ -59,9 +59,14 @@ def wrap_width(width: int, frame_width: float) -> int:
 
 class Director:
     def __init__(
-        self, scene: Scene, script: dict[str, Any], voice_seconds: list[float | None] | None = None
+        self,
+        scene: Scene,
+        script: dict[str, Any],
+        voice_seconds: list[float | None] | None = None,
+        on_scene: Callable[[int, dict[str, Any]], None] | None = None,
     ) -> None:
         self.scene = scene
+        self.on_scene = on_scene  # told each scene's index and item as it starts (progress)
         self.voice_seconds = voice_seconds or []
         self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
         self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
@@ -139,6 +144,8 @@ class Director:
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
+            if self.on_scene is not None:
+                self.on_scene(index, item)
             start = self.scene.renderer.time
             try:
                 builtin = getattr(self, f"_{item['type']}", None)

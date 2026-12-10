@@ -17,11 +17,12 @@ Renders only through an isolated systemd scope run by the parent (skill render-j
 
 ## Tasks
 
-- T1 [S1-S3] progress display for `render` (CLI and Video.render), tests, docs — worker — pending
-- T2 [S1] real render check in a capped scope, visual check of the terminal output — parent — pending
+- T1 [S1-S3] progress display for `render` (CLI and Video.render), tests, docs — worker — done
+- T2 [S1] real render check in a capped scope, visual check of the terminal output — parent — done
 
 ## Log
 
 - L1 (user, verbatim): see S1.
 - L2 decisions (verbatim labels): "Ambas: curva + barra"; "Todas".
 - L3 pending improvements the user collected for later (not in this feature): LaTeX probe + conda note (broken conda texlive-core `latex` shadowed the mathtext fallback), `music.duck` option.
+- L4 evidence: worker mxgszk54-1-ukec (src/colabgram/progress.py, render.py stages, director on_scene hook, tests/test_progress.py, README note); 416 fast passed; render_jobs tests/test_progress.py 1 passed; live display captured with `script` on examples/social_vertical.yaml (capped scope): spinner frames cycle, percent 0→100 by stage, all stages listed with ✓ and times, no Manim/ffmpeg noise, stdout `rendered <path>`, shell oom_kill 0. Known limit: percent moves per finished stage, not inside a scene.

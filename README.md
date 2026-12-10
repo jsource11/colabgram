@@ -155,6 +155,13 @@ colabgram backgrounds                    # background styles
 colabgram primitives                     # primitives and their parameters
 ```
 
+While rendering, a live progress display on stderr shows a dot riding a violet ∿ wave, the
+current stage (`escena 3/5 · morph`), a percentage bar (finished stages over planned ones) and
+the elapsed time; finished stages are listed with ✓ and their time: voice (`voz`), each scene,
+audio mix (`mezcla`), burned subtitles, GIF and thumbnail (`miniatura`), only those that run.
+When stderr is not a terminal (CI, pipes) each finished stage is one plain line instead, e.g.
+`✓ escena 1/5 title  3.2s  20%`. stdout still prints only `rendered <path>`.
+
 Scripts are validated before rendering; errors name the scene, e.g.
 `error: scene 2 (plot): unknown parameter 'rnge'; valid: fn, range, label, color`.
 
