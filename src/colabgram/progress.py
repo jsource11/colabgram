@@ -16,7 +16,8 @@ from rich.progress_bar import ProgressBar
 from rich.table import Table
 from rich.text import Text
 
-VIOLET = "#c08cf0"  # the brand violet (scripts/brand_banner.py, README badges)
+VIOLET = "#c08cf0"  # the brand violet of "Gram" (scripts/brand_banner.py, README badges)
+GREEN = "#63d6a8"  # the banner's tangent green, for finished stages
 WAVE = 5  # wave glyphs the dot rides across
 
 
@@ -35,7 +36,7 @@ def _wave(tick: int) -> Text:
     spot = spot if spot < WAVE else span - spot  # back and forth
     text = Text()
     for i in range(WAVE):
-        text.append("●" if i == spot else "∿", style=f"bold {VIOLET}" if i == spot else f"dim {VIOLET}")
+        text.append("●" if i == spot else "∿", style=VIOLET if i == spot else f"dim {VIOLET}")
     return text
 
 
@@ -50,6 +51,9 @@ class RenderProgress:
         self.total = max(total, 1)
         self.done = 0
         self.console = console or Console(stderr=True)
+        if console is None and self.console.is_terminal:
+            # exact brand colors: without COLORTERM rich would round the violet to a harsher 256-color one
+            self.console = Console(stderr=True, color_system="truecolor")
         self._lock = threading.Lock()
         self._finished: list[tuple[bool, str, float]] = []  # (ok, label, seconds)
         self._current: tuple[str, float] | None = None
@@ -128,7 +132,7 @@ class RenderProgress:
                 rows.append(line)
             else:
                 line.append("  ")
-            line.append("✓ " if ok else "✗ ", style=VIOLET if ok else "bold red")
+            line.append("✓ " if ok else "✗ ", style=GREEN if ok else "bold red")
             line.append(f"{label} ")
             line.append(_duration(seconds), style="dim")
         return Group(*rows)

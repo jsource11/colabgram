@@ -177,7 +177,7 @@ def test_terminal_shows_a_live_wave_bar_and_finished_stages():
     assert "✓ voz (piper) 2 clips" in screen
     assert "✓ escena 1/2 title" in screen and "✓ escena 2/2 plot" in screen
     assert "100%" in screen and "●" in screen and "∿" in screen
-    assert "\x1b[1;38;2;192;140;240m●" in buffer.getvalue()  # the dot in the brand violet
+    assert "\x1b[38;2;192;140;240m●" in buffer.getvalue()  # the dot in the soft brand violet
     Live(console=console).start()  # the display was stopped: a new one may start
 
 
@@ -206,3 +206,17 @@ def test_real_render_prints_its_stages(tmp_path, capsys):
     lines = _lines(capsys.readouterr().err)
     assert [label for _, label, _ in lines] == ["escena 1/2 wait", "escena 2/2 wait"]
     assert lines[-1][2] == 100
+
+
+def test_terminal_colors_are_soft_gram_violet_and_green_checks():
+    from colabgram.progress import RenderProgress
+
+    console, buffer = _terminal()
+    with RenderProgress(2, console=console) as progress:
+        progress.start("escena 1/2 · title")
+        progress.start("escena 2/2 · plot")
+    out = buffer.getvalue()
+    violet, green = "38;2;192;140;240", "38;2;99;214;168"
+    assert violet in out  # wave and bar keep the exact Gram violet
+    assert f"1;{violet}" not in out  # no bold: the spot stays soft
+    assert re.search(rf"\x1b\[{green}m✓", out)  # finished stages are green
