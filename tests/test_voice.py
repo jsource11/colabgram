@@ -646,3 +646,51 @@ def test_edge_failure_happens_before_render(monkeypatch, tmp_path):
     with pytest.raises(ScriptError, match="edge-tts could not speak scene 1: offline"):
         v.render(tmp_path / "o.mp4", quality="draft")
     assert not (tmp_path / "o.mp4").exists()
+
+
+# -- verifier follow-ups (omnivoice): GPU memory on failure, pinned ear-validated settings --------
+def test_omnivoice_failure_keeps_no_reference_to_the_model(monkeypatch, tmp_path):
+    import gc
+    import weakref
+
+    from colabgram.voice import tts
+
+    class Model:
+        sampling_rate = 1000
+
+    box = [Model()]  # handed over on load, so only synthesize_all holds the model afterwards
+    ref = weakref.ref(box[0])
+    alive = []
+
+    def boom(m, text, prompt, speed):
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(tts, "preflight", lambda voice: tts.BUNDLED_OMNIVOICE)
+    monkeypatch.setattr(tts, "_omnivoice_load", lambda: (box.pop(), "cuda:0"))
+    monkeypatch.setattr(tts, "_omnivoice_prompt", lambda path: "P")
+    monkeypatch.setattr(tts, "_omnivoice_generate", boom)
+    monkeypatch.setattr(tts, "_omnivoice_release", lambda device: (gc.collect(), alive.append(ref() is not None)))
+    with pytest.raises(ScriptError) as exc:
+        tts.synthesize_all(["Hola."], {"engine": "omnivoice", "voice": "colabgram"}, tmp_path)
+    assert str(exc.value) == (
+        "omnivoice could not speak scene 1: RuntimeError('CUDA out of memory'); "
+        "close other programs using the GPU or use voice: edge"
+    )
+    assert alive == [False]
+    gc.collect()
+    assert ref() is None  # the caller holding the ScriptError (a notebook) does not keep the model alive
+
+
+def test_omnivoice_generate_pins_the_ear_validated_settings():
+    from colabgram.voice import tts
+
+    class Model:
+        def generate(self, **kwargs):
+            self.kwargs = kwargs
+            return ["audio"]
+
+    model = Model()
+    assert tts._omnivoice_generate(model, "Hola.", "P", 0.95) == "audio"
+    assert model.kwargs == {
+        "text": "Hola.", "voice_clone_prompt": "P", "speed": 0.95, "num_step": 32, "normalize_text": False,
+    }

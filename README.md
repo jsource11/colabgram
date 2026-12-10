@@ -126,7 +126,7 @@ git clone https://github.com/jsource11/colabgram.git && cd colabgram   # or your
 python3 -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e .            # library + `colabgram` command
 pip install -e ".[voice]"   # optional: voice-over engines (edge-tts, piper-tts)
-pip install -e ".[omnivoice]"   # optional: OmniVoice engine (PyTorch, GPU recommended, see docs/voice.md)
+pip install -e ".[omnivoice]"   # optional: OmniVoice engine (install PyTorch for your GPU first, see docs/voice.md)
 pip install -e ".[dev]"     # optional: pytest, to run the tests
 ```
 

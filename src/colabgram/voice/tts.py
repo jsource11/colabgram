@@ -142,7 +142,10 @@ def _omnivoice_prompt(path: Path) -> Any:
 
 
 def _omnivoice_generate(model: Any, text: str, prompt: Any, speed: float) -> Any:
-    return model.generate(text=text, voice_clone_prompt=prompt, speed=speed)[0]
+    # num_step 32 and no text normalization were validated by ear ("1.5" is misread otherwise)
+    return model.generate(
+        text=text, voice_clone_prompt=prompt, speed=speed, num_step=32, normalize_text=False
+    )[0]
 
 
 def _omnivoice_release(device: str) -> None:
@@ -172,22 +175,30 @@ def _synth_omnivoice(texts: list[str | None], voice: dict[str, Any], prompt_path
 
     if not any(texts):
         return [None] * len(texts)
+    # Errors are raised after their ``except`` block: a ScriptError raised inside it would keep the
+    # original exception as __context__, whose traceback holds the model (and its GPU memory).
+    error = None
     try:
         model, device = _omnivoice_load()
     except Exception as exc:  # noqa: BLE001 - torch/Hugging Face errors vary
-        raise ScriptError(
+        error = (
             f"omnivoice could not load its model: {exc!r}; the first use downloads it (~3 GB) "
             "from Hugging Face, so connect to the internet once, and install a torch build that "
             "matches your NVIDIA driver (see docs/voice.md)"
-        ) from None
+        )
+    if error:
+        raise ScriptError(error)
     try:
+        prompt = None
         try:
             prompt = _omnivoice_prompt(prompt_path)
         except Exception as exc:  # noqa: BLE001 - torch.load/format errors vary
-            raise ScriptError(
+            error = (
                 f"omnivoice could not use voice '{prompt_path}': {exc!r}; "
                 "use voice: colabgram or a .pt voice saved with VoiceClonePrompt.save"
-            ) from None
+            )
+        if error:
+            raise ScriptError(error)
         pause = np.zeros(model.sampling_rate * voice.get("pause_ms", DEFAULT_PAUSE_MS) // 1000, dtype=np.float32)
         clips: list[Path | None] = []
         for index, text in enumerate(texts):
@@ -201,10 +212,12 @@ def _synth_omnivoice(texts: list[str | None], voice: dict[str, Any], prompt_path
                 try:
                     parts.append(_omnivoice_generate(model, sentence, prompt, speed))
                 except Exception as exc:  # noqa: BLE001 - torch/CUDA errors vary
-                    raise ScriptError(
+                    error = (
                         f"omnivoice could not speak scene {index + 1}: {exc!r}; "
                         "close other programs using the GPU or use voice: edge"
-                    ) from None
+                    )
+                if error:
+                    raise ScriptError(error)
             path = workdir / f"say-{index}.wav"
             _write_wav(path, np.concatenate(parts), model.sampling_rate)
             clips.append(path)
