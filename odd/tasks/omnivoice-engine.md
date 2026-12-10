@@ -18,7 +18,7 @@ Engine research and ear-validated settings live in /home/jjgu/PROYECTO/CLAUDE/VO
 
 - T1 [S7] `speed` key for edge and piper: validation, rate/length_scale, serialize, docs, tests — inline — done (2725bb5)
 - T2 [S2-S6, S8] engine dispatch + `omnivoice` engine (bundled prompt, `.pt` path, sentence split + `pause_ms`, CPU notice), `[omnivoice]` extra, docs, tests — worker mxh5dr9y-5-v48b — done (see L5)
-- T3 [S2, S3, S8] real render of a Spanish script with omnivoice in a capped scope; user listens — parent — pending
+- T3 [S2, S3, S8] real render of a Spanish script with omnivoice in a capped scope; user listens — parent — done (L6, L9)
 
 ## Log
 
@@ -30,3 +30,4 @@ Engine research and ear-validated settings live in /home/jjgu/PROYECTO/CLAUDE/VO
 - L6 T3 evidence (parent): .[omnivoice] installed into .venv in 1m19s from the pip cache (torch 2.6.0+cu124, cuda True, numpy 2.5.5, manim 0.22.1, `pip check` clean, .venv 6.5G). `clg render /tmp/colabgram-omni/omni.yaml -q draft` (voice: omnivoice, 3 scenes, multi-sentence say with "1.5" and "f prima de x") in a 6000M capped scope: exit 0, `✓ voz (omnivoice) 3 clips 13:13` (first ~3 GB model download), scenes 1.0/4.2/2.3 s, mix 0.7 s; omni.mp4 25.2 s with video+audio streams, omni.srt written. Waiting on the user listening.
 - L7 verify (gentle-ai-verify mxh657ev-6-xvgf): S1-S8 met, no blockers. Findings fixed: 1 (medium) ScriptError raised inside except kept the model alive through __context__ -> errors now raised after the except block; 2 omnivoice generate pins num_step=32, normalize_text=False; 4 README says install PyTorch first. Finding 3 (CPU label flashes before the missing-package error) left as is: cosmetic, final error correct. RED 2 failed with the old tts.py; GREEN 458 passed.
 - L8 native review (RDD, escalate item 5), lineage review-1ece66ae6f33678f over 2725bb5..d2c675c (lenses risk, resilience, reliability): first group admission refused (risk reviewer declared inspection completed while its evidence said it could not inspect); user authorized the rerun ("Sí, correrlos"); rerun approved, acknowledgement completed (authority burned). Delivery follows ordinary repository policy.
+- L9 user listening of omni.mp4 (verbatim label): "Bien, como en VOICE-LAB". Delivery (verbatim label): "Un PR con los 4 commits (Recomendado)".
