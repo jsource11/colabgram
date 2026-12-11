@@ -142,6 +142,53 @@ def music_preview(
     typer.echo(f"wrote {target} ({seconds:g} s, preset {preset}, seed {seed})")
 
 
+library_app = typer.Typer(
+    help="Topic library: ready-made narrated scripts (list them, copy one to edit).",
+)
+app.add_typer(library_app, name="library")
+
+
+@library_app.callback(invoke_without_command=True)
+def library(
+    ctx: typer.Context,
+    category: str = typer.Option(None, "--category", "-c", help="Only this category."),
+    level: str = typer.Option(
+        None, "--level", "-l", help="Only this level: primary, middle, high_school, university."
+    ),
+) -> None:
+    """List the library topics (id, category, level, title)."""
+    if ctx.invoked_subcommand is not None:
+        return
+    from .library import topics
+
+    try:
+        found = topics(category=category, level=level)
+    except ScriptError as exc:
+        _fail(str(exc))
+    for topic in found.values():
+        typer.echo(f"{topic.id:<24} {topic.category:<8} {topic.level:<12} {topic.title}")
+
+
+@library_app.command("new")
+def library_new(
+    topic_id: str = typer.Argument(..., help="Topic id from 'clg library'."),
+    script: Path = typer.Argument(None, help="File to create (default: <topic id>.yaml)."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing file."),
+) -> None:
+    """Copy a topic to an editable script."""
+    from .library import topic_text
+
+    target = script or Path(f"{topic_id}.yaml")
+    try:
+        text = topic_text(topic_id)
+    except ScriptError as exc:
+        _fail(str(exc))
+    if target.exists() and not force:
+        _fail(f"'{target}' already exists (use --force to overwrite)")
+    target.write_text(text, encoding="utf-8")
+    typer.echo(f"created {target} from topic {topic_id}")
+
+
 @app.command()
 def new(
     script: Path = typer.Argument(Path("guion.yaml"), help="File to create."),

@@ -1,0 +1,34 @@
+topic:
+  category: math
+  level: high_school
+  title: "Deducir la fórmula cuadrática"
+  description: "Completar el cuadrado paso a paso, desde ax² + bx + c = 0 hasta la fórmula general y su discriminante."
+  source: math_high_school_quadratic_formula_deriving_the_quadratic_formula
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "La fórmula cuadrática", subtitle: "Completando el cuadrado" }
+    say: "¿De dónde sale la fórmula cuadrática? La vamos a deducir paso a paso."
+  - equation: { tex: "ax^2 + bx + c = 0", caption: "Forma general, con a distinto de cero" }
+    say: "Partimos de la forma general: a equis cuadrado, más b equis, más c, igual a cero."
+  - morph:
+      steps:
+        - "ax^2 + bx + c = 0"
+        - "x^2 + \\frac{b}{a}x = -\\frac{c}{a}"
+        - "x^2 + \\frac{b}{a}x + \\frac{b^2}{4a^2} = \\frac{b^2}{4a^2} - \\frac{c}{a}"
+        - "\\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2}"
+      caption: "Dividir por a y completar el cuadrado"
+    say: "Dividimos todo por a y pasamos c al otro lado. Sumamos b cuadrado sobre cuatro a cuadrado a ambos lados, y la izquierda se vuelve un cuadrado perfecto."
+  - morph:
+      steps:
+        - "\\left(x + \\frac{b}{2a}\\right)^2 = \\frac{b^2 - 4ac}{4a^2}"
+        - "x + \\frac{b}{2a} = \\pm\\frac{\\sqrt{b^2 - 4ac}}{2a}"
+        - "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+      caption: "Raíz cuadrada y despejar x"
+    say: "Sacamos raíz cuadrada, sin olvidar el más o menos, y despejamos equis."
+  - equation:
+      tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+      highlight: ["b^2 - 4ac"]
+      caption: "El discriminante decide cuántas soluciones hay"
+    say: "Esta es la fórmula general. Lo que está dentro de la raíz, el discriminante, dice si hay dos soluciones, una o ninguna real."
