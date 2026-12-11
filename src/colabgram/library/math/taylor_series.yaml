@@ -1,0 +1,26 @@
+topic:
+  category: math
+  level: university
+  title: "Series de Taylor: aproximar con polinomios"
+  description: "Polinomios de Taylor de cos(x) alrededor de x = 0: cada término nuevo, en su propio color, extiende la zona donde la aproximación coincide con la función."
+  source: math_university_taylor_series_taylor_series_approximation
+theme: neon
+music: ambient
+voice: edge
+scenes:
+  - title: { text: "Series de Taylor", subtitle: "Aproximar cos(x) con polinomios" }
+    say: "Las calculadoras no saben coseno: lo aproximan sumando potencias de equis. Veamos cómo."
+  - equation:
+      tex: "\\cos x = 1 - \\frac{x^2}{2!} + \\frac{x^4}{4!} - \\frac{x^6}{6!} + \\cdots"
+      caption: "Serie de Taylor de cos(x) alrededor de x = 0"
+    say: "La serie de Taylor del coseno alterna signos y usa solo potencias pares, divididas entre factoriales."
+  - axes_series:
+      terms: ["1", "-x**2/2", "x**4/24", "-x**6/720", "x**8/40320", "-x**10/3628800"]
+      labels: ["1", "-\\frac{x^2}{2!}", "\\frac{x^4}{4!}", "-\\frac{x^6}{6!}", "\\frac{x^8}{8!}", "-\\frac{x^{10}}{10!}"]
+      target: "cos(x)"
+      x_range: [-7, 7]
+      y_range: [-2.5, 2.5]
+      caption: "Cada término nuevo, en su color, extiende la zona de acuerdo"
+    say: "Empezamos con la constante uno. Al sumar menos equis cuadrado sobre dos, la aproximación se curva como el coseno cerca del cero. Cada término nuevo, en su propio color, alarga la zona donde el polinomio y el coseno coinciden."
+  - text: "Cerca de x = 0 bastan pocos términos; lejos del centro hacen falta muchos más."
+    say: "Por eso la aproximación es excelente cerca del centro y se separa más lejos: para ir más lejos, hacen falta más términos."

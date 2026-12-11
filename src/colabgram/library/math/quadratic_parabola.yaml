@@ -1,0 +1,48 @@
+topic:
+  category: math
+  level: high_school
+  title: "La parábola cuadrática"
+  description: "En y = ax² + bx + c, a controla la apertura y hacia dónde abre la parábola, c la desplaza verticalmente y, al mover b, el vértice deja un rastro; la fórmula se actualiza en vivo."
+  source: math_high_school_quadratic_parabola_the_quadratic_parabola
+theme: neon
+music: curious
+voice: edge
+scenes:
+  - title: { text: "La parábola", subtitle: "y = ax² + bx + c" }
+    say: "Las funciones cuadráticas dibujan parábolas. Veamos cómo cada coeficiente cambia su forma."
+  - equation:
+      tex: "y = ax^2 + bx + c"
+      highlight: ["a", "c"]
+      caption: "Forma estándar de una función cuadrática"
+    say: "La forma estándar es ye igual a a equis cuadrado, más be equis, más ce. Vamos a mover cada coeficiente por separado."
+  - axes_sweep:
+      fn: "a*x**2 - 1"
+      start: { a: 1 }
+      steps: [{ a: 3 }, { a: 0.3 }, { a: -1 }]
+      tex: "y = {a}x^2 - 1"
+      marker: vertex
+      x_range: [-4, 4]
+      caption: "a grande: parábola estrecha; a pequeña: ancha; a negativa: abre hacia abajo"
+    say: "Primero a. Si a crece, la parábola se cierra; si se acerca a cero, se abre; y si se vuelve negativa, la parábola da la vuelta y abre hacia abajo."
+  - axes_sweep:
+      fn: "x**2 + c"
+      start: { c: 0 }
+      steps: [{ c: 3 }, { c: -3 }]
+      tex: "y = x^2 + {c}"
+      marker: vertex
+      x_range: [-4, 4]
+      caption: "c sube o baja toda la parábola"
+    say: "Ahora ce. Al cambiarla, la parábola completa sube o baja sin cambiar de forma, y el vértice se mueve en línea recta sobre el eje ye."
+  - axes_sweep:
+      fn: "x**2 + b*x"
+      start: { b: -3 }
+      steps: [{ b: 3 }]
+      tex: "y = x^2 + {b}x"
+      marker: vertex
+      x_range: [-4, 4]
+      caption: "Al mover b, el vértice recorre otra parábola"
+    say: "Por último be. La parábola se desliza en diagonal, y si seguimos el vértice, su rastro dibuja otra parábola que abre hacia abajo."
+  - equation:
+      tex: "x_v = -\\frac{b}{2a}"
+      caption: "Coordenada x del vértice"
+    say: "El vértice siempre está en equis igual a menos be sobre dos a. Así a, be y ce describen por completo la parábola."

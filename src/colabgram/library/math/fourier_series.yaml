@@ -1,0 +1,30 @@
+topic:
+  category: math
+  level: university
+  title: "Series de Fourier"
+  description: "Una onda cuadrada se reconstruye sumando senos: cada armónico aparece por separado y la suma parcial se acerca a la onda cuadrada."
+  source: math_university_fourier_series_fourier_series
+theme: synth
+music: ambient
+voice: edge
+scenes:
+  - title: { text: "Series de Fourier", subtitle: "Una onda cuadrada hecha de senos" }
+    say: "¿Se puede construir una onda con esquinas usando solo ondas suaves? Fourier dice que sí."
+  - equation:
+      tex: "f(x) = \\frac{4}{\\pi}\\left(\\sin x + \\frac{\\sin 3x}{3} + \\frac{\\sin 5x}{5} + \\cdots\\right)"
+      caption: "Solo armónicos impares, con amplitud 4/(nπ)"
+    say: "La onda cuadrada es una suma de senos de frecuencias impares: uno, tres, cinco, siete, cada uno más pequeño que el anterior."
+  - axes_series:
+      terms: ["4/pi*sin(x)", "4/(3*pi)*sin(3*x)", "4/(5*pi)*sin(5*x)", "4/(7*pi)*sin(7*x)", "4/(9*pi)*sin(9*x)", "4/(11*pi)*sin(11*x)"]
+      labels: ["\\frac{4}{\\pi}\\sin x", "\\frac{4}{3\\pi}\\sin 3x", "\\frac{4}{5\\pi}\\sin 5x", "\\frac{4}{7\\pi}\\sin 7x", "\\frac{4}{9\\pi}\\sin 9x", "\\frac{4}{11\\pi}\\sin 11x"]
+      target: "2*floor(sin(x)) + 1"
+      x_range: [-6.5, 6.5]
+      y_range: [-1.8, 1.8]
+      caption: "Cada armónico aparece solo y luego se suma"
+    say: "Cada armónico aparece primero por separado y después se suma a la curva. Con un solo seno apenas se parece; con seis armónicos la suma ya tiene paredes casi verticales y techos casi planos."
+  - bullets:
+      items:
+        - "Más armónicos, esquinas más nítidas"
+        - "Cerca de cada salto queda un sobrepico: el fenómeno de Gibbs"
+        - "Así se analizan el sonido, las señales y las imágenes"
+    say: "Con más armónicos las esquinas se afilan, aunque junto a cada salto siempre queda un pequeño sobrepico, el fenómeno de Gibbs. Esta idea está detrás del análisis de sonido, señales e imágenes."

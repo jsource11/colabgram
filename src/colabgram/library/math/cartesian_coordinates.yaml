@@ -1,0 +1,30 @@
+topic:
+  category: math
+  level: middle
+  title: "El plano cartesiano"
+  description: "Dos ejes perpendiculares con cuadrícula dividen el plano en cuatro cuadrantes; ubicamos un punto en cada uno y leemos sus coordenadas con líneas guía."
+  source: math_middle_cartesian_coordinates_the_cartesian_coordinate_system
+theme: candy
+music: curious
+voice: edge
+scenes:
+  - title: { text: "El plano cartesiano", subtitle: "Ejes, cuadrantes y pares ordenados" }
+    say: "¿Cómo le damos una dirección exacta a cada punto de un plano? Con el plano cartesiano."
+  - axes:
+      quadrants: true
+      caption: "El eje x es horizontal, el eje y es vertical; se cruzan en el origen (0, 0)"
+    say: "Dibujamos dos rectas numéricas perpendiculares: el eje equis, horizontal, y el eje ye, vertical. Se cruzan en el origen, el punto cero cero, y dividen el plano en cuatro cuadrantes."
+  - axes:
+      points: [[3, 2], [-2, 4], [-4, -3], [2, -3]]
+      quadrants: true
+      caption: "Cada punto es un par ordenado (x, y)"
+    say: "Ahora ubicamos cuatro puntos, uno en cada cuadrante. Las líneas punteadas muestran cómo se leen: primero cuánto avanzamos sobre el eje equis, a la derecha o a la izquierda, y después cuánto subimos o bajamos sobre el eje ye."
+  - bullets:
+      items:
+        - "Cuadrante I: x positiva, y positiva — (3, 2)"
+        - "Cuadrante II: x negativa, y positiva — (-2, 4)"
+        - "Cuadrante III: x negativa, y negativa — (-4, -3)"
+        - "Cuadrante IV: x positiva, y negativa — (2, -3)"
+    say: "Los signos de las coordenadas nos dicen el cuadrante: en el primero las dos son positivas, en el segundo equis es negativa, en el tercero ambas son negativas y en el cuarto solo ye es negativa."
+  - equation: { tex: "(x,\\ y)", caption: "Primero x, después y: el orden importa" }
+    say: "Recuerda: un par ordenado siempre se escribe con equis primero y ye después. Tres coma dos y dos coma tres son puntos distintos."
