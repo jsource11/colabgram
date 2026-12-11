@@ -1,0 +1,20 @@
+topic:
+  category: math
+  level: high_school
+  title: "Trigonometría: la circunferencia unidad"
+  description: "Un punto recorre la circunferencia unidad mientras θ va de 0 a 2π; sus proyecciones vertical (seno) y horizontal (coseno) se dibujan en tiempo real y las ondas seno y coseno se trazan en un panel."
+  source: math_high_school_trig_unit_circle_trigonometry_the_unit_circle
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "La circunferencia unidad", subtitle: "Seno y coseno en movimiento" }
+    say: "El seno y el coseno nacen de un círculo. Vamos a verlo con la circunferencia unidad."
+  - text: "En una circunferencia de radio 1, un punto a un ángulo θ tiene coordenadas (cos θ, sin θ)."
+    say: "En una circunferencia de radio uno, el punto que está a un ángulo theta tiene como coordenadas el coseno y el seno de theta."
+  - geometry_unit_circle: { turns: 1 }
+    say: "El punto da una vuelta completa, de cero a dos pi. Su sombra horizontal es el coseno y su altura es el seno. Mientras gira, a la derecha se dibujan las dos ondas: así el movimiento circular se convierte en ondas."
+  - equation:
+      tex: "\\sin^2\\theta + \\cos^2\\theta = 1"
+      caption: "Pitágoras dentro de la circunferencia unidad"
+    say: "Como el radio mide uno, el teorema de Pitágoras nos da la identidad fundamental: seno al cuadrado más coseno al cuadrado es igual a uno."

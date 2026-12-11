@@ -1,0 +1,24 @@
+topic:
+  category: math
+  level: primary
+  title: "Fracciones con figuras"
+  description: "Una pizza se corta en partes iguales para mostrar 1/2, 1/3 y 1/4; una porción resaltada lleva su fracción. Luego un rectángulo se parte en mitades."
+  source: math_primary_fractions_shapes_fractions_as_sliced_shapes
+theme: candy
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Fracciones", subtitle: "Partes iguales de un todo" }
+    say: "Una fracción nos dice en cuántas partes iguales partimos algo y cuántas tomamos. ¡Vamos a cortar una pizza!"
+  - geometry: { shape: circle, slices: 2, label: "Una pizza en 2 partes iguales" }
+    say: "Si cortamos la pizza en dos partes iguales, cada porción es un medio. Se escribe uno sobre dos."
+  - geometry: { shape: circle, slices: 3, color: secondary, label: "En 3 partes iguales" }
+    say: "Ahora la cortamos en tres partes iguales. Cada porción es un tercio: uno sobre tres."
+  - geometry: { shape: circle, slices: 4, color: accent, label: "En 4 partes iguales" }
+    say: "Y en cuatro partes iguales, cada porción es un cuarto: uno sobre cuatro."
+  - geometry: { shape: rectangle, slices: 2, label: "Un rectángulo en 2 mitades" }
+    say: "Las fracciones funcionan con cualquier figura. Este rectángulo partido en dos partes iguales también muestra un medio."
+  - equation:
+      tex: "\\frac{1}{2} > \\frac{1}{3} > \\frac{1}{4}"
+      caption: "Más partes, porciones más pequeñas"
+    say: "Fíjate: cuantas más partes hacemos, más pequeña es cada porción. Un medio es más que un tercio, y un tercio es más que un cuarto."

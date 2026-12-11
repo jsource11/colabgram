@@ -1,0 +1,23 @@
+topic:
+  category: math
+  level: middle
+  title: "El teorema de Pitágoras"
+  description: "Demostración visual con áreas en el triángulo 3-4-5: crecen cuadrados sobre cada lado y las dos áreas pequeñas suman la grande, a² + b² = c²."
+  source: math_middle_pythagorean_theorem_the_pythagorean_theorem
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Teorema de Pitágoras", subtitle: "Una prueba con áreas" }
+    say: "El teorema de Pitágoras relaciona los tres lados de cualquier triángulo rectángulo. Vamos a verlo con áreas."
+  - text: "Un triángulo rectángulo tiene un ángulo de 90°. Sus lados cortos son los catetos a y b; el lado largo es la hipotenusa c."
+    say: "Un triángulo rectángulo tiene un ángulo recto. Los dos lados que lo forman son los catetos, a y b, y el lado opuesto, el más largo, es la hipotenusa, c."
+  - geometry_pythagoras: { legs: [3, 4] }
+    say: "Tomamos el triángulo de catetos tres y cuatro. Sobre el cateto tres crece un cuadrado de nueve cuadritos; sobre el cuatro, uno de dieciséis; y sobre la hipotenusa, uno de veinticinco. Nueve más dieciséis es exactamente veinticinco."
+  - equation:
+      tex: "a^2 + b^2 = c^2"
+      highlight: ["c^2"]
+      caption: "La suma de las áreas de los catetos es el área de la hipotenusa"
+    say: "Eso vale para todo triángulo rectángulo: a al cuadrado más b al cuadrado es igual a c al cuadrado."
+  - geometry_pythagoras: { legs: [5, 12], grid: false }
+    say: "Probemos con catetos cinco y doce: veinticinco más ciento cuarenta y cuatro da ciento sesenta y nueve, que es trece al cuadrado. La hipotenusa mide trece."

@@ -1,0 +1,28 @@
+topic:
+  category: math
+  level: primary
+  title: "Formas y simetría"
+  description: "Triángulo, cuadrado, pentágono y hexágono: una línea de simetría punteada refleja cada figura y el cuadrado gira sobre sí mismo (simetría de rotación)."
+  source: math_primary_shapes_symmetry_shapes_symmetry
+theme: candy
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Formas y simetría", subtitle: "Doblar y girar figuras" }
+    say: "Hoy vamos a descubrir la simetría de las figuras. ¿Se pueden doblar por la mitad y que las dos partes coincidan?"
+  - geometry: { shape: triangle, reflect: 1, label: "Triángulo: 3 lados" }
+    say: "Este es un triángulo con tres lados iguales. Si lo doblamos por la línea punteada, una mitad cae justo sobre la otra."
+  - geometry: { shape: square, reflect: 1, rotate: true, label: "Cuadrado: 4 lados" }
+    say: "El cuadrado también se refleja por su línea de simetría. Y además, si lo giramos un cuarto de vuelta, noventa grados, ¡queda igual! Eso es simetría de rotación."
+  - geometry: { shape: pentagon, reflect: 1, label: "Pentágono: 5 lados" }
+    say: "El pentágono tiene cinco lados. Su línea de simetría va desde una esquina hasta la mitad del lado de enfrente."
+  - geometry: { shape: hexagon, reflect: 1, label: "Hexágono: 6 lados" }
+    say: "El hexágono, como las celdas de un panal, tiene seis lados y también se refleja perfectamente."
+  - geometry: { shape: hexagon, reflect: 6, label: "¡El hexágono tiene 6 líneas de simetría!" }
+    say: "Pero no tiene solo una línea de simetría: el hexágono tiene seis. Cuantos más lados iguales, más líneas de simetría."
+  - bullets:
+      items:
+        - "Simetría de reflexión: al doblar, las mitades coinciden"
+        - "Simetría de rotación: al girar, la figura queda igual"
+        - "Un polígono regular de n lados tiene n líneas de simetría"
+    say: "En resumen: una figura tiene simetría de reflexión si al doblarla coinciden sus mitades, y de rotación si al girarla queda igual."

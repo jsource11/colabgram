@@ -1,0 +1,25 @@
+topic:
+  category: math
+  level: middle
+  title: "Área del triángulo y del círculo"
+  description: "Pruebas visuales: un triángulo es la mitad de un rectángulo (A = ½bh) y un círculo cortado en sectores se reordena en un casi-rectángulo de lados πr y r (A = πr²)."
+  source: math_middle_area_triangle_circle_area_of_triangle_and_circle
+theme: ink
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Áreas con figuras", subtitle: "Triángulo y círculo" }
+    say: "¿De dónde salen las fórmulas del área del triángulo y del círculo? Vamos a descubrirlas moviendo piezas."
+  - geometry_rearrange: triangle
+    say: "Encerramos el triángulo en un rectángulo de base b y altura h. Las dos piezas de fuera giran media vuelta y cubren exactamente el triángulo. Así que el triángulo es la mitad del rectángulo: un medio de base por altura."
+  - equation:
+      tex: "A = \\frac{1}{2}\\,b\\,h"
+      caption: "Área del triángulo"
+    say: "El área del triángulo es un medio de la base por la altura."
+  - geometry_rearrange: { proof: circle, pieces: 16 }
+    say: "Ahora cortamos un círculo de radio r en dieciséis sectores y los colocamos alternados, uno hacia arriba y otro hacia abajo. Se forma casi un rectángulo: su altura es el radio r y su base es media circunferencia, pi por r."
+  - equation:
+      tex: "A = \\pi r \\cdot r = \\pi r^2"
+      highlight: ["\\pi r^2"]
+      caption: "Con más sectores, la figura se acerca a un rectángulo perfecto"
+    say: "Base por altura: pi por r, por r. El área del círculo es pi por r al cuadrado."
