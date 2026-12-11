@@ -1,0 +1,22 @@
+topic:
+  category: math
+  level: primary
+  title: "La multiplicación como grupos iguales"
+  description: "Grupos de puntos de colores aparecen uno a uno y se reordenan en una matriz: 3 × 4 y 2 × 5 como suma repetida."
+  source: math_primary_multiplication_groups_multiplication_as_repeated_groups
+theme: candy
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Multiplicar", subtitle: "Sumar grupos iguales" }
+    say: "Multiplicar es una forma rápida de sumar grupos iguales. Veámoslo con puntos."
+  - grid_groups: { groups: 3, size: 4, label: "3 \\times 4 = 12", caption: "Tres grupos de cuatro" }
+    say: "Aquí hay tres grupos, y cada grupo tiene cuatro puntos. Cuatro más cuatro más cuatro son doce. Si ordenamos los puntos en filas, vemos tres filas de cuatro: tres por cuatro es doce."
+  - grid_groups: { groups: 2, size: 5, label: "2 \\times 5 = 10", caption: "Dos grupos de cinco" }
+    say: "Ahora dos grupos de cinco puntos. Cinco más cinco son diez, así que dos por cinco es diez."
+  - morph:
+      steps: ["4 + 4 + 4", "3 \\times 4", "12"]
+      caption: "La suma repetida se escribe como multiplicación"
+    say: "Sumar tres veces el cuatro es lo mismo que multiplicar tres por cuatro, y el resultado es doce."
+  - text: "El primer número dice cuántos grupos hay; el segundo, cuántos objetos tiene cada grupo."
+    say: "Recuerda: el primer número cuenta los grupos y el segundo cuenta los objetos de cada grupo."

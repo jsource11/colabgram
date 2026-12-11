@@ -1,0 +1,22 @@
+topic:
+  category: math
+  level: primary
+  title: "Perímetro y área"
+  description: "Un punto recorre los cuatro lados de un rectángulo sumando su longitud (perímetro) y luego el interior se llena de cuadrados unidad columna a columna (área)."
+  source: math_primary_perimeter_area_perimeter_vs_area
+theme: ink
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Perímetro y área", subtitle: "Un rectángulo de 5 por 3" }
+    say: "Tenemos un rectángulo de cinco unidades de largo y tres de alto. Vamos a medir su borde y su interior."
+  - grid_fill: { rows: 3, cols: 5, fill: 0, walk: true, count: none, label: "P = 2 \\times (5 + 3) = 16", caption: "El perímetro es la longitud del borde" }
+    say: "Un punto recorre el borde: cinco, más tres, más cinco, más tres. En total dieciséis unidades. Ese es el perímetro."
+  - grid_fill: { rows: 3, cols: 5, by: column, sides: true, label: "A = 5 \\times 3 = 15", caption: "El área cuenta los cuadrados que caben dentro" }
+    say: "Ahora llenamos el interior con cuadrados de una unidad, columna por columna. Caben quince: el área es largo por alto, cinco por tres, quince unidades cuadradas."
+  - morph:
+      steps: ["P = 2 \\times (l + a)", "A = l \\times a"]
+      caption: "l: largo, a: alto"
+    say: "Las dos fórmulas: el perímetro es dos veces largo más alto, y el área es largo por alto."
+  - bullets: ["Perímetro: el borde, en unidades", "Área: el interior, en unidades cuadradas"]
+    say: "El perímetro mide el borde y se da en unidades. El área mide el interior y se da en unidades cuadradas."
