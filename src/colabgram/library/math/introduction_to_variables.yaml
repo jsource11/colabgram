@@ -1,0 +1,24 @@
+topic:
+  category: math
+  level: middle
+  title: "Introducción a las variables"
+  description: "Una variable es una caja misteriosa que puede guardar distintos valores: la misma expresión x + 2 se evalúa con x = 3 y con x = 7."
+  source: math_middle_introduction_to_variables_introduction_to_variables
+theme: neon
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "¿Qué es una variable?", subtitle: "La caja misteriosa" }
+    say: "¿Qué es una variable? Imagina una caja misteriosa."
+  - shape: { kind: square, label: "x: una caja que guarda un número", color: accent }
+    say: "Esta caja se llama equis. Dentro guarda un número, pero desde fuera no sabemos cuál."
+  - text: "Una variable es un lugar reservado: una letra, como x, que puede guardar valores distintos."
+    say: "Eso es una variable: un lugar reservado, una letra que puede guardar valores distintos en momentos distintos."
+  - equation: { tex: "x + 2", caption: "La misma expresión, para cualquier valor de x" }
+    say: "Mira la expresión equis más dos. Su resultado depende de lo que haya dentro de la caja."
+  - morph: { steps: ["x + 2", "3 + 2", "5"], caption: "Si x = 3, entonces x + 2 = 5" }
+    say: "Si abrimos la caja y dentro hay un tres, la expresión vale tres más dos: cinco."
+  - morph: { steps: ["x + 2", "7 + 2", "9"], caption: "Si x = 7, entonces x + 2 = 9" }
+    say: "Si la caja guarda un siete, la misma expresión vale siete más dos: nueve."
+  - text: "La expresión no cambia; cambia lo que guarda la caja. Esa es la idea de variable, la base del álgebra."
+    say: "La expresión nunca cambió; lo que cambió fue el contenido de la caja. Esa es la idea de variable, y es la base de todo el álgebra."
