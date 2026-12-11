@@ -1,0 +1,32 @@
+topic:
+  category: math
+  level: primary
+  title: "Sumar y restar en la recta numérica"
+  description: "Una flecha salta a la derecha para sumar y a la izquierda para restar, en una recta del 0 al 20: 5 + 3 = 8 y 8 − 3 = 5, salto a salto, con la ecuación en vivo."
+  source: math_primary_addition_subtraction_addition_subtraction_on_a_number_line
+theme: candy
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Sumar y restar", subtitle: "Saltando en la recta numérica" }
+    say: "¡Hola! Hoy vamos a sumar y a restar dando saltos en la recta numérica."
+  - numberline:
+      range: [0, 20]
+      caption: "Hacia la derecha los números crecen"
+    say: "Esta es la recta numérica, del cero al veinte. Hacia la derecha, los números se hacen más grandes."
+  - numberline:
+      range: [0, 20]
+      start: 5
+      hops: [1, 1, 1]
+      caption: "Sumar 3: tres saltos a la derecha"
+    say: "Empezamos en el cinco. Para sumar tres, damos tres saltos a la derecha: seis, siete, ocho. Cinco más tres es ocho."
+  - numberline:
+      range: [0, 20]
+      start: 8
+      hops: [-1, -1, -1]
+      caption: "Restar 3: tres saltos a la izquierda"
+    say: "Ahora empezamos en el ocho. Para restar tres, saltamos tres veces a la izquierda: siete, seis, cinco. Ocho menos tres es cinco."
+  - equation:
+      tex: "5 + 3 = 8 \\quad 8 - 3 = 5"
+      caption: "Restar deshace lo que hizo la suma"
+    say: "Sumar es saltar a la derecha y restar es saltar a la izquierda. Por eso, restar tres deshace lo que hizo sumar tres."

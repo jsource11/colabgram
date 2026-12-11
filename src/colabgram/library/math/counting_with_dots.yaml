@@ -1,0 +1,33 @@
+topic:
+  category: math
+  level: primary
+  title: "Contar con puntos"
+  description: "Grupos de puntos aparecen sobre la recta numérica y cada punto enciende su número: contar del 1 al 10 y reconocer cantidades de un vistazo."
+  source: math_primary_counting_with_dots_counting_with_dots
+theme: candy
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Contar con puntos", subtitle: "Del 1 al 10" }
+    say: "¡Vamos a contar con puntos! Cada punto es una cosa que contamos."
+  - numberline_dots:
+      groups: [1, 1, 1]
+      caption: "Cada punto nuevo es uno más"
+    say: "Un punto, uno. Otro punto, dos. Otro más, tres. Cada punto nuevo cae en el número siguiente."
+  - numberline_dots:
+      groups: [3, 2]
+      caption: "Tres puntos y dos puntos son cinco"
+    say: "Ahora llegan en grupos. Un grupo de tres y un grupo de dos. Sin contar uno por uno, vemos que son cinco."
+  - numberline_dots:
+      groups: [4, 3]
+      caption: "Cuatro y tres son siete"
+    say: "Un grupo de cuatro y otro de tres. El último punto cae en el siete: hay siete puntos."
+  - numberline_dots:
+      groups: [5, 5]
+      caption: "Dos grupos de cinco hacen diez"
+    say: "Y ahora, dos grupos de cinco, como los dedos de las dos manos. Cinco y cinco son diez."
+  - counter:
+      to: 10
+      label: "¡Contamos hasta 10!"
+      seconds: 3
+    say: "Uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve y diez. ¡Muy bien!"

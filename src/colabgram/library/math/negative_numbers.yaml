@@ -1,0 +1,40 @@
+topic:
+  category: math
+  level: middle
+  title: "Números negativos en la recta numérica"
+  description: "Una recta del −10 al +10 muestra que los números siguen a la izquierda del cero, que cada positivo tiene su negativo como imagen en el espejo y cómo sumar y restar con saltos."
+  source: math_middle_negative_numbers_negative_numbers_on_the_number_line
+theme: neon
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Números negativos", subtitle: "A la izquierda del cero" }
+    say: "¿Qué hay a la izquierda del cero? Los números negativos. Vamos a descubrirlos en la recta numérica."
+  - numberline:
+      range: [-10, 10]
+      marks: [0]
+      caption: "La recta no termina en el cero"
+    say: "Esta recta va de menos diez a diez. El cero está en el centro, y los números siguen hacia la izquierda: menos uno, menos dos, hasta menos diez."
+  - numberline:
+      range: [-10, 10]
+      mirror: [3, 7]
+      caption: "Cada número tiene su opuesto, como en un espejo"
+    say: "Si ponemos un espejo en el cero, el tres se refleja en menos tres y el siete en menos siete. Están a la misma distancia del cero, pero en lados opuestos."
+  - numberline:
+      range: [-10, 10]
+      start: -3
+      hops: [1, 1, 1, 1, 1]
+      caption: "Sumar es saltar a la derecha"
+    say: "Ahora practiquemos. Desde menos tres, sumamos cinco: cinco saltos a la derecha. Cruzamos el cero y llegamos al dos. Menos tres más cinco es dos."
+  - numberline:
+      range: [-10, 10]
+      start: 2
+      hops: [-1, -1, -1, -1, -1, -1]
+      caption: "Restar es saltar a la izquierda"
+    say: "Desde el dos, restamos seis: seis saltos a la izquierda. Pasamos por el cero y llegamos a menos cuatro. Dos menos seis es menos cuatro."
+  - bullets:
+      items:
+        - "Los negativos están a la izquierda del cero"
+        - "3 y −3 son opuestos: misma distancia al cero"
+        - "Sumar: saltos a la derecha; restar: a la izquierda"
+    say: "En resumen: los negativos viven a la izquierda del cero, cada número tiene su opuesto, y sumar o restar es saltar a la derecha o a la izquierda."
