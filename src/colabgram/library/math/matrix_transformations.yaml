@@ -1,0 +1,35 @@
+topic:
+  category: math
+  level: university
+  title: "Transformaciones con matrices en 2D"
+  description: "Una matriz 2×2 transforma todo el plano: identidad, rotación de 90°, cizalla y estiramiento, con î y ĵ cayendo en las columnas de la matriz."
+  source: math_university_matrix_transformations_matrix_transformations_in_2d
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Matrices que mueven el plano", subtitle: "Transformaciones lineales en 2D" }
+    say: "Una matriz de dos por dos no es solo una tabla de números: es una forma de mover todo el plano."
+  - text:
+      text: "Las columnas de la matriz dicen a dónde van los vectores base î y ĵ. El resto de la cuadrícula los sigue."
+    say: "La clave está en las columnas. La primera dice a dónde va el vector i gorro, la segunda a dónde va j gorro. Todo lo demás los sigue."
+  - plane_matrix:
+      matrix: [[1, 0], [0, 1]]
+      caption: "Identidad: î y ĵ se quedan donde están"
+    say: "Empecemos con la identidad. Sus columnas son uno, cero y cero, uno, así que nada se mueve."
+  - plane_matrix:
+      matrix: [[0, -1], [1, 0]]
+      caption: "Rotación de 90°: î va a (0, 1) y ĵ a (-1, 0)"
+    say: "Ahora una rotación de noventa grados. i gorro pasa a cero, uno, j gorro pasa a menos uno, cero, y toda la cuadrícula gira con ellos."
+  - plane_matrix:
+      matrix: [[1, 1], [0, 1]]
+      caption: "Cizalla: î se queda y ĵ se inclina hasta (1, 1)"
+    say: "Con una cizalla, i gorro se queda quieto y j gorro se inclina hasta uno, uno. Los cuadrados se vuelven paralelogramos."
+  - plane_matrix:
+      matrix: [[2, 0], [0, 0.5]]
+      caption: "Estiramiento: x se duplica y y se reduce a la mitad"
+    say: "Y un estiramiento: el eje x se duplica y el eje y se reduce a la mitad."
+  - equation:
+      tex: "A\\vec{v} = x\\,A\\hat{\\imath} + y\\,A\\hat{\\jmath}"
+      caption: "Cualquier vector se transforma siguiendo a la base"
+    say: "Como todo vector es x veces i gorro más y veces j gorro, al transformar basta con saber a dónde van las columnas."
