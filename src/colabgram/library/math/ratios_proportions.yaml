@@ -1,0 +1,22 @@
+topic:
+  category: math
+  level: middle
+  title: "Razones y proporciones"
+  description: "Barras de colores muestran la razón harina : azúcar de una receta y cómo al escalarla la razón se mantiene."
+  source: math_middle_ratios_proportions_ratios_proportions
+theme: synth
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Razones y proporciones", subtitle: "Una receta de harina y azúcar" }
+    say: "Una razón compara dos cantidades. Lo veremos con una receta de harina y azúcar."
+  - grid_bars: { parts: [3, 2], names: ["harina", "azúcar"], caption: "3 tazas de harina por cada 2 de azúcar" }
+    say: "La receta lleva tres tazas de harina por cada dos de azúcar. La razón es tres a dos."
+  - grid_bars: { parts: [3, 2], names: ["harina", "azúcar"], scale: [2, 3], caption: "Doble y triple receta" }
+    say: "Si hacemos el doble de receta, copiamos cada barra: seis a cuatro. El triple: nueve a seis. Las barras crecen, pero la razón se mantiene."
+  - equation: { tex: "\\frac{3}{2} = \\frac{6}{4} = \\frac{9}{6}", caption: "Razones equivalentes forman una proporción" }
+    say: "Tres a dos, seis a cuatro y nueve a seis son razones equivalentes. Una igualdad de razones se llama proporción."
+  - morph:
+      steps: ["\\frac{3}{2} = \\frac{x}{8}", "2 \\times x = 3 \\times 8", "x = 12"]
+      caption: "¿Cuánta harina para 8 tazas de azúcar?"
+    say: "Si tenemos ocho tazas de azúcar, ¿cuánta harina necesitamos? Multiplicamos en cruz: dos por equis es igual a tres por ocho, y equis vale doce tazas."

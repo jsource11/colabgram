@@ -1,0 +1,28 @@
+topic:
+  category: math
+  level: high_school
+  title: "Permutaciones y combinaciones"
+  description: "Elegir 2 elementos de {A, B, C}: un diagrama de árbol enumera las 6 permutaciones y luego las agrupa en 3 combinaciones, mostrando por qué se divide entre r!."
+  source: math_high_school_permutations_combinations_permutations_vs_combinations
+theme: synth
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Permutaciones y combinaciones", subtitle: "¿Importa el orden?" }
+    say: "Permutaciones y combinaciones. Todo depende de una pregunta: ¿importa el orden?"
+  - text: "Elegimos 2 letras del conjunto {A, B, C}. Si el orden importa, AB y BA son distintas; si no importa, son la misma elección."
+    say: "Vamos a elegir dos letras del conjunto A, B, C. Si el orden importa, A B y B A son resultados distintos. Si no importa, son la misma elección."
+  - tree_choice: { items: [A, B, C], caption: "3 opciones para la primera, 2 para la segunda: 6 permutaciones" }
+    say: "Un diagrama de árbol lo muestra todo. Para la primera letra hay tres opciones; para la segunda quedan dos. Tres por dos: seis permutaciones."
+  - tree_choice: { items: [A, B, C], combine: true, caption: "AB y BA son la misma combinación: cada grupo aparece 2! veces" }
+    say: "Ahora el orden no importa. A B y B A caen en el mismo grupo, igual que A C con C A, y B C con C B. Cada combinación aparecía dos factorial veces, así que seis entre dos da tres combinaciones."
+  - morph:
+      steps:
+        - "P(3,2) = \\frac{3!}{(3-2)!} = 6"
+        - "C(3,2) = \\frac{P(3,2)}{2!} = \\frac{6}{2} = 3"
+      caption: "Combinaciones = permutaciones ÷ r!"
+    say: "En fórmulas: las permutaciones de tres tomadas de dos son tres factorial entre uno factorial, seis. Para las combinaciones dividimos además entre dos factorial: tres."
+  - equation:
+      tex: "C(n,r) = \\frac{n!}{r!\\,(n-r)!}"
+      caption: "Dividir entre r! borra el orden de los r elegidos"
+    say: "En general, las combinaciones de n tomadas de r son n factorial entre r factorial por n menos r factorial. Ese r factorial es justo lo que borra el orden."

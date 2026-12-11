@@ -1,0 +1,45 @@
+topic:
+  category: math
+  level: university
+  title: "Números complejos como rotaciones"
+  description: "En el plano complejo, multiplicar por i es girar 90°; multiplicar por e^(iθ) gira un ángulo θ, hasta llegar a e^(iπ) = -1."
+  source: math_university_complex_numbers_complex_numbers_as_rotations
+theme: synth
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Números complejos", subtitle: "Multiplicar es girar" }
+    say: "Los números complejos viven en un plano. Y en ese plano, multiplicar tiene un significado geométrico precioso: girar."
+  - plane_complex:
+      z: [2, 1]
+      caption: "Multiplicar por i gira 90° sin cambiar la longitud"
+    say: "Tomamos z igual a dos más i. Al multiplicarlo por i obtenemos menos uno más dos i: la flecha gira noventa grados y mide lo mismo."
+  - plane_complex:
+      z: [2, 1]
+      times: 4
+      caption: "Cuatro giros de 90°: una vuelta completa"
+    say: "Si multiplicamos por i cuatro veces, damos cuatro cuartos de vuelta y volvemos al punto de partida."
+  - equation:
+      tex: "i^2 = -1"
+      caption: "Dos cuartos de vuelta son media vuelta"
+    say: "Por eso i al cuadrado es menos uno: dos giros de noventa grados son media vuelta, y media vuelta cambia el signo."
+  - plane_complex:
+      z: [1, 0]
+      by: [0.866, 0.5]
+      times: 3
+      circle: true
+      label: "e^{i\\theta} = \\cos\\theta + i\\,\\sin\\theta"
+      caption: "Multiplicar por e^(iθ) gira un ángulo θ (aquí 30°)"
+    say: "Cualquier giro funciona igual. Multiplicar por e elevado a i theta gira un ángulo theta sobre el círculo unidad. Aquí, tres giros de treinta grados."
+  - plane_complex:
+      z: [1, 0]
+      by: [-1, 0]
+      circle: true
+      label: "e^{i\\pi} = -1"
+      caption: "Girar π radianes es media vuelta"
+    say: "Si el ángulo es pi, damos media vuelta y el uno llega a menos uno. Es decir, e elevado a i pi es igual a menos uno."
+  - equation:
+      tex: "e^{i\\pi} + 1 = 0"
+      highlight: ["e^{i\\pi}"]
+      caption: "La identidad de Euler"
+    say: "Reordenando llegamos a la identidad de Euler, que une en una sola línea a e, i, pi, uno y cero."

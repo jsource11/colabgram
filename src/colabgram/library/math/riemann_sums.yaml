@@ -1,0 +1,27 @@
+topic:
+  category: math
+  level: university
+  title: "Sumas de Riemann y la integral definida"
+  description: "Rectángulos bajo f(x) = x² entre 0 y 3 aproximan el área; al pasar de 4 a 32 rectángulos la suma converge al área exacta 9."
+  source: math_university_riemann_sums_riemann_sums_definite_integral
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Sumas de Riemann", subtitle: "El área bajo una curva" }
+    say: "¿Cómo medimos el área bajo una curva? Llenándola con rectángulos cada vez más finos."
+  - equation:
+      tex: "\\int_0^3 x^2\\,dx"
+      caption: "El área bajo y = x² entre 0 y 3"
+    say: "Queremos el área bajo la parábola ye igual a equis cuadrado, entre cero y tres."
+  - axes_area:
+      fn: "x**2"
+      interval: [0, 3]
+      n: [4, 8, 16, 32]
+      rule: right
+      caption: "Más rectángulos, mejor aproximación"
+    say: "Con cuatro rectángulos la suma da más de doce, porque sobran esquinas. Con ocho, dieciséis y treinta y dos, el sobrante se reduce y la suma se acerca a nueve, el área exacta."
+  - equation:
+      tex: "\\int_0^3 x^2\\,dx = \\lim_{n\\to\\infty} \\sum_{i=1}^{n} f(x_i)\\,\\Delta x = 9"
+      caption: "La integral es el límite de las sumas de Riemann"
+    say: "Esa es la definición de la integral definida: el límite de las sumas de Riemann cuando el número de rectángulos tiende a infinito."

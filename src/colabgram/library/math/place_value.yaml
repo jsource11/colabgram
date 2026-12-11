@@ -1,0 +1,22 @@
+topic:
+  category: math
+  level: primary
+  title: "Valor posicional: unidades, decenas y centenas"
+  description: "Bloques visuales: un cuadrito vale 1, una barra de diez vale 10 y un cuadrado de 10 × 10 vale 100; se construye el número 234 paso a paso."
+  source: math_primary_place_value_place_value_ones_tens_hundreds
+theme: neon
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Valor posicional", subtitle: "Unidades, decenas y centenas" }
+    say: "Cada cifra de un número vale distinto según el lugar que ocupa. Vamos a verlo con bloques."
+  - grid_blocks: { number: 1, labels: ["centenas", "decenas", "unidades"], caption: "Un cuadrito es una unidad" }
+    say: "Un cuadrito pequeño representa el uno. Es una unidad."
+  - grid_blocks: { number: 10, labels: ["centenas", "decenas", "unidades"], caption: "Diez unidades en fila forman una decena" }
+    say: "Si ponemos diez cuadritos en fila, formamos una barra. Esa barra vale diez: es una decena."
+  - grid_blocks: { number: 100, labels: ["centenas", "decenas", "unidades"], caption: "Diez decenas forman una centena" }
+    say: "Diez barras juntas forman un cuadrado de diez por diez. Vale cien: es una centena."
+  - grid_blocks: { number: 234, labels: ["centenas", "decenas", "unidades"], caption: "2 centenas, 3 decenas y 4 unidades" }
+    say: "Construyamos el doscientos treinta y cuatro: dos centenas, tres decenas y cuatro unidades. Doscientos más treinta más cuatro."
+  - equation: { tex: "234 = 2 \\times 100 + 3 \\times 10 + 4 \\times 1", caption: "Cada cifra vale según su posición" }
+    say: "El dos vale doscientos porque está en las centenas, el tres vale treinta porque está en las decenas, y el cuatro vale cuatro."

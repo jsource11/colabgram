@@ -29,5 +29,9 @@ def handler(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
 
 def load_extensions() -> None:
     """Import extension handler modules so they register themselves."""
-    from .fx import handlers as _fx  # noqa: F401
-    from .neural import handlers as _neural  # noqa: F401
+    import importlib
+
+    from .primitives import EXTENSIONS
+
+    for package in EXTENSIONS:
+        importlib.import_module(f"{__package__}.{package}.handlers")

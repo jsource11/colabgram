@@ -1,0 +1,36 @@
+topic:
+  category: math
+  level: university
+  title: "La derivada: la recta tangente"
+  description: "Una secante entre dos puntos de f(x) = x² se acerca a la tangente cuando h tiende a 0; el cociente de diferencias se transforma en la derivada."
+  source: math_university_derivatives_derivatives_the_tangent_line
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "La derivada", subtitle: "De la secante a la tangente" }
+    say: "¿Cuál es la pendiente de una curva en un solo punto? La derivada responde con un límite."
+  - equation:
+      tex: "m_{sec} = \\frac{f(x+h) - f(x)}{h}"
+      caption: "Pendiente de la secante entre x y x + h"
+    say: "Con dos puntos de la curva, separados una distancia h, podemos trazar una secante. Su pendiente es el cociente de diferencias."
+  - axes_tangent:
+      fn: "x**2"
+      at: 1
+      h: 1.5
+      x_range: [-1, 3]
+      caption: "Cuando h tiende a 0, la secante se convierte en la tangente"
+    say: "Tomemos efe de equis igual a equis cuadrado, en equis igual a uno. Al acercar h a cero, el segundo punto se desliza hacia el primero y la pendiente de la secante se acerca a dos. En el límite, la secante es la recta tangente."
+  - morph:
+      steps:
+        - "\\frac{f(x+h) - f(x)}{h}"
+        - "\\frac{(x+h)^2 - x^2}{h}"
+        - "\\frac{2xh + h^2}{h}"
+        - "2x + h"
+        - "f'(x) = \\lim_{h \\to 0} (2x + h) = 2x"
+      caption: "El cociente de diferencias se convierte en la derivada"
+    say: "Hagamos el álgebra: desarrollamos el cuadrado, simplificamos h, y al tomar el límite cuando h tiende a cero queda dos equis."
+  - equation:
+      tex: "f'(1) = 2"
+      caption: "La pendiente de la tangente en x = 1"
+    say: "En equis igual a uno la derivada vale dos, justo la pendiente de la tangente que vimos en la gráfica."

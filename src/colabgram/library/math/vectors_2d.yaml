@@ -1,0 +1,44 @@
+topic:
+  category: math
+  level: high_school
+  title: "Vectores en 2D"
+  description: "Un vector como flecha en el plano: forma de componentes, módulo, multiplicación por un escalar y suma punta con cola."
+  source: math_high_school_vectors_2d_vectors_in_2d
+theme: neon
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Vectores en 2D", subtitle: "Flechas con dirección y longitud" }
+    say: "Un vector es una flecha: tiene dirección y longitud. Vamos a verlo en el plano."
+  - plane_vectors:
+      vectors: [[3, 2]]
+      components: true
+      caption: "v avanza 3 en horizontal y sube 2 en vertical"
+    say: "Este vector sale del origen y llega al punto tres, dos. Sus componentes son tres en horizontal y dos en vertical."
+  - equation:
+      tex: "|\\vec{v}| = \\sqrt{3^2 + 2^2} = \\sqrt{13} \\approx 3.61"
+      highlight: ["\\sqrt{13}"]
+      caption: "El módulo sale del teorema de Pitágoras"
+    say: "Su longitud, el módulo, sale de Pitágoras: la raíz de tres al cuadrado más dos al cuadrado, raíz de trece, más o menos tres coma seis."
+  - plane_vectors:
+      vectors: [[3, 2]]
+      op: scale
+      factor: 2
+      caption: "Multiplicar por 2 duplica la longitud, la dirección no cambia"
+    say: "Multiplicar un vector por un número lo estira. Por dos, la flecha mide el doble y apunta hacia el mismo lado."
+  - plane_vectors:
+      vectors: [[3, 2]]
+      op: scale
+      factor: -0.5
+      caption: "Un escalar negativo encoge y da la vuelta al vector"
+    say: "Por menos un medio, la flecha se encoge a la mitad y además se da la vuelta."
+  - plane_vectors:
+      vectors: [[3, 1], [1, 2]]
+      labels: ["\\vec{a}", "\\vec{b}"]
+      op: add
+      caption: "Suma punta con cola: b empieza donde termina a"
+    say: "Para sumar dos vectores, ponemos la cola del segundo en la punta del primero. La flecha que va del origen al final es la suma."
+  - equation:
+      tex: "(3, 1) + (1, 2) = (4, 3)"
+      caption: "En componentes, se suma coordenada a coordenada"
+    say: "En componentes es todavía más fácil: tres más uno da cuatro, uno más dos da tres. La suma es el vector cuatro, tres."

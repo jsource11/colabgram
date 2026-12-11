@@ -1,0 +1,36 @@
+topic:
+  category: math
+  level: university
+  title: "La regla de la cadena"
+  description: "Tres rectas apiladas para x, g(x) y f(g(x)): un pequeño cambio Δx se propaga por la composición y se multiplica por cada derivada, hasta dar f′(g(x))·g′(x)."
+  source: math_university_chain_rule_the_chain_rule
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "La regla de la cadena", subtitle: "Cómo se propaga un cambio" }
+    say: "¿Cómo se deriva una función dentro de otra? Vamos a verlo siguiendo un pequeño cambio."
+  - equation:
+      tex: "y = f(g(x)) = \\sin(x^2)"
+      caption: "Por dentro g(x) = x², por fuera f(u) = sin(u)"
+    say: "Tomemos y igual a seno de equis cuadrado. Por dentro está g de equis, equis cuadrado, y por fuera f, el seno."
+  - numberline_chain:
+      functions: ["x**2", "sin(x)"]
+      x: 1
+      dx: 0.3
+      caption: "Un cambio Δx se estira con g y luego con f"
+    say: "Tres rectas: arriba equis, en medio g de equis, abajo f de g de equis. Movemos equis un poco desde uno. Ese cambio se estira al pasar por g y vuelve a escalarse al pasar por f."
+  - numberline_chain:
+      functions: ["x**2", "sin(x)"]
+      x: 1
+      dx: 0.01
+      caption: "Con Δx pequeño, cada factor es una derivada: 2 y cos(1)"
+    say: "Con un cambio muy pequeño, los factores se acercan a las derivadas: g prima de uno, que es dos, y f prima de g de uno, coseno de uno. El cambio total es su producto."
+  - equation:
+      tex: "\\frac{dy}{dx} = f'(g(x))\\, g'(x)"
+      caption: "La derivada de afuera, evaluada adentro, por la derivada de adentro"
+    say: "Esa es la regla de la cadena: la derivada de afuera, evaluada en la función de adentro, por la derivada de adentro."
+  - equation:
+      tex: "\\frac{d}{dx}\\sin(x^2) = \\cos(x^2) \\cdot 2x"
+      caption: "En x = 1: cos(1) · 2 ≈ 1.08"
+    say: "Para nuestro ejemplo, la derivada es coseno de equis cuadrado por dos equis. En equis igual a uno da aproximadamente uno coma cero ocho, lo mismo que vimos en las rectas."

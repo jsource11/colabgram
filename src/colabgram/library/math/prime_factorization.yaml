@@ -1,0 +1,24 @@
+topic:
+  category: math
+  level: middle
+  title: "Factorización prima"
+  description: "Árboles de factores de 60 y 84: cada número compuesto se rompe hasta llegar a primos, resaltados en colores, y se escribe como producto único de potencias de primos."
+  source: math_middle_prime_factorization_prime_factorization
+theme: candy
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Factorización prima", subtitle: "Árboles de factores" }
+    say: "Todo número compuesto esconde una receta hecha solo de números primos. Vamos a descubrirla con árboles de factores."
+  - text: "Un número primo solo se divide entre 1 y sí mismo: 2, 3, 5, 7, 11… Los demás son compuestos y se pueden romper en factores."
+    say: "Un número primo solo se puede dividir entre uno y entre sí mismo, como dos, tres, cinco o siete. Los demás números son compuestos: se pueden romper en factores más pequeños."
+  - tree_factor: { number: 60, caption: "60 = 6 × 10, y cada rama sigue hasta llegar a primos" }
+    say: "Empecemos con sesenta. Sesenta es seis por diez. Seis es dos por tres, y diez es dos por cinco. Cuando una rama llega a un primo, se detiene y se enciende. Al final, sesenta es dos al cuadrado, por tres, por cinco."
+  - tree_factor: { number: 60, split: smallest, caption: "Otro camino, los mismos primos" }
+    say: "¿Y si empezamos de otra forma? Sacamos siempre el primo más pequeño: dos por treinta, dos por quince, tres por cinco. El árbol cambia, pero los primos son exactamente los mismos."
+  - tree_factor: { number: 84, caption: "84 = 7 × 12, y 12 = 3 × 4" }
+    say: "Ahora ochenta y cuatro. Es siete por doce; siete ya es primo. Doce es tres por cuatro, y cuatro es dos por dos. Resultado: dos al cuadrado, por tres, por siete."
+  - equation:
+      tex: "60 = 2^{2} \\times 3 \\times 5"
+      caption: "Teorema fundamental de la aritmética: la factorización prima de un número es única"
+    say: "Este es el teorema fundamental de la aritmética: todo número compuesto se escribe como producto de primos de una sola manera, sin importar el camino que sigamos."

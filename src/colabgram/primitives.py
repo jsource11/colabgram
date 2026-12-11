@@ -267,11 +267,19 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _register_extensions() -> None:
-    from .fx.spec import PRIMITIVES as fx_primitives
-    from .neural.spec import PRIMITIVES as neural_primitives
+EXTENSIONS = ("fx", "neural", "numberline", "grid", "axes", "plane", "geometry", "tree")
 
-    for prim in (*fx_primitives, *neural_primitives):
+
+def _register_extensions() -> None:
+    import importlib
+
+    for package in EXTENSIONS:
+        spec = importlib.import_module(f"{__package__}.{package}.spec")
+        _register(spec.PRIMITIVES)
+
+
+def _register(prims: Any) -> None:
+    for prim in prims:
         if prim.name in PRIMITIVES:
             raise ValueError(f"duplicate primitive '{prim.name}'")
         PRIMITIVES[prim.name] = prim

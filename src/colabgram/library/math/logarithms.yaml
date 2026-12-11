@@ -1,0 +1,37 @@
+topic:
+  category: math
+  level: high_school
+  title: "Logaritmos: la inversa de la exponencial"
+  description: "y = 2^x y y = log₂(x) son reflejo una de la otra sobre la recta y = x; el ejemplo 2³ = 8 ↔ log₂(8) = 3 se marca con líneas guía."
+  source: math_high_school_logarithms_logarithms_inverse_of_exponential
+theme: synth
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Logaritmos", subtitle: "La inversa de la exponencial" }
+    say: "Un logaritmo responde una pregunta sencilla: ¿a qué exponente hay que elevar la base para obtener un número?"
+  - morph:
+      steps:
+        - "2^3 = 8"
+        - "\\log_2 8 = 3"
+      caption: "Dos maneras de decir lo mismo"
+    say: "Dos elevado a tres es ocho. Dicho al revés: el logaritmo en base dos de ocho es tres."
+  - axes:
+      curves: ["2**x"]
+      labels: ["y = 2^x"]
+      mirror: true
+      inverse_label: "y = \\log_2 x"
+      points: [[3, 8], [8, 3]]
+      x_range: [-3, 3]
+      caption: "Reflejar y = 2^x sobre y = x da y = log₂ x"
+    say: "Dibujamos ye igual a dos a la equis. Si la reflejamos sobre la recta ye igual a equis, obtenemos el logaritmo en base dos. El punto tres coma ocho de la exponencial se convierte en el punto ocho coma tres del logaritmo."
+  - equation:
+      tex: "2^3 = 8 \\Leftrightarrow \\log_2 8 = 3"
+      caption: "Exponente y logaritmo intercambian entrada y salida"
+    say: "Por eso son funciones inversas: lo que una toma como entrada, la otra lo devuelve como salida."
+  - bullets:
+      items:
+        - "log₂ 1 = 0, porque 2⁰ = 1"
+        - "log₂ 2 = 1, porque 2¹ = 2"
+        - "Solo existe para x > 0"
+    say: "Algunas consecuencias: el logaritmo de uno es cero, el de la base es uno, y solo está definido para números positivos."

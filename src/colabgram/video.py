@@ -225,6 +225,13 @@ class Video:
     def from_yaml(cls, path: str | Path) -> "Video":
         return cls.from_script(load_script(path))
 
+    @classmethod
+    def from_topic(cls, topic_id: str) -> "Video":
+        """Start from a library topic (see ``clg library``); edits never touch the library."""
+        from .library import topic_script
+
+        return cls.from_script(topic_script(topic_id))
+
     # -- output -------------------------------------------------------------
     def render(self, output: str | Path = "colabgram.mp4", quality: str = "medium") -> Path:
         """Render to an mp4 file and return its path."""

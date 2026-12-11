@@ -1,0 +1,37 @@
+topic:
+  category: math
+  level: high_school
+  title: "Funciones lineales: pendiente y ordenada al origen"
+  description: "En y = mx + b, la recta gira cuando la pendiente m va de -2 a 2 y se desplaza cuando la ordenada b va de -3 a 3; un triángulo de subida y avance muestra qué es la pendiente."
+  source: math_high_school_linear_functions_linear_functions_slope_y_intercept
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Funciones lineales", subtitle: "Pendiente y ordenada al origen" }
+    say: "Toda recta del plano se puede escribir con una fórmula muy corta. Veamos qué hace cada una de sus partes."
+  - equation:
+      tex: "y = mx + b"
+      highlight: ["m", "b"]
+      caption: "m es la pendiente; b es la ordenada al origen"
+    say: "La forma es ye igual a eme equis más be. Eme es la pendiente, que dice cuánto se inclina la recta, y be es la ordenada al origen, donde la recta corta al eje ye."
+  - axes_sweep:
+      fn: "m*x + b"
+      start: { m: 1, b: 0 }
+      steps: [{ m: -2 }, { m: 2 }]
+      tex: "y = {m}x + {b}"
+      marker: slope
+      caption: "Al cambiar m de -2 a 2, la recta gira alrededor de (0, b)"
+    say: "Movamos la pendiente desde menos dos hasta dos. Con pendiente negativa la recta baja, con cero es horizontal y con pendiente positiva sube. El triángulo muestra que, por cada paso a la derecha, la recta sube exactamente eme."
+  - axes_sweep:
+      fn: "m*x + b"
+      start: { m: 1, b: 0 }
+      steps: [{ b: -3 }, { b: 3 }]
+      tex: "y = {m}x + {b}"
+      marker: slope
+      caption: "Al cambiar b de -3 a 3, la recta se desplaza sin girar"
+    say: "Ahora dejamos la pendiente fija y movemos be desde menos tres hasta tres. La recta sube y baja paralela a sí misma: be solo la desplaza."
+  - equation:
+      tex: "m = \\frac{\\Delta y}{\\Delta x}"
+      caption: "Pendiente: lo que sube dividido entre lo que avanza"
+    say: "En resumen, la pendiente es el cambio en ye dividido entre el cambio en equis, y la ordenada al origen es el valor de ye cuando equis vale cero."

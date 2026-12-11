@@ -1,0 +1,28 @@
+topic:
+  category: math
+  level: middle
+  title: "Porcentajes"
+  description: "Sombrear una cuadrícula de 10 × 10 para entender el porcentaje y unirlo con fracciones y decimales; aplicación: 20 % de descuento sobre 50 dólares."
+  source: math_middle_percentage_percentages
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Porcentajes", subtitle: "Por ciento: de cada cien" }
+    say: "Por ciento significa de cada cien. Vamos a verlo con una cuadrícula de cien cuadritos."
+  - grid_fill: { rows: 10, cols: 10, fill: 20, count: percent, label: "\\frac{20}{100} = 0.20 = 20\\%", caption: "20 de 100 cuadritos sombreados" }
+    say: "La cuadrícula tiene cien cuadritos. Sombreamos veinte: eso es veinte de cada cien, el veinte por ciento."
+  - morph:
+      steps: ["20\\%", "\\frac{20}{100}", "0.20"]
+      caption: "Tres formas de escribir el mismo número"
+    say: "Veinte por ciento es la fracción veinte centésimos, y también el decimal cero coma veinte. Es el mismo número escrito de tres formas."
+  - grid_fill: { rows: 10, cols: 10, fill: 50, by: column, count: percent, label: "\\frac{1}{2} = 0.5 = 50\\%", caption: "La mitad de la cuadrícula" }
+    say: "Si sombreamos cinco columnas completas, tenemos cincuenta de cien: la mitad, el cincuenta por ciento."
+  - title: { text: "Un descuento", subtitle: "20 % menos sobre un precio de 50 dólares" }
+    say: "Ahora un ejemplo real: una camiseta cuesta cincuenta dólares y tiene un veinte por ciento de descuento."
+  - morph:
+      steps: ["20\\% \\times 50", "0.20 \\times 50", "10"]
+      caption: "El descuento es de 10 dólares"
+    say: "Calculamos el veinte por ciento de cincuenta: cero coma veinte por cincuenta es diez. Nos descuentan diez dólares."
+  - counter: { from: 50, to: 40, prefix: "$", label: "Precio final: 50 − 10 = 40 dólares" }
+    say: "Al precio de cincuenta le restamos los diez del descuento, y pagamos cuarenta dólares."

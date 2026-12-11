@@ -1,0 +1,40 @@
+topic:
+  category: math
+  level: university
+  title: "Valores y vectores propios"
+  description: "Una transformación lineal gira y estira casi todos los vectores, pero los vectores propios solo se estiran sobre su propia recta: de ahí Av = λv."
+  source: math_university_eigenvalues_eigenvectors_eigenvalues_eigenvectors
+theme: aurora
+music: ambient
+voice: edge
+scenes:
+  - title: { text: "Valores y vectores propios", subtitle: "Las direcciones que solo se estiran" }
+    say: "¿Qué tiene de especial un vector propio? Vamos a verlo transformando el plano."
+  - plane_matrix:
+      matrix: [[3, 1], [0, 2]]
+      vectors: [[1, 1], [-1, 2]]
+      caption: "Casi todos los vectores se salen de su recta"
+    say: "Aplicamos la matriz tres, uno, cero, dos. Fíjate en las rectas punteadas: estos vectores giran y se salen de ellas."
+  - plane_matrix:
+      matrix: [[3, 1], [0, 2]]
+      eigen: true
+      caption: "Los vectores propios solo se estiran: por 3 y por 2"
+    say: "Pero hay direcciones especiales. Sobre estas rectas el vector no gira: solo se estira, por tres en una y por dos en la otra. Son los vectores propios."
+  - equation:
+      tex: "A\\vec{v} = \\lambda\\vec{v}"
+      highlight: ["\\lambda"]
+      caption: "Transformar v es lo mismo que multiplicarlo por un número"
+    say: "Eso es exactamente lo que dice la ecuación: aplicar A a v da lo mismo que multiplicar v por un número lambda, el valor propio."
+  - morph:
+      steps:
+        - "A\\vec{v} = \\lambda\\vec{v}"
+        - "(A - \\lambda I)\\vec{v} = \\vec{0}"
+        - "\\det(A - \\lambda I) = 0"
+        - "(3 - \\lambda)(2 - \\lambda) = 0"
+        - "\\lambda_1 = 3,\\ \\lambda_2 = 2"
+      caption: "Un vector no nulo solo existe si el determinante es cero"
+    say: "Pasamos todo a un lado. Para que haya un vector no nulo, el determinante de A menos lambda I tiene que ser cero. Sale tres menos lambda por dos menos lambda: los valores propios son tres y dos."
+  - equation:
+      tex: "A(-1, 1) = (-2, 2) = 2(-1, 1)"
+      caption: "Comprobación: (-1, 1) es vector propio con λ = 2"
+    say: "Comprobamos: A por menos uno, uno da menos dos, dos, que es justo dos veces el mismo vector."

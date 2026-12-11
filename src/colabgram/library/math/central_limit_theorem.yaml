@@ -1,0 +1,31 @@
+topic:
+  category: math
+  level: university
+  title: "Teorema del límite central"
+  description: "Desde una población uniforme (no normal) se toman muestras de tamaño n = 30 y se calculan sus medias; el histograma de medias converge a una campana sin importar la forma original."
+  source: math_university_central_limit_theorem_central_limit_theorem
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Teorema del límite central", subtitle: "Por qué la campana aparece en todas partes" }
+    say: "¿Por qué la curva normal aparece en tantos lugares? El teorema del límite central lo explica."
+  - text: "Tomamos muestras de 30 valores de una población uniforme y anotamos la media de cada muestra."
+    say: "Partimos de una población uniforme, donde todos los valores entre cero y uno son igual de probables. No tiene forma de campana."
+  - axes_sampling:
+      population: uniform
+      n: 30
+      samples: 300
+      caption: "Las medias de las muestras forman una campana"
+    say: "Tomamos una muestra de treinta valores y calculamos su media, que cae en el histograma de abajo. Repetimos una y otra vez. Con cientos de medias, el histograma dibuja una campana centrada en la media de la población."
+  - axes_sampling:
+      population: exponential
+      n: 30
+      samples: 300
+      seed: 1
+      caption: "Aunque la población esté sesgada, las medias forman una campana"
+    say: "Probemos con una población muy sesgada, la exponencial. Las medias de muestras de treinta vuelven a formar una campana: no importa la forma original."
+  - equation:
+      tex: "\\bar{x} \\sim N\\left(\\mu, \\frac{\\sigma}{\\sqrt{n}}\\right)"
+      caption: "La media muestral es aproximadamente normal"
+    say: "La media muestral sigue aproximadamente una normal, centrada en la media de la población y con desviación sigma sobre raíz de ene, que se hace más estrecha cuanto más grande es la muestra."

@@ -1,0 +1,22 @@
+topic:
+  category: math
+  level: primary
+  title: "Leer el reloj"
+  description: "Las agujas de un reloj analógico giran hasta marcar 3:00, 6:30 y 9:15, y en cada hora aparece la lectura digital al lado."
+  source: math_primary_clock_reading_reading_a_clock
+theme: candy
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Leer el reloj", subtitle: "Agujas y hora digital" }
+    say: "¿Sabes leer un reloj de agujas? Vamos a aprender juntos."
+  - bullets:
+      items:
+        - "La aguja corta marca la hora"
+        - "La aguja larga marca los minutos"
+        - "Cada número de la esfera son 5 minutos"
+    say: "La aguja corta marca la hora y la aguja larga marca los minutos. Cada número de la esfera equivale a cinco minutos."
+  - geometry_clock: { times: ["3:00", "6:30", "9:15"] }
+    say: "Primero, la aguja larga apunta al doce y la corta al tres: son las tres en punto. Luego la larga baja hasta el seis y la corta queda entre el seis y el siete: son las seis y media. Por último, la larga apunta al tres y la corta pasa un poco del nueve: son las nueve y cuarto."
+  - text: "En punto: la aguja larga en el 12. Y media: en el 6. Y cuarto: en el 3."
+    say: "Recuerda: en punto, la aguja larga está en el doce; y media, en el seis; y cuarto, en el tres."

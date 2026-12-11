@@ -1,0 +1,25 @@
+topic:
+  category: math
+  level: high_school
+  title: "La serie geométrica"
+  description: "La serie infinita 1 + 1/2 + 1/4 + 1/8 + ... al partir un cuadrado unidad por la mitad una y otra vez: cada término encaja como pieza de puzle y las sumas parciales convergen a 2."
+  source: math_high_school_geometric_series_geometric_series
+theme: synth
+music: ambient
+voice: edge
+scenes:
+  - title: { text: "La serie geométrica", subtitle: "Sumar infinitos términos" }
+    say: "¿Se pueden sumar infinitos números y obtener un resultado finito? Con la serie geométrica, sí."
+  - equation:
+      tex: "1 + \\frac{1}{2} + \\frac{1}{4} + \\frac{1}{8} + \\frac{1}{16} + \\cdots"
+      caption: "Cada término es la mitad del anterior"
+    say: "Empezamos con uno, y cada nuevo término es la mitad del anterior: un medio, un cuarto, un octavo, y así para siempre."
+  - geometry_halving: { terms: 8 }
+    say: "Un cuadrado completo vale uno. Al lado, un segundo cuadrado se va llenando: la mitad, luego un cuarto, luego un octavo. Cada pieza llena la mitad del hueco que queda, y la suma se acerca cada vez más a dos sin pasarse nunca."
+  - morph:
+      steps:
+        - "S = 1 + \\frac{1}{2} + \\frac{1}{4} + \\cdots"
+        - "S = \\frac{1}{1 - r}"
+        - "S = \\frac{1}{1 - \\frac{1}{2}} = 2"
+      caption: "Serie geométrica de razón r = 1/2"
+    say: "En general, una serie geométrica de razón r, con r entre menos uno y uno, suma uno sobre uno menos r. Con razón un medio, la suma es exactamente dos."

@@ -1,0 +1,34 @@
+topic:
+  category: math
+  level: university
+  title: "Distribuciones de probabilidad"
+  description: "Tres distribuciones fundamentales, Normal, Binomial y Poisson, con su gráfica y su fórmula; en la Normal se sombrea la regla empírica 68-95-99,7."
+  source: math_university_probability_distributions_probability_distributions
+theme: ink
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Distribuciones de probabilidad", subtitle: "Normal, binomial y Poisson" }
+    say: "Una distribución de probabilidad dice qué tan probable es cada resultado. Veamos tres de las más importantes."
+  - axes_dist:
+      kind: normal
+      shade: [1, 2, 3]
+      caption: "Regla empírica: 68 %, 95 % y 99,7 %"
+    say: "La distribución normal es la famosa campana. Alrededor del 68 por ciento de los valores queda a una desviación estándar de la media, el 95 por ciento a dos, y el 99,7 por ciento a tres."
+  - axes_dist:
+      kind: binomial
+      n: 10
+      p: 0.5
+      caption: "Número de caras al lanzar 10 monedas"
+    say: "La binomial cuenta éxitos en un número fijo de intentos. Con diez monedas, lo más probable es sacar cinco caras, y los extremos son muy raros."
+  - axes_dist:
+      kind: poisson
+      rate: 3
+      caption: "Eventos por intervalo cuando en promedio ocurren 3"
+    say: "La de Poisson cuenta eventos en un intervalo, como llamadas por minuto. Si en promedio llegan tres, lo más probable es recibir dos o tres, pero a veces llegan muchas más."
+  - bullets:
+      items:
+        - "Normal: medidas continuas alrededor de una media"
+        - "Binomial: éxitos en n intentos independientes"
+        - "Poisson: eventos raros en un intervalo"
+    say: "En resumen: la normal para medidas continuas, la binomial para contar éxitos en intentos, y la de Poisson para contar eventos en el tiempo o el espacio."
