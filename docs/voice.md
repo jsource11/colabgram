@@ -80,7 +80,7 @@ v.render("derivadas.mp4", quality="draft")
 
 When the script has `say` but no `voice` key, `edge` is used with its default voice.
 
-The default edge voice is `es-MX-JorgeNeural` (male, Mexico; it was `es-MX-DaliaNeural` up to 0.4).
+The default edge voice is `es-MX-JorgeNeural` (male, Mexico; it was `es-MX-DaliaNeural` before 0.5.0).
 For a female voice use `{ engine: edge, voice: es-MX-DaliaNeural }`. Every Spanish country has a
 male and a female edge voice (for example `es-AR-TomasNeural` / `es-AR-ElenaNeural`); list them all
 with `edge-tts --list-voices`.
