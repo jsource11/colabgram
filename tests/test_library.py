@@ -212,15 +212,17 @@ def test_loader_accepts_a_cs_software_engineer_template(tmp_path):
     assert (topic.category, topic.level) == ("cs", "software_engineer")
 
 
-def test_topics_filter_by_cs_and_software_engineer_lists_nothing_yet():
-    assert topics(category="cs") == {}
-    assert topics(level="software_engineer") == {}
-    assert list(topics(category="math")) == list(topics())  # math order is unchanged
+def test_topics_filter_by_cs_and_software_engineer():
+    cs = topics(category="cs")
+    assert all(t.category == "cs" for t in cs.values())
+    assert all(t.level == "software_engineer" for t in topics(level="software_engineer").values())
+    math = topics(category="math")
+    assert list(topics()) == [*math, *cs]  # math first, then cs, each in level order
 
 
 @pytest.mark.parametrize("args", [["--category", "cs"], ["-c", "cs", "-l", "software_engineer"]])
-def test_library_cli_lists_no_cs_topic_yet_without_error(args):
+def test_library_cli_filters_cs_without_error(args):
     result = runner.invoke(app, ["library", *args])
     assert result.exit_code == 0
-    assert result.stdout == ""
     assert result.stderr == ""
+    assert all(" cs " in line for line in result.stdout.splitlines())
