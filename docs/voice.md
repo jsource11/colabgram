@@ -74,11 +74,16 @@ v.render("derivadas.mp4", quality="draft")
 
 | Engine | Needs | Default voice |
 |---|---|---|
-| `edge` | internet while rendering (Microsoft Edge online voices, best quality) | `es-MX-DaliaNeural` |
+| `edge` | internet while rendering (Microsoft Edge online voices, best quality) | `es-MX-JorgeNeural` |
 | `piper` | internet once, then offline | `es_MX-ald-medium` |
 | `omnivoice` | the most realistic voice; NVIDIA GPU recommended (works on CPU, slowly); internet once for the model | `colabgram` (bundled) |
 
 When the script has `say` but no `voice` key, `edge` is used with its default voice.
+
+The default edge voice is `es-MX-JorgeNeural` (male, Mexico; it was `es-MX-DaliaNeural` before 0.5.0).
+For a female voice use `{ engine: edge, voice: es-MX-DaliaNeural }`. Every Spanish country has a
+male and a female edge voice (for example `es-AR-TomasNeural` / `es-AR-ElenaNeural`); list them all
+with `edge-tts --list-voices`.
 
 ```yaml
 voice: piper                                     # shorthand: engine with its default voice

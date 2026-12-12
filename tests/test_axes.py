@@ -463,3 +463,293 @@ def test_template_axes_scenes_build(index, media):
     themes = ("aurora", "synth", "ink", "neon", "cyber", "candy")
     data["theme"] = themes[index % len(themes)]
     _direct(data, tuple(FRAMES)[index % 3], media)
+
+
+# -- L18 render defects (T8b): sweeps move, live formulas read well, nothing tiny or overlapping ---
+def test_blend_returns_plain_floats_that_bind_into_a_valid_expression():
+    from manim import rate_functions
+
+    from colabgram.axes.spec import bind, blend
+    from colabgram.safe_math import compile_expression
+
+    values = blend({"m": 1.0, "b": 0.0}, {"m": -2.0, "b": 0.0}, rate_functions.ease_in_out_sine(0.5))
+    assert all(type(v) is float for v in values.values())
+    assert compile_expression(bind("m*x + b", values))(2.0) == pytest.approx(-1.0)
+
+
+@pytest.mark.parametrize(
+    ("tex", "values", "expected"),
+    [
+        ("y = {m}x + {b}", {"m": 1.0, "b": 0.0}, "y = x"),
+        ("y = {m}x + {b}", {"m": 2.0, "b": -3.0}, "y = 2x - 3"),
+        ("y = {m}x + {b}", {"m": -1.0, "b": 2.0}, "y = -x + 2"),
+        ("y = {m}x + {b}", {"m": 0.0, "b": 3.0}, "y = 3"),
+        ("y = {m}x + {b}", {"m": 0.0, "b": 0.0}, "y = 0"),
+        ("y = {m}x + {b}", {"m": -2.0, "b": -3.0}, "y = -2x - 3"),
+        ("y = {m}x + {b}", {"m": 0.5, "b": 0.05}, "y = 0.5x + 0.05"),
+        ("y = {a}x^2 - 1", {"a": 1.0}, "y = x^2 - 1"),
+        ("y = {a}x^2 - 1", {"a": 0.0}, "y = -1"),
+        ("y = {a}x^2 - 1", {"a": 0.456}, "y = 0.46x^2 - 1"),
+        ("y = {a}x^2 - 1", {"a": 10.0}, "y = 10x^2 - 1"),
+        ("y = x^2 + {c}", {"c": 0.0}, "y = x^2"),
+        ("y = x^2 + {c}", {"c": -3.0}, "y = x^2 - 3"),
+        ("y = x^2 + {b}x", {"b": -1.0}, "y = x^2 - x"),
+        ("y = x^2 + {b}x", {"b": 0.0}, "y = x^2"),
+        ("y = x^2 + {b}x", {"b": 2.5}, "y = x^2 + 2.5x"),
+    ],
+)
+def test_live_tex_simplifies_unit_and_zero_coefficients(tex, values, expected):
+    from colabgram.axes.spec import live_tex
+
+    assert live_tex(tex, values) == expected
+    MathTextParser("path").parse(f"${expected}$")
+
+
+class _Scene(_Stub):
+    """A stub that keeps the scene's mobject list, like manim's Scene does."""
+
+    def __init__(self, probe=None) -> None:  # noqa: ANN001
+        super().__init__()
+        self.mobjects: list = []
+        self.probe = probe
+
+    def add(self, *mobs):  # noqa: ANN002
+        for mob in mobs:
+            if mob in self.mobjects:
+                self.mobjects.remove(mob)
+            self.mobjects.append(mob)
+
+    def remove(self, *mobs):  # noqa: ANN002
+        for mob in mobs:
+            if mob in self.mobjects:
+                self.mobjects.remove(mob)
+
+    bring_to_front = add
+
+    def get_mobject_family_members(self):
+        return [part for mob in self.mobjects for part in mob.get_family()]
+
+    def play(self, *anims, run_time=None, **_):  # noqa: ANN001, ANN002
+        from manim.animation.animation import prepare_animation
+
+        prepared = [prepare_animation(a) for a in anims]
+        for anim in prepared:
+            anim._setup_scene(self)
+            anim.begin()
+            if anim.mobject not in self.get_mobject_family_members():  # as Scene.play does
+                self.add(anim.mobject)
+        if self.probe is not None:
+            self.probe(self, prepared)
+        for alpha in (0.3, 1.0):
+            for anim in prepared:
+                anim.interpolate(alpha)
+        for anim in prepared:
+            anim.finish()
+            anim.clean_up_from_scene(self)
+        self.renderer.time += run_time or 1.0
+
+
+def _stages(scenes: list, fmt: str, media, probe=None, theme: str = "aurora") -> list:  # noqa: ANN001
+    """Run each scene's handler on a stub scene; return the stage each one leaves."""
+    from manim import tempconfig
+
+    from colabgram.director import Director
+    from colabgram.fonts import register_fonts
+    from colabgram.handlers import HANDLERS
+
+    register_fonts()
+    script = normalize_script({"theme": theme, "format": fmt, "scenes": scenes})
+    width, height = FRAMES[fmt]
+    stages = []
+    with tempconfig({"frame_width": width, "frame_height": height, "media_dir": str(media)}):
+        d = Director(_Scene(probe), script)
+        for item in script["scenes"]:
+            HANDLERS[item["type"]](d, **item["params"])
+            stages.append((d, d.stage.copy(), item["params"]))  # the next scene sweeps the stage away
+    return stages
+
+
+def _template_scenes(topic_id: str, kind: str) -> list:
+    data = yaml.safe_load((ROOT / "src/colabgram/library/math" / f"{topic_id}.yaml").read_text("utf-8"))
+    return [{kind: s[kind]} for s in data["scenes"] if kind in s]
+
+
+def _natural(tex: str):  # noqa: ANN202
+    from colabgram.mathtext import build_equation
+
+    return build_equation(tex, "#ffffff", [], "#ffffff", scale=1.0)[0]
+
+
+@pytest.mark.parametrize("topic_id", ["linear_functions", "quadratic_parabola"])
+def test_sweep_moves_the_graph_and_formula_that_are_on_screen(topic_id, media):
+    from manim import UpdateFromAlphaFunc
+
+    seen = []
+
+    def probe(scene, anims):  # noqa: ANN001
+        sweeps = [a for a in anims if isinstance(a, UpdateFromAlphaFunc)]
+        if not sweeps:
+            return
+        on_screen = scene.get_mobject_family_members()
+        live = sweeps[0].mobject
+        graph, formula = live[0], live[2]
+        assert graph in on_screen and formula in on_screen
+        before = graph.points.copy(), [m.points.copy() for m in formula.family_members_with_points()]
+        sweeps[0].interpolate(0.5)
+        after = graph.points, [m.points for m in formula.family_members_with_points()]
+        curve_moved = before[0].shape != after[0].shape or not np.allclose(before[0], after[0])
+        formula_changed = len(before[1]) != len(after[1]) or any(
+            a.shape != b.shape or not np.allclose(a, b) for a, b in zip(before[1], after[1])
+        )
+        seen.append((curve_moved, formula_changed))
+
+    import numpy as np
+
+    _stages(_template_scenes(topic_id, "axes_sweep"), "landscape", media, probe)
+    assert seen and all(moved for moved, _ in seen), seen
+    assert all(changed for _, changed in seen), seen
+
+
+@pytest.mark.parametrize(
+    ("topic_id", "kind", "slots"),
+    [
+        ("linear_functions", "axes_sweep", {"graph": 0, "glow": 1, "formula": 2, "marker": 3}),
+        ("quadratic_parabola", "axes_sweep", {"graph": 0, "glow": 1, "formula": 2, "marker": 3}),
+        ("derivatives", "axes_tangent", {"secant": 0, "readout": 1}),
+    ],
+)
+def test_live_step_leaves_no_ghost_of_its_start_on_screen(topic_id, kind, slots, media):
+    """L22: manim's Cairo renderer keeps the flattened family it collected at begin() as the
+    moving mobjects of the whole play() and the camera re-collects their families every frame;
+    parts swapped out of a live group must not stay drawn over the live ones."""
+    from manim import UpdateFromAlphaFunc
+    from manim.utils.family import extract_mobject_family_members
+
+    ghosts = []
+
+    def probe(scene, anims):  # noqa: ANN001
+        steps = [a for a in anims if isinstance(a, UpdateFromAlphaFunc)]
+        if not steps:
+            return
+        live = steps[0].mobject
+        moving = extract_mobject_family_members(scene.mobjects)  # kept for the whole play()
+        start = {name: {id(m) for m in live[i].family_members_with_points()} for name, i in slots.items()}
+        steps[0].interpolate(0.5)
+        drawn = {id(m) for m in extract_mobject_family_members(moving, only_those_with_points=True)}
+        for name, i in slots.items():
+            now = {id(m) for m in live[i].family_members_with_points()}
+            on_screen = drawn & (start[name] | now)
+            ghosts.append((name, len(on_screen - now), now <= drawn))
+
+    _stages(_template_scenes(topic_id, kind), "landscape", media, probe)
+    assert ghosts
+    assert all(stale == 0 and shown for _, stale, shown in ghosts), ghosts
+
+
+def _labels(mob) -> list:  # noqa: ANN001
+    """Every text-like part: Text objects and formula glyph paths (build_equation leaves)."""
+    from manim import Text, VMobject
+
+    found = []
+    for part in mob.get_family():
+        if isinstance(part, Text):
+            found.append(part)
+        elif type(part) is VMobject and part.has_points() and part.get_fill_opacity() > 0 \
+                and part.get_stroke_width() == 0:
+            found.append(part)
+    return found
+
+
+def _overlap(a, b) -> bool:  # noqa: ANN001
+    return not (
+        a.get_right()[0] <= b.get_left()[0] or b.get_right()[0] <= a.get_left()[0]
+        or a.get_top()[1] <= b.get_bottom()[1] or b.get_top()[1] <= a.get_bottom()[1]
+    )
+
+
+def _inside_frame(mob, fmt: str, margin: float = 0.0) -> bool:  # noqa: ANN001
+    width, height = FRAMES[fmt]
+    return (mob.get_left()[0] >= -width / 2 + margin and mob.get_right()[0] <= width / 2 - margin
+            and mob.get_bottom()[1] >= -height / 2 + margin and mob.get_top()[1] <= height / 2 - margin)
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+@pytest.mark.parametrize("topic_id", ["logarithms", "cartesian_coordinates"])
+def test_axes_labels_never_overlap_and_stay_in_frame(topic_id, fmt, media):
+    for _, stage, _ in _stages(_template_scenes(topic_id, "axes"), fmt, media):
+        labels = _labels(stage)
+        clashes = [(i, j) for i in range(len(labels)) for j in range(i + 1, len(labels))
+                   if _overlap(labels[i], labels[j])]
+        assert not clashes, [(getattr(labels[i], "text", "tex"), getattr(labels[j], "text", "tex"))
+                             for i, j in clashes]
+        assert all(_inside_frame(label, fmt) for label in labels)
+
+
+@pytest.mark.parametrize("topic_id", sorted(TEMPLATES))
+def test_axes_text_stays_readable_at_480p(topic_id, media):
+    """Tick labels and tags keep font size 24 (~14 px digits at 854x480), captions 28+."""
+    from manim import Text
+
+    kinds = {next(iter(s)) for s in yaml.safe_load(
+        (ROOT / "src/colabgram/library/math" / f"{topic_id}.yaml").read_text("utf-8"))["scenes"]}
+    scenes = [s for kind in sorted(k for k in kinds if k.startswith("axes"))
+              for s in _template_scenes(topic_id, kind)]
+    for _, stage, params in _stages(scenes, "landscape", media):
+        texts = [t for t in stage.get_family() if isinstance(t, Text)]
+        assert texts
+        small = [(t.text, round(t.font_size, 1)) for t in texts if t.font_size < 23.9]
+        assert not small
+        if params.get("caption"):
+            caption = next(t for t in texts if t.text.replace("\n", "") == "".join(
+                params["caption"].split()))  # Text.text drops the spaces
+            assert caption.font_size >= 28
+
+
+def _series_pieces(labels: list) -> list:
+    return [p if k == 0 or p.lstrip().startswith(("-", "+")) else "+ " + p for k, p in enumerate(labels)]
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+@pytest.mark.parametrize("topic_id", ["fourier_series", "taylor_series"])
+def test_series_header_terms_are_large_centered_and_in_frame(topic_id, fmt, media):
+    for d, stage, params in _stages(_template_scenes(topic_id, "axes_series"), fmt, media):
+        header = stage[-4]  # formula, glow, curve, caption close the stage
+        pieces = _series_pieces(params["labels"])
+        shown = list(header.submobjects)
+        assert 1 <= len(shown) <= len(pieces)
+        terms = shown[1:] if len(shown) < len(pieces) else shown  # a leading \cdots stands for the rest
+        assert terms
+        for mob, tex in zip(reversed(terms), reversed(pieces)):
+            assert mob.height / _natural(tex).height >= 0.6, (tex, mob.height)
+        assert _inside_frame(header, fmt, margin=0.5)
+        assert abs(header.get_center()[0] - d.stage_center[0]) < 0.05
+
+
+def test_riemann_result_is_large(media):
+    scenes = _template_scenes("riemann_sums", "axes_area")
+    (_, stage, params), = _stages(scenes, "landscape", media)
+    result = stage[4]
+    a, b = params["interval"]
+    tex = f"\\int_{{{a:g}}}^{{{b:g}}} f(x)\\,dx = 9"
+    assert result.height / _natural(tex).height >= 0.6
+
+
+def test_normal_density_formula_is_large(media):
+    from colabgram.axes.handlers import FORMULAS
+
+    scenes = [s for s in _template_scenes("probability_distributions", "axes_dist")
+              if s["axes_dist"]["kind"] == "normal"]
+    (_, stage, _), = _stages(scenes, "landscape", media)
+    formula = stage[2][0]
+    assert formula.height / _natural(FORMULAS["normal"]).height >= 0.6
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+def test_sampling_panel_names_stand_apart_from_their_bars(fmt, media):
+    from manim import ManimColor
+
+    for _, stage, _ in _stages(_template_scenes("central_limit_theorem", "axes_sampling"), fmt, media):
+        for name, bars in ((stage[3], stage[2]), (stage[6], stage[7])):
+            fills = {ManimColor(bar.get_fill_color()).to_hex() for bar in bars}
+            assert ManimColor(name.get_fill_color()).to_hex() not in fills
+            assert not any(_overlap(name, bar) for bar in bars if bar.get_fill_opacity() > 0)

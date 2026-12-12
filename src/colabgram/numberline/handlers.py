@@ -34,14 +34,21 @@ from manim import (
 )
 
 from .. import style
-from ..director import _nice_step, reading_time
+from ..director import CARD_MARGIN, _nice_step, reading_time
 from ..handlers import handler
 from ..mathtext import build_equation
 from .spec import chain_labels, chain_values, hop_equation, sum_equation
 
 LENGTH = 12.0  # design length of a single number line
-CHAIN_LENGTH = 10.0
+CHAIN_LENGTH = 9.0  # wide stages; tall ones use CHAIN_LENGTH_TALL so the numerals stay larger
+CHAIN_LENGTH_TALL = 6.0
+CHAIN_GAP = 1.25  # between stacked chain lines
 LABEL_SIZE = 26
+DOTS_LABEL_SIZE = 30  # 0-10 (at most 0-20): room for larger numerals
+CHAIN_LABEL_SIZE = 32
+CHAIN_CAPTION_SIZE = 32
+FACTOR_SIZE = 34
+RESULT_SHARE = 0.55  # the result's width per line length: its spotlight enters 1.6x larger
 TICK = 0.12
 LABEL_GAP = 0.42  # line to the center of its numerals
 
@@ -59,7 +66,7 @@ def _mapper(line: Line, lo: float, hi: float) -> Callable[[float], np.ndarray]:
 
 def _ruler(
     d: Any, lo: float, hi: float, length: float, ticks: list[float], labelled: list[float],
-    fmt: Callable[[float], str],
+    fmt: Callable[[float], str], font: int = LABEL_SIZE,
 ) -> tuple[Line, VGroup, dict[float, VMobject], Callable[[float], np.ndarray]]:
     theme = d.theme
     line = Line(LEFT * length / 2, RIGHT * length / 2, stroke_width=3).set_stroke(theme.text)
@@ -70,7 +77,7 @@ def _ruler(
         marks.add(Line(at(v) + DOWN * size, at(v) + UP * size, stroke_width=2).set_stroke(theme.text))
     labels = {}
     for v in labelled:
-        label = d.text(fmt(v), LABEL_SIZE, theme.muted if theme.glow else theme.text, width=200)
+        label = d.text(fmt(v), font, theme.muted if theme.glow else theme.text, width=200)
         labels[v] = label.move_to(at(v) + DOWN * LABEL_GAP)
     return line, marks, labels, at
 
@@ -85,12 +92,14 @@ def _show(d: Any, mob: Mobject, run_time: float = 0.8, seed: int = 7) -> None:
     d.play(entrance)
 
 
-def _swap(d: Any, old: Mobject | None, new: Mobject, run_time: float = 0.7) -> None:
-    """The old equation dissolves while the new one materializes."""
+def _swap(d: Any, old: Mobject | None, new: Mobject, run_time: float = 0.7,
+          also: list[Mobject] = ()) -> None:
+    """The old equation dissolves while the new one materializes (with ``also``)."""
     anims = [style.dissolve(old, run_time=d.t(run_time))] if old is not None else []
-    entrance = style.materialize(new, run_time=d.t(run_time))
-    d.scene.add(new)
-    d.play(*anims, entrance)
+    entrances = [style.materialize(mob, run_time=d.t(run_time), seed=7 + i)
+                 for i, mob in enumerate([new, *also])]
+    d.scene.add(new, *also)
+    d.play(*anims, *entrances)
     if old is not None:
         d.scene.remove(*old.get_family())
 
@@ -111,8 +120,14 @@ def _tip(arc: VMobject, color: str, size: float) -> VMobject:
 
 
 def _card(d: Any, layout: Mobject) -> VGroup:
-    d.fit(layout)
-    card = style.glass_card(layout, d.theme)
+    """Fit ``layout`` so its glass card, not just the content, stays in the stage band.
+
+    ``d.fit`` would let the card's margin reach over the title's subtitle.
+    """
+    room_w, room_h = d.max_w - 2 * CARD_MARGIN, d.max_h - 2 * CARD_MARGIN
+    layout.scale(min(1.0, room_w / max(layout.width, 1e-6), room_h / max(layout.height, 1e-6)))
+    layout.move_to(d.stage_center)
+    card = style.glass_card(layout, d.theme, buff=CARD_MARGIN)
     opening = style.unfold(card)
     d.scene.add(card)
     d.play(opening, run_time=0.6)
@@ -258,7 +273,8 @@ def numberline_dots(d: Any, groups: list[int], caption: str | None) -> None:
     hi = max(10, total)
     unit = LENGTH / hi
     values = _integers(0, hi)
-    line, ticks, labels, at = _ruler(d, 0, hi, LENGTH, values, values, lambda v: f"{int(v)}")
+    line, ticks, labels, at = _ruler(d, 0, hi, LENGTH, values, values, lambda v: f"{int(v)}",
+                                     font=DOTS_LABEL_SIZE)
     colors = (theme.primary, theme.secondary, theme.accent)
     radius = min(0.24, unit * 0.3)
     dot_y = 0.45 + radius
@@ -300,13 +316,13 @@ def numberline_dots(d: Any, groups: list[int], caption: str | None) -> None:
     current = None
     n = 0
     for i, (row, bracket, numeral) in enumerate(zip(rows, brackets, numerals)):
-        _show(d, row, run_time=0.9, seed=i)
+        # the sum on screen always counts the dots on screen
+        _swap(d, current, sums[i], run_time=0.9, also=[row])
+        current = sums[i]
         counted = [labels[k] for k in range(n + 1, n + len(row) + 1)]
         d.play(*[label.animate.set_color(row[0].get_color()) for label in counted], run_time=0.4)
         d.play(style.light_trace(bracket, theme, bracket.get_stroke_color(), run_time=d.t(0.5)))
         _show(d, numeral, run_time=0.5, seed=i + 11)
-        _swap(d, current, sums[i], run_time=0.5)
-        current = sums[i]
         shown += [row, bracket, numeral]
         n += len(row)
     _pulse(d, labels[total], theme.accent)
@@ -342,7 +358,9 @@ def numberline_chain(
     step = _nice_step(window)
     dec = _decimals(step)
     colors = (theme.primary, theme.secondary, theme.accent)
-    gap = 1.9
+    wide = d.max_w > 1.5 * d.max_h  # landscape: names beside the lines, result beside the caption
+    length = CHAIN_LENGTH if wide else CHAIN_LENGTH_TALL
+    gap = CHAIN_GAP if wide else 1.6
 
     lines, rulers, bars, dots, name_labels = [], [], [], [], []
     for i, ((a, b), name) in enumerate(zip(values, names)):
@@ -350,15 +368,18 @@ def numberline_chain(
         lo, hi = mid - window / 2, mid + window / 2
         ticks = [k * step for k in np.arange(math.ceil(lo / step), math.floor(hi / step) + 1)]
         line, marks, numerals, at = _ruler(
-            d, lo, hi, CHAIN_LENGTH, ticks, ticks, lambda v: _fmt(v, dec)
+            d, lo, hi, length, ticks, ticks, lambda v: _fmt(v, dec), font=CHAIN_LABEL_SIZE
         )
         group = VGroup(line, marks, *numerals.values()).shift(DOWN * gap * i)
         color = colors[i % len(colors)]
         bar = Line(at(a), at(b) if b != a else at(a) + RIGHT * 1e-3, stroke_width=9)
         bar.set_stroke(color, opacity=0.9)
         dot = style.glow_dot(color, radius=0.08).move_to(at(a))
-        label = d.text(name, 30, color, width=200)
-        label.next_to(line.get_left(), UP, buff=0.3).align_to(line, LEFT)
+        label = d.text(name, CHAIN_LABEL_SIZE, color, width=200)
+        if wide:
+            label.next_to(line, LEFT, buff=0.4)
+        else:
+            label.next_to(line.get_left(), UP, buff=0.3).align_to(line, LEFT)
         lines.append(line)
         rulers.append(group)
         bars.append(bar)
@@ -372,8 +393,11 @@ def numberline_chain(
         ]).set_stroke(theme.muted if theme.glow else theme.text, opacity=0.7)
         connectors.append(pair)
         ratio = deltas[i + 1] / deltas[i] if deltas[i] else 0.0
-        factor = d.text(f"× {ratio:.2f}", 30, colors[(i + 1) % len(colors)], width=200)
-        factor.move_to(lines[i].get_right() + DOWN * gap / 2 + LEFT * factor.width / 2)
+        factor = d.text(f"× {ratio:.2f}", FACTOR_SIZE, colors[(i + 1) % len(colors)], width=200)
+        if wide:  # beside the lines, clear of the last numerals
+            factor.next_to(lines[i].get_right() + DOWN * gap / 2, RIGHT, buff=0.6)
+        else:
+            factor.move_to(lines[i].get_right() + DOWN * gap / 2 + LEFT * factor.width / 2)
         factors.append(factor)
     ratios = [f"{deltas[i + 1] / deltas[i]:.2f}" if deltas[i] else "0.00"
               for i in range(len(values) - 1)]
@@ -381,10 +405,17 @@ def numberline_chain(
     if len(ratios) > 1:
         tex += f" = {deltas[-1] / deltas[0]:.2f}"
     result, _ = build_equation(tex, theme.text, [], theme.accent, scale=1.1)
-    result.next_to(rulers[-1], DOWN, buff=0.5)
-    cap = d.text(caption, 28, theme.muted, width=56) if caption else None
-    if cap:
-        cap.next_to(result, DOWN, buff=0.35)
+    if result.width > RESULT_SHARE * length:
+        result.scale_to_fit_width(RESULT_SHARE * length)
+    cap = (d.text(caption, CHAIN_CAPTION_SIZE, theme.muted, width=30 if wide else 40)
+           if caption else None)
+    if wide:  # one row under the lines: result, then the caption beside it
+        row = VGroup(result, *([cap] if cap else [])).arrange(RIGHT, buff=0.6)
+        row.next_to(VGroup(*rulers), DOWN, buff=0.45)
+    else:
+        result.next_to(rulers[-1], DOWN, buff=0.5)
+        if cap:
+            cap.next_to(result, DOWN, buff=0.35)
 
     layout = VGroup(*rulers, *bars, *dots, *name_labels, *connectors, *factors, result,
                     *([cap] if cap else []))

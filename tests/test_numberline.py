@@ -400,6 +400,109 @@ def test_template_numberline_scenes_build(topic_id, tmp_path):
             assert d.stage.width <= 8.0
 
 
+# -- layout on a real title (T8b, L18): the stage keeps clear of the title and stays readable ----
+TITLE = ("La regla de la cadena", "Cómo se propaga un cambio")
+FRAMES = {"landscape": (8 * 16 / 9, 8.0), "vertical": (8.0, 8 * 16 / 9), "square": (8.0, 8.0)}
+CHAIN = ("numberline_chain", {"functions": ["x**2", "sin(x)"], "dx": 0.01,
+                              "caption": "Con Δx pequeño, cada factor es una derivada: 2 y cos(1)"})
+TEMPLATE_CASES = [
+    CHAIN,
+    ("numberline_chain", {"functions": ["x**2", "sin(x)"], "dx": 0.3,
+                          "caption": "Un cambio Δx se estira con g y luego con f"}),
+    ("numberline_dots", {"groups": [5, 5], "caption": "Dos grupos de cinco hacen diez"}),
+    ("numberline", {"range": [-10, 10], "start": 2, "hops": [-6], "mirror": [3, 7]}),
+]
+
+
+def _titled(kind, raw, frame, tmp_path, theme="aurora"):
+    """Run the real title primitive, then ``kind``, on the fake director."""
+    from manim import tempconfig
+
+    from colabgram.director import Director
+    from colabgram.handlers import HANDLERS, load_extensions
+
+    load_extensions()
+    params = normalize_scene(0, {kind: raw})["params"]
+    with tempconfig({"frame_width": frame[0], "frame_height": frame[1], "media_dir": str(tmp_path)}):
+        d = _fake_director(theme, *frame)
+        d.stage_bottom = -frame[1] / 2 + 0.9
+        Director._title(d, *TITLE)
+        HANDLERS[kind](d, **params)
+    return d
+
+
+@pytest.mark.parametrize("frame", FRAMES.values(), ids=FRAMES.keys())
+@pytest.mark.parametrize(("kind", "raw"), TEMPLATE_CASES)
+def test_stage_card_stays_below_the_title_and_subtitle(kind, raw, frame, tmp_path):
+    d = _titled(kind, raw, frame, tmp_path)
+    assert d.stage.get_top()[1] <= d.title.get_bottom()[1] - 0.1
+
+
+READABLE = 26  # font size floor at the 854x480 landscape draft (the subtitle is 24)
+
+
+@pytest.mark.parametrize(("kind", "raw"), TEMPLATE_CASES[:3])
+def test_ticks_factors_and_caption_stay_readable_in_landscape(kind, raw, tmp_path):
+    from manim import Text
+
+    d = _titled(kind, raw, FRAMES["landscape"], tmp_path)
+    texts = [m for m in d.stage.get_family() if isinstance(m, Text)]
+    assert any(t.text.startswith("×") for t in texts) or kind != "numberline_chain"
+    for text in texts:
+        size = 100 * text[0].height / d.text(text.text[0], 100).height  # first glyph
+        assert size >= READABLE, text.text
+
+
+@pytest.mark.parametrize("frame", FRAMES.values(), ids=FRAMES.keys())
+def test_chain_result_spotlight_stays_inside_the_card(frame, tmp_path):
+    d = _titled(*CHAIN, frame, tmp_path)
+    card, ring = d.stage[0], d.stage[-2]  # shown: card, ..., result, ring, caption
+    # the spotlight enters 1.6 times larger than its final size (style.spotlight)
+    assert ring.width * 1.6 <= card.width + 1e-6
+
+
+@pytest.mark.parametrize("groups", [[1, 1, 1], [3, 2], [4, 3], [5, 5]])
+def test_dot_sum_on_screen_always_matches_the_dots_on_screen(groups, tmp_path, monkeypatch):
+    from manim import Dot, tempconfig
+
+    from colabgram.handlers import HANDLERS, load_extensions
+    from colabgram.numberline import handlers as nl
+
+    load_extensions()
+    real = nl.build_equation
+
+    def tagged(tex, *args, **kwargs):
+        eq, found = real(tex, *args, **kwargs)
+        eq.total = int(tex.split("=")[-1])
+        return eq, found
+
+    monkeypatch.setattr(nl, "build_equation", tagged)
+    frame = FRAMES["landscape"]
+    with tempconfig({"frame_width": frame[0], "frame_height": frame[1], "media_dir": str(tmp_path)}):
+        d = _fake_director("candy", *frame)
+        play, seen = d.play, []
+
+        def visible(mob):  # entrants are added before their animation, still transparent
+            return any(m.get_fill_opacity() > 0.01 for m in mob.family_members_with_points())
+
+        def check():  # between two animations, once each step is complete
+            family = d.scene.get_mobject_family_members()
+            dots = sum(isinstance(m, Dot) and visible(m) for m in family)
+            sums = [m.total for m in d.scene.mobjects if hasattr(m, "total") and visible(m)]
+            if dots:
+                assert sums == [dots], f"{dots} dots on screen with the sum {sums}"
+            seen.append(dots)
+
+        def checked(*anims, run_time=None):
+            check()
+            play(*anims, run_time=run_time)
+
+        d.play = checked
+        HANDLERS["numberline_dots"](d, groups=groups, caption=None)
+        check()
+    assert max(seen) == sum(groups)
+
+
 def test_engine_doc_covers_primitives_and_its_example_validates():
     import re
     from pathlib import Path

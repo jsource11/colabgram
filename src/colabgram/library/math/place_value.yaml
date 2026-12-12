@@ -18,5 +18,5 @@ scenes:
     say: "Diez barras juntas forman un cuadrado de diez por diez. Vale cien: es una centena."
   - grid_blocks: { number: 234, labels: ["centenas", "decenas", "unidades"], caption: "2 centenas, 3 decenas y 4 unidades" }
     say: "Construyamos el doscientos treinta y cuatro: dos centenas, tres decenas y cuatro unidades. Doscientos más treinta más cuatro."
-  - equation: { tex: "234 = 2 \\times 100 + 3 \\times 10 + 4 \\times 1", caption: "Cada cifra vale según su posición" }
+  - bullets: ["2 centenas: 2 × 100 = 200", "3 decenas: 3 × 10 = 30", "4 unidades: 4 × 1 = 4"]
     say: "El dos vale doscientos porque está en las centenas, el tres vale treinta porque está en las decenas, y el cuatro vale cuatro."

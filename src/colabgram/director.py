@@ -110,9 +110,27 @@ class Director:
             line_spacing=0.9,
         )
 
-    def fit(self, mob: Mobject) -> Mobject:
-        factor = min(1.0, self.max_w / max(mob.width, 1e-6), self.max_h / max(mob.height, 1e-6))
-        return mob.scale(factor).move_to(self.stage_center)
+    def fit(self, mob: Mobject, card: bool = False) -> Mobject:
+        """Shrink ``mob`` into the stage area and center it there.
+
+        ``card``: a glass card will wrap ``mob``, so ``mob`` stays ``TITLE_GAP`` under the title
+        (the card's margin + air). Vertical/square stages already start there; the fixed
+        landscape band does not, and a tall card would cover the subtitle.
+        """
+        max_h, ceiling = self._fit_area(card)
+        factor = min(1.0, self.max_w / max(mob.width, 1e-6), max_h / max(mob.height, 1e-6))
+        mob.scale(factor).move_to(self.stage_center)
+        if ceiling is not None and mob.get_top()[1] > ceiling:
+            mob.shift(DOWN * (mob.get_top()[1] - ceiling))
+        return mob
+
+    def _fit_area(self, card: bool) -> tuple[float, float | None]:
+        """(height ``fit`` may use, top it may not cross or None); see ``fit``."""
+        max_h, ceiling = self.max_h, None
+        if card and self.title is not None:
+            ceiling = self.title.get_bottom()[1] - TITLE_GAP
+            max_h = min(max_h, ceiling - (self.stage_center[1] - self.max_h / 2))
+        return max_h, ceiling
 
     def role(self, name: str) -> str:
         return getattr(self.theme, name)
@@ -131,7 +149,7 @@ class Director:
 
         Layout and card are computed *before* materialize scatters the parts.
         """
-        self.fit(content)
+        self.fit(content, card=True)
         card = style.glass_card(content, self.theme)
         opening = style.unfold(card)
         self.scene.add(card)
@@ -233,7 +251,7 @@ class Director:
             dot = style.glow_dot(self.theme.accent, radius=0.05)
             rows.add(VGroup(dot, self.text(item, 30, width=48)).arrange(RIGHT, buff=0.3, aligned_edge=UP))
         rows.arrange(DOWN, buff=0.35, aligned_edge=LEFT)
-        self.fit(rows)
+        self.fit(rows, card=True)
         card = style.glass_card(rows, self.theme)
         opening = style.unfold(card)
         self.scene.add(card)
@@ -249,9 +267,12 @@ class Director:
         self.clear_stage()
         eq, found = build_equation(tex, self.theme.text, highlight, self.theme.accent)
         content = VGroup(eq)
-        if caption:
-            content.add(self.text(caption, 26, self.theme.muted, width=56))
-            content.arrange(DOWN, buff=0.45)
+        if caption:  # only the formula shrinks to fit: the caption keeps its readable size
+            cap = self.text(caption, 26, self.theme.muted, width=56)
+            max_h, _ = self._fit_area(card=True)
+            room = max(max_h - cap.height - 0.45, max_h / 2)  # a huge caption: fit shrinks both
+            eq.scale(min(1.0, self.max_w / eq.width, room / eq.height))
+            content.add(cap).arrange(DOWN, buff=0.45)
         self.show_on_card(content, run_time=1.3)
         spots = []
         for part in found:

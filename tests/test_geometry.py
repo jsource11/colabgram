@@ -285,7 +285,8 @@ class _LayoutScene:
         pass
 
 
-def _stage_boxes(script: dict, fmt: str, media_dir: Path) -> tuple[list[tuple[float, float, float, float]], tuple]:
+def _stages(script: dict, fmt: str, media_dir: Path) -> tuple[list, tuple]:
+    """Every stage the director clears (its end state), and the frame size."""
     from manim import config, tempconfig
 
     from colabgram.director import Director
@@ -294,21 +295,34 @@ def _stage_boxes(script: dict, fmt: str, media_dir: Path) -> tuple[list[tuple[fl
 
     register_fonts()
     normalized = normalize_script({**script, "format": fmt})
-    boxes = []
+    stages = []
     with tempconfig({**frame_settings(fmt, "draft"), "media_dir": str(media_dir)}):  # Text SVG cache
         d = Director(_LayoutScene(), normalized)
         original = d.clear_stage
 
         def clear_stage():
             if d.stage is not None:
-                s = d.stage
-                boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1]))
+                stages.append(d.stage.copy())  # before the exit sweep moves it
             original()
 
         d.clear_stage = clear_stage
         d.run(normalized["scenes"])
         frame = (config.frame_width, config.frame_height)
-    return boxes, frame
+    return stages, frame
+
+
+def _box(mob) -> tuple[float, float, float, float]:
+    return mob.get_left()[0], mob.get_right()[0], mob.get_bottom()[1], mob.get_top()[1]
+
+
+def _stage_boxes(script: dict, fmt: str, media_dir: Path) -> tuple[list[tuple[float, float, float, float]], tuple]:
+    stages, frame = _stages(script, fmt, media_dir)
+    return [_box(s) for s in stages], frame
+
+
+def _overlap(a, b) -> bool:
+    (l1, r1, b1, t1), (l2, r2, b2, t2) = _box(a), _box(b)
+    return l1 < r2 and l2 < r1 and b1 < t2 and b2 < t1
 
 
 @pytest.mark.parametrize("theme", ["aurora", "ink"])
@@ -320,6 +334,77 @@ def test_every_primitive_lays_out_inside_the_frame(tmp_path, theme, fmt):
     for left, right, bottom, top in boxes:
         assert -fw / 2 < left and right < fw / 2, (left, right)
         assert -fh / 2 < bottom and top < fh / 2, (bottom, top)
+
+
+# -- readable labels (L18: collisions and tiny text at 854x480) ------------------------
+MIN_LABEL_H = 0.4  # screen units: 24 px at 480p; the engine's floor for labels
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+@pytest.mark.parametrize("legs", [[3, 4], [5, 12]])
+def test_pythagoras_side_labels_do_not_collide(tmp_path, legs, fmt):
+    stages, _ = _stages({"scenes": [{"geometry_pythagoras": {"legs": legs}}]}, fmt, tmp_path)
+    # stage: glow, triangle, side labels, then (square, area label) per side, formula, ring
+    sides, areas = stages[0][2], [stages[0][4], stages[0][6], stages[0][8]]
+    assert len(sides) == 3
+    heights = [round(m.height, 2) for m in [*sides, *areas]]
+    assert all(h >= MIN_LABEL_H for h in heights), heights
+    for i, label in enumerate(sides):
+        for other in sides[i + 1:]:
+            assert not _overlap(label, other), (legs, i)
+        for area in areas:
+            assert not _overlap(label, area), (legs, i)
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_halving_drops_square_labels_too_small_to_read(tmp_path, fmt):
+    stages, _ = _stages({"scenes": [{"geometry_halving": {"terms": 8}}]}, fmt, tmp_path)
+    # stage: squares, then (cell, label) per term, last partial sum, total, ring
+    tags = [stages[0][2 + 2 * k] for k in range(8)]
+    shown = [t for t in tags if len(t.get_family()) > 1]
+    assert 3 <= len(shown) < 8  # 1, 1/2, 1/4 stay; the smallest squares go unlabeled
+    assert all(t.height >= MIN_LABEL_H for t in shown), [round(t.height, 2) for t in shown]
+
+
+@pytest.mark.parametrize("whole", [True, False])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_halving_total_spotlight_never_crosses_the_last_sum(tmp_path, fmt, whole):
+    stages, _ = _stages({"scenes": [{"geometry_halving": {"terms": 8, "whole": whole}}]}, fmt, tmp_path)
+    last_sum, ring = stages[0][-3], stages[0][-1]
+    # the spotlight enters from 1.6x its size (style.spotlight): clear even then
+    entering = ring.copy().scale(1.6)
+    assert entering.get_top()[1] < last_sum.get_bottom()[1], (entering.get_top()[1],
+                                                               last_sum.get_bottom()[1])
+
+
+def test_every_shipped_highlight_is_isolated_without_latex(monkeypatch):
+    """The mathtext fallback spotlights the highlighted part, never the whole equation."""
+    import warnings
+
+    from colabgram import mathtext
+    from colabgram.library import topics
+
+    monkeypatch.setattr(mathtext, "latex_available", lambda: False)
+    checked = 0
+    for topic_id, topic in topics().items():
+        for scene in topic.script["scenes"]:
+            params = scene["params"]
+            if scene["type"] != "equation" or not params["highlight"]:
+                continue
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                group, found = mathtext.build_equation(params["tex"], "#ffffff",
+                                                       params["highlight"], "#ff0000")
+            assert found and len(group) > len(found), (topic_id, params["tex"])
+            checked += 1
+    assert checked >= 8
+
+
+def test_quadratic_formula_spotlights_the_discriminant_on_its_own():
+    scenes = get_topic("quadratic_formula").script["scenes"]
+    spotlit = [s["params"] for s in scenes if s["type"] == "equation" and s["params"]["highlight"]]
+    assert spotlit == [{"tex": r"\Delta = b^2 - 4ac", "highlight": ["b^2 - 4ac"],
+                        "caption": "El discriminante decide cuántas soluciones hay"}]
 
 
 # -- templates --------------------------------------------------------------------------
