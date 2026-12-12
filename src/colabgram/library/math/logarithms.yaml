@@ -23,7 +23,6 @@ scenes:
       inverse_label: "y = \\log_2 x"
       points: [[3, 8], [8, 3]]
       x_range: [-3, 3]
-      caption: "Reflejar y = 2^x sobre y = x da y = log₂ x"
     say: "Dibujamos ye igual a dos a la equis. Si la reflejamos sobre la recta ye igual a equis, obtenemos el logaritmo en base dos. El punto tres coma ocho de la exponencial se convierte en el punto ocho coma tres del logaritmo."
   - equation:
       tex: "2^3 = 8 \\Leftrightarrow \\log_2 8 = 3"

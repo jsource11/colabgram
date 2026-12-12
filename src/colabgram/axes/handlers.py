@@ -27,6 +27,7 @@ from manim import (
     ReplacementTransform,
     Restore,
     Rotate,
+    Text,
     Transform,
     UpdateFromAlphaFunc,
     VGroup,
@@ -62,20 +63,31 @@ from .spec import (
 
 SAMPLES = 320  # points per drawn curve
 HEADER = 0.95  # height of the formula/readout band above the axes
+TALL_HEADER = 1.35  # band for tall formulas (integrals, densities): their glyphs stay readable
+CAPTION_SIZE = 30
+TICK_SIZE = 24  # ~14 px digits at 854x480
+TICK_GAP = 0.95  # minimum scene units between tick labels
+SERIES_SCALE = 0.75  # glyph scale of every term in a partial-sum header
+ROOM = 1.4  # sampling panels: headroom above the tallest bar for the panel name
 
 
 # -- layout -----------------------------------------------------------------------------
 class _Box:
     def __init__(self, center: np.ndarray, width: float, height: float, header: np.ndarray,
-                 legend_y: float = 0.0) -> None:
+                 legend_y: float = 0.0, head: float = HEADER) -> None:
         self.center, self.width, self.height, self.header = center, width, height, header
         self.legend_y = legend_y
+        self.head = head  # height of the header band
 
 
-def _layout(d: Any, caption: str | None, header: bool = False, legend: bool = False) -> tuple[_Box, Any]:
-    """Stage box for the axes, the header slot above it and the caption below it."""
+def _layout(d: Any, caption: str | None, header: bool | float = False,
+            legend: bool = False) -> tuple[_Box, Any]:
+    """Stage box for the axes, the header slot above it and the caption below it.
+
+    ``header``: True for the standard band, or the band height for taller formulas.
+    """
     theme = d.theme
-    cap = d.text(caption, 26, theme.muted, width=56) if caption else None
+    cap = d.text(caption, CAPTION_SIZE, theme.muted, width=48) if caption else None
     if cap is not None and cap.width > d.max_w:
         cap.scale_to_fit_width(d.max_w)
     cx = d.stage_center[0]
@@ -86,7 +98,7 @@ def _layout(d: Any, caption: str | None, header: bool = False, legend: bool = Fa
         bottom = cap.get_top()[1] + 0.35
     if legend:
         bottom += 0.5
-    head = HEADER if header else 0.0
+    head = (HEADER if header is True else float(header)) if header else 0.0
     plot_top = top - head - 0.15
     plot_bottom = bottom + 0.45  # x tick labels
     height = max(plot_top - plot_bottom, 1.0)
@@ -97,6 +109,7 @@ def _layout(d: Any, caption: str | None, header: bool = False, legend: bool = Fa
         height,
         np.array([cx, top - head / 2, 0.0]),
         bottom - 0.3,
+        head or HEADER,
     )
     return box, cap
 
@@ -142,7 +155,7 @@ def _palette(theme: Any, count: int) -> list[str]:
 
 def _ticks(lo: float, hi: float, length: float) -> list[float]:
     step = _nice_step(hi - lo)
-    while (hi - lo) / step * 0.65 > length:  # keep the labels apart
+    while (hi - lo) / step * TICK_GAP > length:  # fewer, larger labels kept apart
         step = _nice_step(step * 12)
     first = math.ceil(lo / step - 1e-9)
     return [k * step for k in range(first, math.floor(hi / step + 1e-9) + 1)]
@@ -168,14 +181,14 @@ def _frame(d: Any, plane: _Plane, grid: bool = True, names: bool = True) -> tupl
         if abs(x - plane.ax) < 1e-9 and plane.ax == 0.0 and plane.ay == 0.0:
             continue
         marks.add(Line(plane.p(x, plane.ay) + DOWN * 0.06, plane.p(x, plane.ay) + UP * 0.06))
-        marks.add(d.text(fmt(x), 18, theme.muted, width=200).next_to(plane.p(x, plane.ay), DOWN, buff=0.12))
+        marks.add(d.text(fmt(x), TICK_SIZE, theme.muted, width=200).next_to(plane.p(x, plane.ay), DOWN, buff=0.12))
     for y in ys:
         if abs(y - plane.ay) < 1e-9 and plane.ax == 0.0 and plane.ay == 0.0:
             continue
         marks.add(Line(plane.p(plane.ax, y) + LEFT * 0.06, plane.p(plane.ax, y) + RIGHT * 0.06))
-        marks.add(d.text(fmt(y), 18, theme.muted, width=200).next_to(plane.p(plane.ax, y), LEFT, buff=0.12))
+        marks.add(d.text(fmt(y), TICK_SIZE, theme.muted, width=200).next_to(plane.p(plane.ax, y), LEFT, buff=0.12))
     if plane.ax == 0.0 and plane.ay == 0.0:
-        marks.add(d.text("0", 18, theme.muted).next_to(plane.p(0, 0), DOWN + LEFT, buff=0.08))
+        marks.add(d.text("0", TICK_SIZE, theme.muted).next_to(plane.p(0, 0), DOWN + LEFT, buff=0.08))
     for part in marks:
         if isinstance(part, Line):
             part.set_stroke(theme.text, width=1.6, opacity=0.7)
@@ -324,7 +337,7 @@ def _math(d: Any, tex: str, color: str, height: float = 0.55) -> VGroup:
 
 
 def _header(d: Any, box: _Box, mob: Any) -> Any:
-    return _fit_into(mob, d.max_w, HEADER - 0.15, box.header)
+    return _fit_into(mob, d.max_w, box.head - 0.15, box.header)
 
 
 def _y_bounds(values: list[float], include_zero: bool = False, pad: float = 0.12) -> list[float]:
@@ -338,13 +351,58 @@ def _y_bounds(values: list[float], include_zero: bool = False, pad: float = 0.12
     return [lo - (margin if lo < 0 or not include_zero else 0.0), hi + margin]
 
 
-def _label_near_end(d: Any, curve: VMobject, label: Any, box: _Box) -> Any:
-    label.next_to(curve.get_end(), UP + LEFT, buff=0.15)
-    right = box.center[0] + box.width / 2
-    top = box.center[1] + box.height / 2
-    label.shift(LEFT * max(0.0, label.get_right()[0] - right))
-    label.shift(DOWN * max(0.0, label.get_top()[1] - top))
-    return label
+def _clash(a: Any, b: Any, pad: float = 0.06) -> bool:
+    """Do the bounding boxes of ``a`` and ``b`` overlap (with a small gap)?"""
+    return not (
+        a.get_right()[0] + pad <= b.get_left()[0] or b.get_right()[0] + pad <= a.get_left()[0]
+        or a.get_top()[1] + pad <= b.get_bottom()[1] or b.get_top()[1] + pad <= a.get_bottom()[1]
+    )
+
+
+CORNERS = (UP + LEFT, DOWN + RIGHT, UP + RIGHT, DOWN + LEFT, LEFT, RIGHT, UP, DOWN)
+
+
+def _place(label: Any, anchors: list[np.ndarray], box: _Box, avoid: list[Any],
+           paths: list[np.ndarray], directions: tuple = CORNERS) -> Any:
+    """Put ``label`` next to the first anchor/direction that stays in the box, clears every
+    mobject in ``avoid`` and covers no point of ``paths`` (curves, axes); else the least bad."""
+    left, right = box.center[0] - box.width / 2 - 0.7, box.center[0] + box.width / 2
+    bottom, top = box.center[1] - box.height / 2 - 0.45, box.center[1] + box.height / 2
+    points = np.vstack(paths) if paths else np.zeros((0, 3))
+    best: tuple[float, np.ndarray] | None = None
+    for anchor in anchors:
+        for direction in directions:
+            label.next_to(anchor, direction, buff=0.15)
+            lo, hi = label.get_corner(DOWN + LEFT), label.get_corner(UP + RIGHT)
+            outside = max(0.0, left - lo[0], hi[0] - right, bottom - lo[1], hi[1] - top)
+            covered = np.count_nonzero(
+                (points[:, 0] > lo[0] - 0.05) & (points[:, 0] < hi[0] + 0.05)
+                & (points[:, 1] > lo[1] - 0.05) & (points[:, 1] < hi[1] + 0.05)
+            )
+            cost = 1000 * outside + 100 * sum(_clash(label, m) for m in avoid) + covered
+            if cost == 0:
+                return label
+            if best is None or cost < best[0]:
+                best = (cost, label.get_center())
+    assert best is not None
+    return label.move_to(best[1])
+
+
+def _samples(mob: VMobject, count: int = 80) -> np.ndarray:
+    """Points along ``mob`` (its anchors plus evenly spread samples, for straight lines)."""
+    if not mob.has_points():
+        return np.zeros((0, 3))
+    return np.vstack([mob.points, [mob.point_from_proportion(t) for t in np.linspace(0, 1, count)]])
+
+
+def _along(curve: VMobject) -> list[np.ndarray]:
+    """Label anchors on a curve, from its end backwards."""
+    return [curve.point_from_proportion(t) for t in np.linspace(0.97, 0.1, 12)]
+
+
+def _mirrored(mob: VMobject, origin: np.ndarray) -> VMobject:
+    """Reflection of ``mob`` across the 45° line through ``origin`` (y = x on equal axes)."""
+    return mob.copy().apply_function(lambda p: origin + np.array([p[1] - origin[1], p[0] - origin[0], 0.0]))
 
 
 # -- axes ----------------------------------------------------------------------------------
@@ -373,33 +431,58 @@ def axes(
     _enter_frame(d, scenery, lines)
     stage = VGroup(scenery, lines)
 
+    numerals = VGroup()
     if quadrants and plane.ax == 0.0 and plane.ay == 0.0:
-        names = VGroup()
         for numeral, (qx, qy) in zip(("I", "II", "III", "IV"), ((1, 1), (-1, 1), (-1, -1), (1, -1))):
             x = (plane.x1 if qx > 0 else plane.x0) / 2
             y = (plane.y1 if qy > 0 else plane.y0) / 2
-            names.add(d.text(numeral, 34, theme.muted, width=200).move_to(plane.p(x, y)).set_opacity(0.6))
-        _show(d, names, 0.8, seed=2)
-        stage.add(names)
+            numerals.add(d.text(numeral, 34, theme.muted, width=200).move_to(plane.p(x, y)).set_opacity(0.6))
+        _show(d, numerals, 0.8, seed=2)
+        stage.add(numerals)
 
+    # Lay out every label first (points, curve names, y = x, the inverse) so none overlaps
+    # another, a tick, an axis name or a curve; then animate them in story order.
     colors = _palette(theme, len(curves) + 1)
-    drawn: list[VMobject] = []
-    for i, fn in enumerate(curves):
-        graph = _curve(plane, _evaluator(fn), color=colors[i])
+    drawn = [_curve(plane, _evaluator(fn), color=colors[i]) for i, fn in enumerate(curves)]
+    lo, hi = plane.x0, plane.x1
+    diagonal = _dash(plane.p(lo, lo), plane.p(hi, hi), theme.muted) if mirror else None
+    image = _mirrored(drawn[0], plane.p(lo, lo)).set_stroke(colors[len(curves)]) if mirror else None
+    paths = [_samples(m) for m in (*drawn, diagonal, image, *lines) if m is not None]
+    if guides:
+        paths += [_samples(Line(plane.p(x, y), end)) for x, y in points
+                  for end in (plane.p(x, plane.ay), plane.p(plane.ax, y))]
+    avoid = [m for m in scenery.get_family() if isinstance(m, Text)] + list(scenery[-2:]) + list(numerals)
+
+    tags = []
+    for x, y in points:
+        at = plane.p(x, y)
+        dot = style.glow_dot(theme.accent, radius=0.07).move_to(at)
+        away = (RIGHT if x >= plane.ax else LEFT) + (UP if y >= plane.ay else DOWN)
+        label = d.text(f"({fmt(x)}, {fmt(y)})", 24, theme.text, width=200)
+        _place(label, [at], box, avoid, paths, (away, *[c for c in CORNERS if not np.array_equal(c, away)]))
+        avoid += [dot[1], label]
+        tags.append(VGroup(dot, label))
+    curve_names = []
+    for i, graph in enumerate(drawn if labels else []):
+        curve_names.append(_place(_math(d, labels[i], colors[i], 0.45), _along(graph), box, avoid, paths))
+        avoid.append(curve_names[-1])
+    if mirror:
+        diagonal_name = _place(_math(d, "y = x", theme.muted, 0.4), _along(diagonal), box, avoid, paths)
+        avoid.append(diagonal_name)
+        if inverse_label:
+            inverse = _place(_math(d, inverse_label, colors[len(curves)], 0.45), _along(image), box, avoid,
+                             paths)
+
+    for i, graph in enumerate(drawn):
         stage.add(_trace(d, graph, colors[i]))
-        drawn.append(graph)
-        if labels:
-            label = _label_near_end(d, graph, _math(d, labels[i], colors[i], 0.45), box)
-            _show(d, label, 0.6, seed=i)
-            stage.add(label)
+        if curve_names:
+            _show(d, curve_names[i], 0.6, seed=i)
+            stage.add(curve_names[i])
 
     if mirror:
-        lo, hi = plane.x0, plane.x1
-        diagonal = _dash(plane.p(lo, lo), plane.p(hi, hi), theme.muted)
         d.play(style.light_trace(diagonal, theme, theme.muted, run_time=d.t(1.0)))
-        name = _math(d, "y = x", theme.muted, 0.4).next_to(diagonal.get_end(), DOWN + LEFT, buff=0.15)
-        _show(d, name, 0.5)
-        stage.add(diagonal, name)
+        _show(d, diagonal_name, 0.5)
+        stage.add(diagonal, diagonal_name)
         color = colors[len(curves)]
         image = drawn[0].copy().set_stroke(color)
         axis = (plane.p(hi, hi) - plane.p(lo, lo)) / np.linalg.norm(plane.p(hi, hi) - plane.p(lo, lo))
@@ -411,9 +494,8 @@ def axes(
         d.scene.bring_to_front(image)
         stage.add(glow, image)
         if inverse_label:
-            label = _label_near_end(d, image, _math(d, inverse_label, color, 0.45), box)
-            _show(d, label, 0.6)
-            stage.add(label)
+            _show(d, inverse, 0.6)
+            stage.add(inverse)
 
     for i, (x, y) in enumerate(points):
         at = plane.p(x, y)
@@ -424,10 +506,7 @@ def axes(
                     guide = _dash(at, end, theme.accent)
                     d.play(style.light_trace(guide, theme, theme.accent, run_time=d.t(0.5)))
                     group.add(guide)
-        dot = style.glow_dot(theme.accent, radius=0.07).move_to(at)
-        direction = (RIGHT if x >= plane.ax else LEFT) + (UP if y >= plane.ay else DOWN)
-        label = d.text(f"({fmt(x)}, {fmt(y)})", 24, theme.text, width=200).next_to(at, direction, buff=0.1)
-        tag = VGroup(dot, label)
+        tag = tags[i]
         _show(d, tag, 0.6, seed=i)
         group.add(tag)
         stage.add(group)
@@ -502,9 +581,9 @@ def axes_sweep(
         ya_c, yb_c = plane.clamp_y(ya), plane.clamp_y(yb)
         run_line = Line(plane.p(x0, ya_c), plane.p(x0 + run_dx, ya_c)).set_stroke(theme.secondary, width=3)
         rise_line = Line(plane.p(x0 + run_dx, ya_c), plane.p(x0 + run_dx, yb_c)).set_stroke(theme.accent, width=3)
-        run_tag = d.text(f"run = {fmt(run_dx)}", 20, theme.secondary, width=200)
+        run_tag = d.text(f"run = {fmt(run_dx)}", TICK_SIZE, theme.secondary, width=200)
         run_tag.next_to(run_line, DOWN if yb >= ya else UP, buff=0.08)
-        rise_tag = d.text(f"rise = {fmt(round(yb - ya, 2))}", 20, theme.accent, width=200)
+        rise_tag = d.text(f"rise = {fmt(round(yb - ya, 2))}", TICK_SIZE, theme.accent, width=200)
         rise_tag.next_to(rise_line, RIGHT, buff=0.08)
         return VGroup(run_line, rise_line, run_tag, rise_tag)
 
@@ -537,7 +616,7 @@ def axes_sweep(
             if tex:
                 text = _math(d, live_tex(tex, values), theme.text, 0.6)
                 _swap(formula, _fit_into(text.scale(height / max(text.height, 1e-6)), d.max_w,
-                                         HEADER - 0.15, box.header))
+                                         box.head - 0.15, box.header))
             if build_marker:
                 _swap(mark, build_marker(values))
                 if marker == "vertex" and len(mark):
@@ -656,7 +735,7 @@ def axes_area(
     f = _evaluator(fn)
     xs = [window[0] + (window[1] - window[0]) * i / 200 for i in range(201)]
     yr = y_range or _y_bounds([f(x) for x in xs], include_zero=True)
-    box, cap = _layout(d, caption, header=True)
+    box, cap = _layout(d, caption, header=TALL_HEADER)
     plane = _Plane(window, yr, box)
     scenery, lines = _frame(d, plane)
     _enter_frame(d, scenery, lines)
@@ -687,7 +766,7 @@ def axes_area(
         plane.p(b, plane.clamp_y(0.0)),
     ).set_fill(theme.accent, opacity=0.4).set_stroke(width=0)
     result = _header(d, box, _math(d, f"\\int_{{{fmt(a)}}}^{{{fmt(b)}}} f(x)\\,dx = {fmt(round(exact, 4))}",
-                                   theme.accent, 0.6))
+                                   theme.accent, box.head - 0.15))
     region.save_state()
     region.set_opacity(0)
     d.scene.add(region)
@@ -745,16 +824,19 @@ def axes_series(
     colors = _palette(theme, len(terms))
     formula = VGroup()
     pieces: list[Any] = []
+    if labels:  # one glyph scale for every term, as large as the header band allows
+        for k, (piece, color) in enumerate(zip(labels, colors)):
+            if k and not piece.lstrip().startswith(("-", "+")):
+                piece = "+ " + piece
+            pieces.append(build_equation(piece, color, [], theme.accent, scale=1.0)[0])
+        glyphs = min(SERIES_SCALE, (box.head - 0.15) / max(max(p.height for p in pieces), 1e-6))
+        for p in pieces:
+            p.scale(glyphs)
     total_curve: VMobject | None = None
     total_glow = VGroup()
     for k, color in enumerate(colors, 1):
         if labels:
-            piece = labels[k - 1]
-            if k > 1 and not piece.lstrip().startswith(("-", "+")):
-                piece = "+ " + piece
-            pieces.append(_math(d, piece, color, 0.5))
-            row = VGroup(*[p.copy() for p in pieces]).arrange(RIGHT, buff=0.14)
-            row = _header(d, box, row)
+            row = _series_row(d, box, pieces[:k], glyphs)
             if len(formula):
                 d.play(Transform(formula, row, rate_func=style.snap), run_time=0.7)
             else:
@@ -789,6 +871,22 @@ def axes_series(
     d.scene.wait(d.t(0.6 + (reading_time(caption) if caption else 0.0)))
 
 
+def _series_row(d: Any, box: _Box, pieces: list[Any], glyphs: float) -> VGroup:
+    """The first ``len(pieces)`` terms side by side; when they do not fit the header, the
+    oldest ones fold into a leading ⋯ so the newest terms keep their size."""
+    budget = d.max_w * 0.9
+    shown = list(pieces)
+    while True:
+        parts = [p.copy() for p in shown]
+        if len(shown) < len(pieces):
+            dots = build_equation(r"\cdots", d.theme.muted, [], d.theme.accent, scale=1.0)[0]
+            parts.insert(0, dots.scale(glyphs))
+        row = VGroup(*parts).arrange(RIGHT, buff=0.14)
+        if row.width <= budget or len(shown) == 1:
+            return _fit_into(row, budget, box.head - 0.15, box.header)
+        shown = shown[1:]
+
+
 def _dashed(mob: VMobject, color: str) -> VMobject:
     """A dashed copy of ``mob`` as one path (light_trace needs a single VMobject)."""
     from manim import DashedVMobject
@@ -801,7 +899,8 @@ def _dashed(mob: VMobject, color: str) -> VMobject:
 
 # -- axes_dist -------------------------------------------------------------------------------
 FORMULAS = {
-    "normal": r"f(x) = \frac{1}{\sigma\sqrt{2\pi}}\ e^{-\frac{(x-\mu)^2}{2\sigma^2}}",
+    # exp(...) keeps the exponent at fraction size instead of a script-size nested fraction
+    "normal": r"f(x) = \frac{1}{\sigma\sqrt{2\pi}}\,\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)",
     "binomial": r"P(X=k) = \binom{n}{k}\ p^k (1-p)^{n-k}",
     "poisson": r"P(X=k) = \frac{\lambda^k e^{-\lambda}}{k!}",
 }
@@ -822,7 +921,7 @@ def axes_dist(
 ) -> None:
     d.clear_stage()
     theme = d.theme
-    box, cap = _layout(d, caption, header=formula, legend=bool(shade))
+    box, cap = _layout(d, caption, header=TALL_HEADER if formula else False, legend=bool(shade))
     stage = VGroup()
     if kind == "normal":
         xr = [mean - 4 * sd, mean + 4 * sd]
@@ -837,12 +936,16 @@ def axes_dist(
     stage.add(scenery, lines)
 
     if formula:
-        head = _math(d, FORMULAS[kind], theme.text, 0.75)
+        head = _math(d, FORMULAS[kind], theme.text, box.head - 0.15)
         params = {"normal": f"\\mu = {fmt(mean)},\\ \\sigma = {fmt(sd)}",
                   "binomial": f"n = {n},\\ p = {fmt(p)}",
                   "poisson": f"\\lambda = {fmt(rate)}"}[kind]
-        tail = _math(d, params, theme.muted, 0.4)
-        head = _header(d, box, VGroup(head, tail).arrange(RIGHT, buff=0.5))
+        tail = _math(d, params, theme.muted, 0.5)
+        # side by side, or the parameters under the formula when that keeps it larger
+        side = VGroup(head.copy(), tail.copy()).arrange(RIGHT, buff=0.5)
+        under = VGroup(head, tail).arrange(DOWN, buff=0.12)
+        fit = [min(1.0, d.max_w / g.width, (box.head - 0.15) / g.height) for g in (side, under)]
+        head = _header(d, box, side if fit[0] >= fit[1] else under)
         _show(d, head, 0.9)
         stage.add(head)
 
@@ -942,16 +1045,18 @@ def axes_sampling(
     pool = [x for s in draw_samples(population, 1, 1500, seed + 1) for x in s]
     p_bins = 12
     p_counts = histogram(pool, p_bins, p_lo, p_hi)
-    pop_plane = _Plane([p_lo, p_hi], [0.0, max(p_counts) * 1.2], left)
+    pop_top = max(p_counts) * ROOM
+    pop_plane = _Plane([p_lo, p_hi], [0.0, pop_top], left)
     pop_scenery, pop_axes = _frame(d, pop_plane, grid=False, names=False)
     pop_bars = _bars(pop_plane, p_counts, p_lo, (p_hi - p_lo) / p_bins, theme.secondary, theme.secondary)
-    pop_name = d.text("población", 22, theme.secondary, width=200)
-    pop_name.next_to(pop_plane.p(p_hi, max(p_counts) * 1.2), DOWN + LEFT, buff=0.05)
+    pop_name = d.text("población", 26, theme.text, width=200)
+    pop_name.next_to(pop_plane.p(p_hi, pop_top), DOWN + LEFT, buff=0.05)
 
-    mean_plane = _Plane([lo, hi], [0.0, max(final) * 1.2], right)
+    mean_top = max(final) * ROOM
+    mean_plane = _Plane([lo, hi], [0.0, mean_top], right)
     mean_scenery, mean_axes = _frame(d, mean_plane, grid=False, names=False)
-    mean_name = d.text(f"medias (n = {n})", 22, theme.primary, width=200)
-    mean_name.next_to(mean_plane.p(hi, max(final) * 1.2), DOWN + LEFT, buff=0.05)
+    mean_name = d.text(f"medias (n = {n})", 26, theme.text, width=200)
+    mean_name.next_to(mean_plane.p(hi, mean_top), DOWN + LEFT, buff=0.05)
 
     _enter_frame(d, VGroup(pop_scenery, pop_bars, pop_name), pop_axes)
     _enter_frame(d, VGroup(mean_scenery, mean_name), mean_axes)

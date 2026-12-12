@@ -223,14 +223,26 @@ def sweep_frames(start: dict[str, float], steps: list[dict[str, float]]) -> list
 
 
 def blend(a: dict[str, float], b: dict[str, float], t: float) -> dict[str, float]:
-    return {k: a[k] + (b[k] - a[k]) * t for k in a}
+    # plain floats: manim rate functions return numpy scalars, whose repr ('np.float64(..)')
+    # would make ``bind`` produce an expression that no longer compiles
+    return {k: float(a[k] + (b[k] - a[k]) * t) for k in a}
+
+
+_TERM = r"[A-Za-z](?:\^(?:\{[^}]*\}|\w))?"  # a variable with an optional power: x, x^2, x^{10}
 
 
 def live_tex(tex: str, values: dict[str, float]) -> str:
-    """Formula with ``{name}`` placeholders filled by the current values (signs tidied)."""
+    """Formula with ``{name}`` placeholders filled by the current values, written as a
+    person would: signs tidied, 1x -> x, -1x -> -x, zero terms dropped (y = 0x + 3 -> y = 3)."""
     for name, value in values.items():
         tex = tex.replace("{" + name + "}", fmt(round(value, 2)))
-    return tex.replace("+ -", "- ").replace("- -", "+ ").replace("+-", "-").replace("--", "+")
+    tex = tex.replace("+ -", "- ").replace("- -", "+ ").replace("+-", "-").replace("--", "+")
+    zero = rf"0(?:{_TERM})?(?![\w.])"
+    tex = re.sub(rf"\s*[+-]\s*{zero}", "", tex)  # ... + 0, ... - 0x
+    tex = re.sub(rf"(=\s*){zero}\s*\+\s*", r"\1", tex)  # = 0x + 3 -> = 3
+    tex = re.sub(rf"(=\s*){zero}\s*-\s*", r"\1-", tex)  # = 0x^2 - 1 -> = -1
+    tex = re.sub(rf"(=\s*){zero}\s*$", r"\g<1>0", tex)  # = 0x -> = 0
+    return re.sub(r"(?<![\w.])1(?=[A-Za-z])", "", tex)  # 1x -> x, -1x -> -x
 
 
 def _check_sweep(params: dict[str, Any]) -> None:
