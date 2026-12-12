@@ -11,6 +11,7 @@ from colabgram import ScriptError, Video
 from colabgram.cli import app
 from colabgram.library import get_topic
 from colabgram.primitives import PRIMITIVES, normalize_scene
+from colabgram.mathtext import latex_available
 from colabgram.script import normalize_script, serialize_script
 
 runner = CliRunner()
@@ -370,6 +371,77 @@ def test_template_tree_scenes_build(topic_id):
             d = _fake_director("aurora", 8.0, 8 * 16 / 9)
             HANDLERS[scene["type"]](d, **scene["params"])
             assert d.stage.width <= 8.0
+
+
+# -- layout on a real title (T8b, L18): the stage keeps clear of the title and stays readable ----
+TITLE = ("Permutaciones y combinaciones", "¿Importa el orden?")
+TEMPLATE_CASES = [
+    ("tree_factor", {"number": 84, "caption": "84 = 7 × 12, y 12 = 3 × 4"}),
+    ("tree_factor", {"number": 60, "split": "smallest", "caption": "Otro camino, los mismos primos"}),
+    ("tree_choice", {"items": ["A", "B", "C"],
+                     "caption": "3 opciones para la primera, 2 para la segunda: 6 permutaciones"}),
+    ("tree_choice", {"items": ["A", "B", "C"], "combine": True,
+                     "caption": "AB y BA son la misma combinación: cada grupo aparece 2! veces"}),
+]
+
+
+def _titled(kind, raw, frame, theme="aurora"):
+    """Run the real title primitive, then ``kind``, on the fake director."""
+    from manim import tempconfig
+
+    from colabgram.director import Director
+    from colabgram.handlers import HANDLERS, load_extensions
+
+    load_extensions()
+    params = normalize_scene(0, {kind: raw})["params"]
+    with tempconfig({"frame_width": frame[0], "frame_height": frame[1]}):
+        d = _fake_director(theme, *frame)
+        d.stage_bottom = -frame[1] / 2 + 0.9
+        Director._title(d, *TITLE)
+        HANDLERS[kind](d, **params)
+    return d
+
+
+def _size(d, mob):
+    """Font size ``mob`` (a Text) shows at after the stage fit, from its first glyph."""
+    return 100 * mob[0].height / d.text(mob.text[0], 100).height
+
+
+@pytest.mark.parametrize("frame", [f for _, f in FRAMES], ids=["landscape", "vertical", "square"])
+@pytest.mark.parametrize(("kind", "raw"), TEMPLATE_CASES)
+def test_stage_card_stays_below_the_title_and_subtitle(kind, raw, frame):
+    d = _titled(kind, raw, frame)
+    assert d.stage.get_top()[1] <= d.title.get_bottom()[1] - 0.1
+
+
+READABLE = 26  # font size floor at the 854x480 landscape draft (the subtitle is 24)
+
+
+@pytest.mark.parametrize(("kind", "raw"), TEMPLATE_CASES)
+def test_labels_and_caption_stay_readable_in_landscape(kind, raw):
+    from manim import Text
+
+    d = _titled(kind, raw, FRAMES[0][1])
+    texts = [m for m in d.stage.get_family() if isinstance(m, Text)]
+    assert any("\n" in t.text or len(t.text) > 10 for t in texts)  # the caption is measured
+    for text in texts:
+        assert _size(d, text) >= READABLE, text.text
+
+
+@pytest.mark.skipif(latex_available(), reason="MathTex spaces '=' itself")
+def test_product_equation_spaces_the_equals_sign_like_the_times_signs():
+    from colabgram.tree.handlers import product_equation
+
+    eq, found = product_equation(84, "#000000", "#ff0000")
+    assert len(found) == 3
+    lhs, first, times = eq[0], eq[1], eq[2]  # '84 =', '2^2', 'x'
+    after_equals = first.get_left()[0] - lhs.get_right()[0]
+    before_times = times.get_left()[0] - first.get_right()[0]
+    assert after_equals >= before_times - 1e-6
+    # the single-digit primes share baseline and size (the 7 is not smaller or lower)
+    three, seven = found[1], found[2]
+    assert abs(three.get_bottom()[1] - seven.get_bottom()[1]) < 0.05
+    assert abs(three.height - seven.height) < 0.05 * three.height
 
 
 def test_engine_doc_covers_primitives_and_its_example_validates():

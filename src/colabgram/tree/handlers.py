@@ -27,8 +27,9 @@ from manim import (
 )
 
 from .. import style
+from ..director import CARD_MARGIN
 from ..handlers import handler
-from ..mathtext import build_equation
+from ..mathtext import build_equation, latex_available
 from .spec import (
     choice_equations,
     choice_groups,
@@ -80,9 +81,58 @@ def _show(d: Any, mob: Mobject, run_time: float, seed: int = 7) -> None:
     d.play(entrance)
 
 
+CAPTION_SIZE = 28
+SIDE_GAP = 1.0  # wide stages: between the tree and the column beside it
+
+
+def _wide(d: Any) -> bool:
+    """Landscape stage: room for a column beside the tree (a square one stacks better)."""
+    return d.max_w > 1.5 * d.max_h
+
+
+def _fit_card(d: Any, layout: Mobject) -> None:
+    """Fit ``layout`` so its glass card, not just the content, stays in the stage band.
+
+    ``d.fit`` would let the card's margin reach over the title's subtitle.
+    """
+    room_w, room_h = d.max_w - 2 * CARD_MARGIN, d.max_h - 2 * CARD_MARGIN
+    layout.scale(min(1.0, room_w / max(layout.width, 1e-6), room_h / max(layout.height, 1e-6)))
+    layout.move_to(d.stage_center)
+
+
+def _arrange(d: Any, tree: Mobject, rest: list[Mobject], buff: float) -> VGroup:
+    """Tree on top of the rest; on wide stages the rest stands in a column beside it."""
+    if rest and _wide(d):
+        column = VGroup(*rest).arrange(DOWN, buff=buff)
+        return VGroup(tree, column).arrange(RIGHT, buff=SIDE_GAP)
+    return VGroup(tree, *rest).arrange(DOWN, buff=buff)
+
+
+def _caption(d: Any, caption: str | None) -> Mobject | None:
+    if not caption:
+        return None
+    return d.text(caption, CAPTION_SIZE, d.theme.muted, width=30 if _wide(d) else 56)
+
+
+def product_equation(number: int, color: str, accent: str) -> tuple[VGroup, list[Mobject]]:
+    """``n = p^k x q x ...`` with each prime power isolated (in reveal order).
+
+    Without LaTeX each piece is set on its own and mathtext drops the space after '=',
+    so the pieces after it move right to match the gaps around the times signs.
+    """
+    terms = product_terms(number)
+    tex = f"{number} = " + " \\times ".join(terms)
+    eq, found = build_equation(tex, color, terms, accent, scale=1.4)
+    if not latex_available() and len(eq) > 2:
+        gap = (eq[2].get_left()[0] - eq[1].get_right()[0]) - (eq[1].get_left()[0] - eq[0].get_right()[0])
+        if gap > 0:
+            VGroup(*eq[1:]).shift(RIGHT * gap)
+    return eq, found
+
+
 def _open_card(d: Any, layout: Mobject) -> VGroup:
-    d.fit(layout)
-    card = style.glass_card(layout, d.theme)
+    _fit_card(d, layout)
+    card = style.glass_card(layout, d.theme, buff=CARD_MARGIN)
     opening = style.unfold(card)
     d.scene.add(card)
     d.play(opening, run_time=0.6)
@@ -133,17 +183,15 @@ def tree_factor(d: Any, number: int, split: str, product: bool, caption: str | N
     parts: list[Mobject] = [tree]
     eq, found = None, []
     if product:
-        terms = product_terms(number)
-        tex = f"{number} = " + " \\times ".join(terms)
-        eq, found = build_equation(tex, theme.text, terms, theme.accent, scale=1.4)
+        eq, found = product_equation(number, theme.text, theme.accent)
         if len(found) == len(powers):  # each prime power in its own color
             for part, (p, _) in zip(found, powers):
                 part.set_color(color_of[p])
         parts.append(eq)
-    cap = d.text(caption, 26, theme.muted, width=56) if caption else None
+    cap = _caption(d, caption)
     if cap:
         parts.append(cap)
-    layout = VGroup(*parts).arrange(DOWN, buff=0.6)
+    layout = _arrange(d, tree, parts[1:], buff=0.6)
     card = _open_card(d, layout)
 
     _show(d, labels[0], 0.9)
@@ -185,7 +233,7 @@ def tree_choice(d: Any, items: list[str], pick: int, combine: bool, caption: str
 
     root = style.glow_dot(theme.accent, radius=0.08)
     labels = [root] + [d.text(label, 36, theme.text, width=200) for label, _, _ in nodes[1:]]
-    ends = [d.text(joiner.join(o), 30, theme.text, width=200) for o in outcomes]
+    ends = [d.text(joiner.join(o), 34, theme.text, width=200) for o in outcomes]
     if sideways:
         slot = max(m.height for m in labels[1:] + ends) + 0.3
         step = max(m.width for m in labels[1:]) + 1.1
@@ -225,10 +273,10 @@ def tree_choice(d: Any, items: list[str], pick: int, combine: bool, caption: str
     else:
         holder = Rectangle(width=perm_eq.width, height=perm_eq.height)
     parts.append(holder)
-    cap = d.text(caption, 26, theme.muted, width=56) if caption else None
+    cap = _caption(d, caption)
     if cap:
         parts.append(cap)
-    layout = VGroup(*parts).arrange(DOWN, buff=0.55)
+    layout = _arrange(d, tree, parts[1:], buff=0.55)
     width = holder.width
     card = _open_card(d, layout)
     k = holder.width / width  # the fit scale: equations share the holder's slot

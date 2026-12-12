@@ -3,7 +3,8 @@
 Number lines traced by the light pen on a glass card: hops with a live equation, marked
 values, values mirrored through zero, dot groups and stacked lines for compositions.
 Layout is automatic (no screen coordinates): it fits landscape, vertical and square
-frames, and every color comes from the theme. Specs live in
+frames with the whole glass card inside the stage band (clear of the title and its
+subtitle), and every color comes from the theme. Specs live in
 `colabgram/numberline/spec.py`, render code in `colabgram/numberline/handlers.py`.
 
 ## Primitives
@@ -28,7 +29,8 @@ frames, and every color comes from the theme. Specs live in
 | `caption` | none | short line under the number line |
 
 Each group lands one dot per number (line from 0 to `max(10, total)`), its numerals light
-up, a bracket shows the group size and the running sum updates (`3 + 2 = 5`).
+up, a bracket shows the group size and the running sum updates (`3 + 2 = 5`) as the dots
+arrive, so the sum on screen always counts the dots on screen.
 
 ### `numberline_chain` (primary: `functions`)
 
@@ -42,7 +44,9 @@ up, a bracket shows the group size and the running sum updates (`3 + 2 = 5`).
 
 Stacked lines share one scale, zoomed around each value: the change Δx on the top line
 propagates down, each step labelled with its stretch factor, and the result reads
-`Δy/Δx ≈ 2.01 × 0.53 = 1.07`. Expressions must be defined along the chain.
+`Δy/Δx ≈ 2.01 × 0.53 = 1.07`. Expressions must be defined along the chain. On wide
+stages the names stand left of the lines, the stretch factors right of them and the
+caption beside the result, so the numerals stay readable at 480p.
 
 ## Example
 
