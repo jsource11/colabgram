@@ -110,9 +110,22 @@ class Director:
             line_spacing=0.9,
         )
 
-    def fit(self, mob: Mobject) -> Mobject:
-        factor = min(1.0, self.max_w / max(mob.width, 1e-6), self.max_h / max(mob.height, 1e-6))
-        return mob.scale(factor).move_to(self.stage_center)
+    def fit(self, mob: Mobject, card: bool = False) -> Mobject:
+        """Shrink ``mob`` into the stage area and center it there.
+
+        ``card``: a glass card will wrap ``mob``, so ``mob`` stays ``TITLE_GAP`` under the title
+        (the card's margin + air). Vertical/square stages already start there; the fixed
+        landscape band does not, and a tall card would cover the subtitle.
+        """
+        max_h, ceiling = self.max_h, None
+        if card and self.title is not None:
+            ceiling = self.title.get_bottom()[1] - TITLE_GAP
+            max_h = min(max_h, ceiling - (self.stage_center[1] - self.max_h / 2))
+        factor = min(1.0, self.max_w / max(mob.width, 1e-6), max_h / max(mob.height, 1e-6))
+        mob.scale(factor).move_to(self.stage_center)
+        if ceiling is not None and mob.get_top()[1] > ceiling:
+            mob.shift(DOWN * (mob.get_top()[1] - ceiling))
+        return mob
 
     def role(self, name: str) -> str:
         return getattr(self.theme, name)
@@ -131,7 +144,7 @@ class Director:
 
         Layout and card are computed *before* materialize scatters the parts.
         """
-        self.fit(content)
+        self.fit(content, card=True)
         card = style.glass_card(content, self.theme)
         opening = style.unfold(card)
         self.scene.add(card)
@@ -233,7 +246,7 @@ class Director:
             dot = style.glow_dot(self.theme.accent, radius=0.05)
             rows.add(VGroup(dot, self.text(item, 30, width=48)).arrange(RIGHT, buff=0.3, aligned_edge=UP))
         rows.arrange(DOWN, buff=0.35, aligned_edge=LEFT)
-        self.fit(rows)
+        self.fit(rows, card=True)
         card = style.glass_card(rows, self.theme)
         opening = style.unfold(card)
         self.scene.add(card)

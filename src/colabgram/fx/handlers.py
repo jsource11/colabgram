@@ -65,7 +65,7 @@ def morph(d: Any, steps: list[str], mode: str, caption: str | None) -> None:
 
     def build(source: str) -> VMobject:
         if mode == "math":
-            eq, _ = build_equation(source, theme.text, [], theme.accent, scale=3.0)
+            eq, _ = build_equation(source, theme.text, [], theme.accent)  # sized like `equation`
             return eq
         return d.text(source, 64, width=26)
 
@@ -142,7 +142,7 @@ def counter(
     if cap:
         parts.append(cap)
     layout = VGroup(*parts).arrange(DOWN, buff=0.5)
-    d.fit(layout)
+    d.fit(layout, card=True)
     k = layout[0].width / widest.width
     slot_center = layout[0].get_center()
     card = style.glass_card(layout, theme)
