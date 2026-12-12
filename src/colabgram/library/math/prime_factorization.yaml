@@ -4,7 +4,7 @@ topic:
   title: "Factorización prima"
   description: "Árboles de factores de 60 y 84: cada número compuesto se rompe hasta llegar a primos, resaltados en colores, y se escribe como producto único de potencias de primos."
   source: math_middle_prime_factorization_prime_factorization
-theme: candy
+theme: cyber
 music: curious
 voice: edge
 scenes:

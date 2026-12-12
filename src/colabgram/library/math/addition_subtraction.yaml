@@ -4,7 +4,7 @@ topic:
   title: "Sumar y restar en la recta numérica"
   description: "Una flecha salta a la derecha para sumar y a la izquierda para restar, en una recta del 0 al 20: 5 + 3 = 8 y 8 − 3 = 5, salto a salto, con la ecuación en vivo."
   source: math_primary_addition_subtraction_addition_subtraction_on_a_number_line
-theme: candy
+theme: aurora
 music: uplifting
 voice: edge
 scenes:

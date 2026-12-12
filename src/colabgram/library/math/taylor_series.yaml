@@ -4,7 +4,7 @@ topic:
   title: "Series de Taylor: aproximar con polinomios"
   description: "Polinomios de Taylor de cos(x) alrededor de x = 0: cada término nuevo, en su propio color, extiende la zona donde la aproximación coincide con la función."
   source: math_university_taylor_series_taylor_series_approximation
-theme: neon
+theme: cyber
 music: ambient
 voice: edge
 scenes:

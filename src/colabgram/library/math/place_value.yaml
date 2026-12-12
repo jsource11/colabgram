@@ -4,7 +4,7 @@ topic:
   title: "Valor posicional: unidades, decenas y centenas"
   description: "Bloques visuales: un cuadrito vale 1, una barra de diez vale 10 y un cuadrado de 10 × 10 vale 100; se construye el número 234 paso a paso."
   source: math_primary_place_value_place_value_ones_tens_hundreds
-theme: neon
+theme: aurora
 music: curious
 voice: edge
 scenes:

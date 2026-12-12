@@ -4,7 +4,7 @@ topic:
   title: "Perímetro y área"
   description: "Un punto recorre los cuatro lados de un rectángulo sumando su longitud (perímetro) y luego el interior se llena de cuadrados unidad columna a columna (área)."
   source: math_primary_perimeter_area_perimeter_vs_area
-theme: ink
+theme: aurora
 music: uplifting
 voice: edge
 scenes:

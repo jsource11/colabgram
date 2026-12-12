@@ -4,7 +4,7 @@ topic:
   title: "Contar con puntos"
   description: "Grupos de puntos aparecen sobre la recta numérica y cada punto enciende su número: contar del 1 al 10 y reconocer cantidades de un vistazo."
   source: math_primary_counting_with_dots_counting_with_dots
-theme: candy
+theme: cyber
 music: uplifting
 voice: edge
 scenes:

@@ -4,7 +4,7 @@ topic:
   title: "Distribuciones de probabilidad"
   description: "Tres distribuciones fundamentales, Normal, Binomial y Poisson, con su gráfica y su fórmula; en la Normal se sombrea la regla empírica 68-95-99,7."
   source: math_university_probability_distributions_probability_distributions
-theme: ink
+theme: aurora
 music: uplifting
 voice: edge
 scenes:

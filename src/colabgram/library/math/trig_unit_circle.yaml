@@ -4,7 +4,7 @@ topic:
   title: "Trigonometría: la circunferencia unidad"
   description: "Un punto recorre la circunferencia unidad mientras θ va de 0 a 2π; sus proyecciones vertical (seno) y horizontal (coseno) se dibujan en tiempo real y las ondas seno y coseno se trazan en un panel."
   source: math_high_school_trig_unit_circle_trigonometry_the_unit_circle
-theme: cyber
+theme: aurora
 music: focus
 voice: edge
 scenes:

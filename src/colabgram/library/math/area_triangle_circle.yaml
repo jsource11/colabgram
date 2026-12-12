@@ -4,7 +4,7 @@ topic:
   title: "Área del triángulo y del círculo"
   description: "Pruebas visuales: un triángulo es la mitad de un rectángulo (A = ½bh) y un círculo cortado en sectores se reordena en un casi-rectángulo de lados πr y r (A = πr²)."
   source: math_middle_area_triangle_circle_area_of_triangle_and_circle
-theme: ink
+theme: cyber
 music: curious
 voice: edge
 scenes:

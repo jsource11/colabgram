@@ -4,7 +4,7 @@ topic:
   title: "Números complejos como rotaciones"
   description: "En el plano complejo, multiplicar por i es girar 90°; multiplicar por e^(iθ) gira un ángulo θ, hasta llegar a e^(iπ) = -1."
   source: math_university_complex_numbers_complex_numbers_as_rotations
-theme: synth
+theme: aurora
 music: uplifting
 voice: edge
 scenes:
