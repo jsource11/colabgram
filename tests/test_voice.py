@@ -65,7 +65,7 @@ def test_bad_say_fails_before_rendering(scene, message):
 # -- S1/S2 contract: voice -------------------------------------------------------------
 def test_voice_defaults_and_shorthands():
     assert norm()["voice"] is None
-    assert norm(voice="edge")["voice"] == {"engine": "edge", "voice": "es-MX-DaliaNeural"}
+    assert norm(voice="edge")["voice"] == {"engine": "edge", "voice": "es-MX-JorgeNeural"}
     assert norm(voice="piper")["voice"] == {"engine": "piper", "voice": "es_MX-ald-medium"}
     custom = norm(voice={"engine": "edge", "voice": "es-AR-ElenaNeural"})["voice"]
     assert custom == {"engine": "edge", "voice": "es-AR-ElenaNeural"}
@@ -76,6 +76,10 @@ def test_voice_round_trips_and_collapses_defaults():
     custom = {"engine": "edge", "voice": "es-AR-ElenaNeural"}
     assert serialize_script(norm(voice=custom))["voice"] == custom
     assert "voice" not in serialize_script(norm())
+    assert serialize_script(norm(voice={"engine": "edge", "voice": "es-MX-JorgeNeural"}))["voice"] == "edge"
+    # a script that chose Dalia explicitly keeps her after the default moved to Jorge
+    dalia = {"engine": "edge", "voice": "es-MX-DaliaNeural"}
+    assert serialize_script(norm(voice=dalia))["voice"] == dalia
 
 
 def test_piper_model_path_resolves_relative_to_script(tmp_path):
@@ -114,7 +118,7 @@ def test_bad_voice_fails_before_rendering(voice, message):
 # -- S7 speed (T1) -------------------------------------------------------------------------
 def test_speed_is_kept_only_when_not_default_and_round_trips():
     fast = norm(voice={"engine": "edge", "speed": 1.25})
-    assert fast["voice"] == {"engine": "edge", "voice": "es-MX-DaliaNeural", "speed": 1.25}
+    assert fast["voice"] == {"engine": "edge", "voice": "es-MX-JorgeNeural", "speed": 1.25}
     assert normalize_script(serialize_script(fast))["voice"] == fast["voice"]
     plain = norm(voice={"engine": "piper", "speed": 1})
     assert plain["voice"] == {"engine": "piper", "voice": "es_MX-ald-medium"}
