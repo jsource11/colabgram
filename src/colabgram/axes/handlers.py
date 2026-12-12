@@ -296,9 +296,18 @@ def _edge(outside: tuple[float, float], inside: tuple[float, float], plane: _Pla
 
 
 def _swap(group: VGroup, new: VGroup) -> None:
-    """Replace the parts of an on-stage group (works when the part count changes)."""
-    group.remove(*group.submobjects)
+    """Replace the parts of an on-stage group (works when the part count changes).
+
+    During play() manim's Cairo renderer keeps the flattened family it collected at begin()
+    and draws it every frame, so a part merely removed from ``group`` would stay drawn over
+    the live ones; emptying its points takes it off screen (the camera skips pointless ones).
+    """
+    old = list(group.submobjects)  # remove() empties the list in place
+    group.remove(*old)
     group.add(*new.submobjects)
+    for part in old:
+        for member in part.get_family():
+            member.clear_points()
 
 
 def _single_path(dashes: VMobject) -> VMobject:

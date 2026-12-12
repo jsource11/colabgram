@@ -610,6 +610,42 @@ def test_sweep_moves_the_graph_and_formula_that_are_on_screen(topic_id, media):
     assert all(changed for _, changed in seen), seen
 
 
+@pytest.mark.parametrize(
+    ("topic_id", "kind", "slots"),
+    [
+        ("linear_functions", "axes_sweep", {"graph": 0, "glow": 1, "formula": 2, "marker": 3}),
+        ("quadratic_parabola", "axes_sweep", {"graph": 0, "glow": 1, "formula": 2, "marker": 3}),
+        ("derivatives", "axes_tangent", {"secant": 0, "readout": 1}),
+    ],
+)
+def test_live_step_leaves_no_ghost_of_its_start_on_screen(topic_id, kind, slots, media):
+    """L22: manim's Cairo renderer keeps the flattened family it collected at begin() as the
+    moving mobjects of the whole play() and the camera re-collects their families every frame;
+    parts swapped out of a live group must not stay drawn over the live ones."""
+    from manim import UpdateFromAlphaFunc
+    from manim.utils.family import extract_mobject_family_members
+
+    ghosts = []
+
+    def probe(scene, anims):  # noqa: ANN001
+        steps = [a for a in anims if isinstance(a, UpdateFromAlphaFunc)]
+        if not steps:
+            return
+        live = steps[0].mobject
+        moving = extract_mobject_family_members(scene.mobjects)  # kept for the whole play()
+        start = {name: {id(m) for m in live[i].family_members_with_points()} for name, i in slots.items()}
+        steps[0].interpolate(0.5)
+        drawn = {id(m) for m in extract_mobject_family_members(moving, only_those_with_points=True)}
+        for name, i in slots.items():
+            now = {id(m) for m in live[i].family_members_with_points()}
+            on_screen = drawn & (start[name] | now)
+            ghosts.append((name, len(on_screen - now), now <= drawn))
+
+    _stages(_template_scenes(topic_id, kind), "landscape", media, probe)
+    assert ghosts
+    assert all(stale == 0 and shown for _, stale, shown in ghosts), ghosts
+
+
 def _labels(mob) -> list:  # noqa: ANN001
     """Every text-like part: Text objects and formula glyph paths (build_equation leaves)."""
     from manim import Text, VMobject
