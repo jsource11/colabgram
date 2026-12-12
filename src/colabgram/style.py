@@ -10,7 +10,7 @@ plain FadeIn on flat black):
 * ``light_sweep``  – a soft band of light crosses the stage; content evaporates behind it.
 * ``soft_fade``    – the whole stage eases back a little and fades out together.
 * ``evaporate``    – content breaks into glowing particles that drift apart and fade.
-* ``stage_exit``   – the script's ``transition`` (sweep, dissolve, fade, particles).
+* ``stage_exit``   – the script's ``transition`` (sweep, dissolve, fade, particles, dissolve_particles).
 * ``constellation``– a living background of drifting, linked dots over radial light.
 * ``spotlight``    – a breathing rounded halo marks what matters.
 * ``snap``         – back-out easing with a small overshoot, used everywhere.
@@ -333,6 +333,7 @@ def stage_exit(name: str, mob: Mobject, theme: Theme) -> tuple[Animation, ...]:
         "dissolve": lambda: (dissolve(mob),),
         "fade": lambda: (soft_fade(mob),),
         "particles": lambda: evaporate(mob),
+        "dissolve_particles": lambda: (dissolve(mob), evaporate(mob)[1]),
     }
     return exits[name]()
 

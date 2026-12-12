@@ -8,7 +8,7 @@ import yaml
 from colabgram import ScriptError, Video
 from colabgram.script import dump_script, load_script, normalize_script, serialize_script
 
-TRANSITIONS = ("sweep", "dissolve", "fade", "particles")
+TRANSITIONS = ("sweep", "dissolve", "fade", "particles", "dissolve_particles")
 SCENES = [{"title": "Hola"}]
 
 
@@ -57,7 +57,7 @@ def test_video_takes_a_transition_and_round_trips(name):
     ("value", "shown"), [("x", "x"), ("Fade", "Fade"), ("", ""), (3, "3"), (None, "None")]
 )
 def test_unknown_transition_fails_before_rendering(value, shown):
-    expected = f"unknown transition '{shown}'; valid: sweep, dissolve, fade, particles"
+    expected = f"unknown transition '{shown}'; valid: sweep, dissolve, fade, particles, dissolve_particles"
     assert _error({"transition": value, "scenes": SCENES}) == expected
     with pytest.raises(ScriptError) as exc:
         Video(transition=value)
@@ -159,7 +159,7 @@ def test_director_clears_with_the_script_transition(name, layout_director, monke
 
 
 # -- examples ----------------------------------------------------------------------------------
-@pytest.mark.parametrize("name", ["dissolve", "fade", "particles"])
+@pytest.mark.parametrize("name", ["dissolve", "fade", "particles", "dissolve_particles"])
 def test_transition_example_shows_title_equation_and_plot_narrated(name):
     from pathlib import Path
 

@@ -98,11 +98,13 @@ When the next scene starts, the content on stage leaves with the script's `trans
 | `dissolve` | each element drifts up a little and fades, one after another |
 | `fade` | the whole stage eases back to 95% and fades out together |
 | `particles` | the content breaks into glowing particles that drift apart and fade |
+| `dissolve_particles` | each element drifts up and fades while shedding glowing particles (dissolve + particles) |
 
-Error: `unknown transition 'x'; valid: sweep, dissolve, fade, particles`.
+Error: `unknown transition 'x'; valid: sweep, dissolve, fade, particles, dissolve_particles`.
 Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolve.yaml),
 [`examples/transitions_fade.yaml`](../examples/transitions_fade.yaml),
-[`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml).
+[`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
+[`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
 
 ## Rendering without saturating RAM
 
