@@ -242,6 +242,10 @@ losslessly, which is what the future AI generator and canvas Studio will read an
   - **0.5.1** Computer Science
   - **0.5.2** Physics
   - **0.5.3** Chemistry, Biology and Economics
+- **Motion upgrades** (version to be scheduled):
+  - real 3D: surfaces, solids and an orbiting camera
+  - continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh
+  - finer timing control: per-step pacing and holds closer to hand-made animation
 - **0.6** `colabgram generate "prompt"`: LLM writes a validated script
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 
