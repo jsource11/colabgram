@@ -206,60 +206,17 @@ def test_light_sweep_animates_the_mobject_already_on_stage():
 
 
 # -- morph layout (T8b, S6): steps sized like an equation, on a padded card ---------------
-class _LayoutScene:
-    def __init__(self):
-        from types import SimpleNamespace
-
-        self.mobjects = []
-        self.renderer = SimpleNamespace(time=0.0)
-        self.camera = SimpleNamespace(background_color=None)
-
-    def add(self, *mobs):
-        self.mobjects.extend(mobs)
-
-    def remove(self, *mobs):
-        self.mobjects = [m for m in self.mobjects if m not in mobs]
-
-    def bring_to_front(self, *mobs):
-        self.remove(*mobs)
-        self.add(*mobs)
-
-    def wait(self, *_args, **_kwargs):
-        pass
-
-    def replace(self, old, new):
-        self.remove(old)
-        self.add(new)
-
-    def get_mobject_family_members(self):
-        return [part for mob in self.mobjects for part in mob.get_family()]
-
-
-def _laid_out(fmt, scenes):
+def _laid_out(make, fmt, scenes):
     """(director, copy of the stage after each scene) of ``scenes`` laid out in ``fmt``; no frames."""
     from manim import tempconfig
-    from manim.animation.animation import prepare_animation
 
-    from colabgram.director import Director
-    from colabgram.fonts import register_fonts
     from colabgram.handlers import HANDLERS
     from colabgram.render import frame_settings
 
-    register_fonts()  # as render does: Pango must see the bundled fonts before any Text
     script = normalize_script({"format": fmt, "scenes": scenes})
     stages = []
     with tempconfig(frame_settings(fmt, "draft")):
-        d = Director(_LayoutScene(), script)
-
-        def play(*anims, run_time=None):
-            for anim in map(prepare_animation, anims):
-                anim._setup_scene(d.scene)
-                anim.begin()
-                anim.interpolate(1.0)
-                anim.finish()
-                anim.clean_up_from_scene(d.scene)
-
-        d.play = play
+        d = make(script)
         for item in script["scenes"]:
             builtin = getattr(d, f"_{item['type']}", None)
             if builtin is not None:
@@ -270,8 +227,8 @@ def _laid_out(fmt, scenes):
     return d, stages
 
 
-def test_morph_math_step_is_as_large_as_the_same_equation():
-    _, (eq_stage, morph_stage) = _laid_out("landscape", [{"equation": "c^2"}, {"morph": ["a^2 + b^2", "c^2"]}])
+def test_morph_math_step_is_as_large_as_the_same_equation(layout_director):
+    _, (eq_stage, morph_stage) = _laid_out(layout_director, "landscape", [{"equation": "c^2"}, {"morph": ["a^2 + b^2", "c^2"]}])
     equation, step = eq_stage[1], morph_stage[1]
     assert step.height == pytest.approx(equation.height, rel=1e-3)
     assert step.width == pytest.approx(equation.width, rel=1e-3)
@@ -282,13 +239,13 @@ MORPH_TOPICS = ["percentage", "perimeter_area", "quadratic_formula"]
 
 @pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
 @pytest.mark.parametrize("topic_id", MORPH_TOPICS)
-def test_template_morph_steps_are_never_larger_than_an_equation_and_keep_padding(topic_id, fmt):
+def test_template_morph_steps_are_never_larger_than_an_equation_and_keep_padding(topic_id, fmt, layout_director):
     from colabgram.library import get_topic
     from colabgram.mathtext import build_equation
 
     scenes = get_topic(topic_id).script["scenes"]
     raw = [{s["type"]: s["params"]} for s in scenes if s["type"] in ("title", "morph")]
-    d, stages = _laid_out(fmt, raw)
+    d, stages = _laid_out(layout_director, fmt, raw)
     morphs = [(s, st) for s, st in zip(raw, stages) if "morph" in s]
     assert morphs
     for scene, stage in morphs:
@@ -301,8 +258,8 @@ def test_template_morph_steps_are_never_larger_than_an_equation_and_keep_padding
         assert -d.max_w / 2 - 0.45 - 1e-3 <= card.get_left()[0] and card.get_right()[0] <= d.max_w / 2 + 0.45 + 1e-3
 
 
-def test_text_morph_keeps_its_size():
-    d, (stage,) = _laid_out("landscape", [{"morph": {"steps": ["hello", "world"], "mode": "text"}}])
+def test_text_morph_keeps_its_size(layout_director):
+    d, (stage,) = _laid_out(layout_director, "landscape", [{"morph": {"steps": ["hello", "world"], "mode": "text"}}])
     from manim import tempconfig
 
     from colabgram.render import frame_settings

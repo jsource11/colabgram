@@ -21,11 +21,13 @@ from .themes import (
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "export", "scenes",
+    "export", "transition", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
 EXPORTS = ("gif", "thumbnail")  # extra files written next to the mp4
+TRANSITIONS = ("sweep", "dissolve", "fade", "particles")  # how a scene's content leaves
+DEFAULT_TRANSITION = "sweep"
 EDGE_VOICE = re.compile(r"[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)?-\w+Neural")
 PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
@@ -327,6 +329,9 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     if not isinstance(fmt, str) or fmt not in FORMATS:
         raise ScriptError(f"unknown format '{fmt}'; valid: {', '.join(FORMATS)}")
     export = normalize_export(data.get("export"))
+    transition = data.get("transition", DEFAULT_TRANSITION)
+    if not isinstance(transition, str) or transition not in TRANSITIONS:
+        raise ScriptError(f"unknown transition '{transition}'; valid: {', '.join(TRANSITIONS)}")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -341,6 +346,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "subtitles": subtitles,
         "format": fmt,
         "export": export,
+        "transition": transition,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
 
@@ -366,6 +372,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["format"] = script["format"]
     if script.get("export"):
         out["export"] = list(script["export"])
+    if script.get("transition", DEFAULT_TRANSITION) != DEFAULT_TRANSITION:
+        out["transition"] = script["transition"]
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

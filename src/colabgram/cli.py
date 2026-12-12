@@ -153,7 +153,7 @@ def library(
     ctx: typer.Context,
     category: str = typer.Option(None, "--category", "-c", help="Only this category."),
     level: str = typer.Option(
-        None, "--level", "-l", help="Only this level: primary, middle, high_school, university."
+        None, "--level", "-l", help="Only this level: primary, middle, high_school, university, software_engineer."
     ),
 ) -> None:
     """List the library topics (id, category, level, title)."""

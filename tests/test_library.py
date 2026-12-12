@@ -78,9 +78,9 @@ def test_loader_reads_a_valid_template(tmp_path):
     ("old", "new", "message"),
     [
         ("topic:\n  category: math\n", "topic:\n  category: art\n",
-         "un_tema.yaml: unknown category 'art'; valid: math"),
+         "un_tema.yaml: unknown category 'art'; valid: math, cs"),
         ("level: middle", "level: phd",
-         "un_tema.yaml: unknown level 'phd'; valid: primary, middle, high_school, university"),
+         "un_tema.yaml: unknown level 'phd'; valid: primary, middle, high_school, university, software_engineer"),
         ('  title: "Un tema"\n', "", "un_tema.yaml: topic is missing 'title'"),
         ('  title: "Un tema"\n', '  title: "Un tema"\n  author: me\n',
          "un_tema.yaml: unknown topic key 'author'; valid: category, level, title, description, source"),
@@ -131,9 +131,9 @@ def test_library_filters_by_category_and_level():
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["--category", "art"], "error: unknown category 'art'; valid: math\n"),
+        (["--category", "art"], "error: unknown category 'art'; valid: math, cs\n"),
         (["--level", "phd"],
-         "error: unknown level 'phd'; valid: primary, middle, high_school, university\n"),
+         "error: unknown level 'phd'; valid: primary, middle, high_school, university, software_engineer\n"),
     ],
 )
 def test_library_rejects_unknown_filters(args, message):
@@ -193,3 +193,34 @@ def test_existing_cli_commands_unchanged():
     result = runner.invoke(app, ["primitives"])
     assert result.exit_code == 0
     assert "params: tex*, highlight, caption" in result.stdout
+
+
+# --- v0.5.1: Computer Science category and the software_engineer level ------------
+
+
+def test_cs_category_and_software_engineer_level_are_known_in_order():
+    assert CATEGORIES == ("math", "cs")
+    assert LEVELS == ("primary", "middle", "high_school", "university", "software_engineer")
+
+
+def test_loader_accepts_a_cs_software_engineer_template(tmp_path):
+    folder = tmp_path / "cs"
+    folder.mkdir()
+    text = VALID.replace("category: math", "category: cs").replace("level: middle", "level: software_engineer")
+    assert text != VALID
+    topic = load_topic_file(write(folder, text))
+    assert (topic.category, topic.level) == ("cs", "software_engineer")
+
+
+def test_topics_filter_by_cs_and_software_engineer_lists_nothing_yet():
+    assert topics(category="cs") == {}
+    assert topics(level="software_engineer") == {}
+    assert list(topics(category="math")) == list(topics())  # math order is unchanged
+
+
+@pytest.mark.parametrize("args", [["--category", "cs"], ["-c", "cs", "-l", "software_engineer"]])
+def test_library_cli_lists_no_cs_topic_yet_without_error(args):
+    result = runner.invoke(app, ["library", *args])
+    assert result.exit_code == 0
+    assert result.stdout == ""
+    assert result.stderr == ""

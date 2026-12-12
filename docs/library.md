@@ -32,8 +32,8 @@ clg library new percentage --force  # overwrite an existing file
 
 | Option | What it does |
 |---|---|
-| `--category`, `-c` | only this category: `math` |
-| `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university` |
+| `--category`, `-c` | only this category: `math`, `cs` (Computer Science, no topic yet) |
+| `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university`, `software_engineer` |
 | `--force` | (`library new`) overwrite an existing file |
 
 Real output of `clg library --level primary`:
@@ -49,8 +49,8 @@ place_value              math     primary      Valor posicional: unidades, decen
 shapes_symmetry          math     primary      Formas y simetría
 ```
 
-Topics are ordered by category, then level (`primary`, `middle`, `high_school`,
-`university`), then id. `clg library` without filters prints all 34 (full list in
+Topics are ordered by category (`math`, then `cs`), then level (`primary`, `middle`,
+`high_school`, `university`, `software_engineer`), then id. `clg library` without filters prints all 34 (full list in
 [Math topics](#math-topics)).
 
 Copying a topic, then checking and rendering the copy:
@@ -71,7 +71,7 @@ Errors exit with code 1 and say what to do:
 $ clg library new pitagoras
 error: unknown topic 'pitagoras'; list them with: clg library
 $ clg library --level college
-error: unknown level 'college'; valid: primary, middle, high_school, university
+error: unknown level 'college'; valid: primary, middle, high_school, university, software_engineer
 ```
 
 ## Editing a copied topic
@@ -163,8 +163,8 @@ scenes:
 
 | `topic:` key | Value |
 |---|---|
-| `category` | `math` (must match the folder the file is in) |
-| `level` | `primary`, `middle`, `high_school` or `university` (AnimG's audiences) |
+| `category` | `math` or `cs` (must match the folder the file is in) |
+| `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (AnimG's audiences; Computer Science uses `software_engineer` instead of `university`) |
 | `title` | Spanish title shown by `clg library` |
 | `description` | what the topic shows |
 | `source` | the AnimG library slug the topic is based on |

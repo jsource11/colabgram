@@ -1,6 +1,7 @@
 """Director: turns normalized scenes into choreography on a Manim scene.
 
-Layout is automatic: a title band pinned at the top and a single *stage* below it.
+Layout is automatic: a title shows at the top during its own scene, with the single *stage*
+below it; when the next scene starts the title leaves and the stage takes the whole frame.
 Each content primitive replaces the stage (the old content dissolves).
 """
 
@@ -40,6 +41,7 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
+from .script import DEFAULT_TRANSITION
 from .themes import DEFAULT_BACKGROUND, resolve_theme
 from .voice.subtitles import burn_band
 
@@ -48,6 +50,8 @@ VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next sce
 LANDSCAPE_FRAME_WIDTH = 8 * 16 / 9  # scene units across a 16:9 frame
 TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's margin + air
 CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
+SAFE_MARGIN = 0.9  # frame edge to the stage fit area (top and bottom): a card's margin + air
+TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landscape, at most)
 
 
 def wrap_width(width: int, frame_width: float) -> int:
@@ -72,17 +76,16 @@ class Director:
         self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
         self.theme = resolve_theme(script)
         self.pace = script["pace"]
+        self.transition = script.get("transition", DEFAULT_TRANSITION)  # how the stage leaves
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
-        self.stage_center = DOWN * 0.55
         self.max_w = config.frame_width - 1.6
-        self.max_h = config.frame_height - 2.9
         half = config.frame_height / 2
-        self.stage_bottom = -half + 0.9  # the default bottom margin
+        self.stage_bottom = -half + SAFE_MARGIN
         if script.get("subtitles") == "burn":  # keep the burned-subtitle band free
             zone = burn_band(config.frame_width, config.frame_height) + CARD_MARGIN
             self.stage_bottom = max(self.stage_bottom, -half + zone)
-            self._stage_area(half - 2.0)
+        self._stage_area(half - SAFE_MARGIN)  # no title shows: the whole frame
 
         load_extensions()
         scene.camera.background_color = self.theme.background
@@ -110,15 +113,18 @@ class Director:
             line_spacing=0.9,
         )
 
-    def fit(self, mob: Mobject, card: bool = False) -> Mobject:
+    def fit(self, mob: Mobject, card: bool = False, margin: float = 0.0) -> Mobject:
         """Shrink ``mob`` into the stage area and center it there.
 
         ``card``: a glass card will wrap ``mob``, so ``mob`` stays ``TITLE_GAP`` under the title
         (the card's margin + air). Vertical/square stages already start there; the fixed
         landscape band does not, and a tall card would cover the subtitle.
+        ``margin``: room kept free on every side of ``mob`` inside the stage area, so a glass
+        card of ``CARD_MARGIN`` around it, not just the content, stays inside the stage band.
         """
         max_h, ceiling = self._fit_area(card)
-        factor = min(1.0, self.max_w / max(mob.width, 1e-6), max_h / max(mob.height, 1e-6))
+        room_w, room_h = self.max_w - 2 * margin, max_h - 2 * margin
+        factor = min(1.0, room_w / max(mob.width, 1e-6), room_h / max(mob.height, 1e-6))
         mob.scale(factor).move_to(self.stage_center)
         if ceiling is not None and mob.get_top()[1] > ceiling:
             mob.shift(DOWN * (mob.get_top()[1] - ceiling))
@@ -140,9 +146,17 @@ class Director:
 
     def clear_stage(self) -> None:
         if self.stage is not None:
-            self.play(*style.light_sweep(self.stage, self.theme), run_time=0.9)
+            self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=0.9)
             self._remove(self.stage)
             self.stage = None
+
+    def retire_title(self) -> None:
+        """The title evaporates and the stage takes the whole frame again."""
+        if self.title is not None:
+            self.play(style.dissolve(self.title), run_time=0.7)
+            self._remove(self.title)
+            self.title = None
+        self._stage_area(config.frame_height / 2 - SAFE_MARGIN)
 
     def show_on_card(self, content: Mobject, run_time: float = 1.2) -> None:
         """Fit ``content``, unfold a glass card around it, then materialize it.
@@ -165,6 +179,8 @@ class Director:
             if self.on_scene is not None:
                 self.on_scene(index, item)
             start = self.scene.renderer.time
+            if item["type"] != "title":
+                self.retire_title()  # a title shows only during its own scene
             try:
                 builtin = getattr(self, f"_{item['type']}", None)
                 if builtin is not None:
@@ -181,9 +197,7 @@ class Director:
                     self.scene.wait(remaining)
             self.scene_ends.append(self.scene.renderer.time)
         self.clear_stage()
-        if self.title is not None:
-            self.play(style.dissolve(self.title), run_time=0.7)
-            self._remove(self.title)
+        self.retire_title()
         self.scene.wait(self.t(0.4))
 
     # -- primitives ---------------------------------------------------------------
@@ -225,13 +239,15 @@ class Director:
         self.title = group
 
     def _stage_below(self, title: Mobject) -> None:
-        """Vertical/square frames: the stage starts under the title, whose lines wrap there.
+        """While a title shows the stage starts under it.
 
-        Landscape keeps its fixed title band.
+        Landscape keeps its fixed title band; vertical/square frames, where the title's lines
+        wrap, start under the title's bottom.
         """
-        if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
-            return
-        self._stage_area(min(config.frame_height / 2 - 2.0, title.get_bottom()[1] - TITLE_GAP))
+        top = config.frame_height / 2 - TITLE_BAND
+        if config.frame_width < LANDSCAPE_FRAME_WIDTH - 1e-6:
+            top = min(top, title.get_bottom()[1] - TITLE_GAP)
+        self._stage_area(top)
 
     def _stage_area(self, top: float) -> None:
         """Stage fit area from ``top`` down to ``stage_bottom``."""

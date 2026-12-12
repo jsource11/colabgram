@@ -90,16 +90,6 @@ def _wide(d: Any) -> bool:
     return d.max_w > 1.5 * d.max_h
 
 
-def _fit_card(d: Any, layout: Mobject) -> None:
-    """Fit ``layout`` so its glass card, not just the content, stays in the stage band.
-
-    ``d.fit`` would let the card's margin reach over the title's subtitle.
-    """
-    room_w, room_h = d.max_w - 2 * CARD_MARGIN, d.max_h - 2 * CARD_MARGIN
-    layout.scale(min(1.0, room_w / max(layout.width, 1e-6), room_h / max(layout.height, 1e-6)))
-    layout.move_to(d.stage_center)
-
-
 def _arrange(d: Any, tree: Mobject, rest: list[Mobject], buff: float) -> VGroup:
     """Tree on top of the rest; on wide stages the rest stands in a column beside it."""
     if rest and _wide(d):
@@ -131,7 +121,7 @@ def product_equation(number: int, color: str, accent: str) -> tuple[VGroup, list
 
 
 def _open_card(d: Any, layout: Mobject) -> VGroup:
-    _fit_card(d, layout)
+    d.fit(layout, margin=CARD_MARGIN)  # the card, not just the content, stays in the band
     card = style.glass_card(layout, d.theme, buff=CARD_MARGIN)
     opening = style.unfold(card)
     d.scene.add(card)

@@ -1,0 +1,15 @@
+# colabgram render examples/transitions_dissolve.yaml -q draft
+# S4: how each scene leaves with `transition: dissolve` (cada elemento sube un poco y se desvanece).
+theme: aurora
+transition: dissolve
+scenes:
+  - title: { text: "Salida: disolver", subtitle: "Así se va cada escena" }
+    say: "Mira cómo se va cada escena: cada elemento sube un poco y se desvanece."
+  - equation:
+      tex: "a^2 + b^2 = c^2"
+      caption: "El teorema de Pitágoras"
+    say: "Primero, una ecuación: el teorema de Pitágoras."
+  - plot: { fn: "sin(x)", range: [-3.14, 3.14], label: "\\sin x" }
+    say: "Después, la gráfica del seno."
+  - text: "Elige la salida que más te guste."
+    say: "Elige la salida que más te guste."
