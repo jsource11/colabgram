@@ -53,6 +53,8 @@ from .spec import (
 POLYGONS = {"triangle": (3, 90), "square": (4, 45), "pentagon": (5, 90), "hexagon": (6, 0),
             "octagon": (8, 22.5)}
 RADIUS = 2.0  # circumradius of every shape in unit coordinates
+LABEL_H = 0.42  # screen units (~25 px at 480p): labels smaller than this are not drawn
+PAD = 0.08  # screen units between a side and its label
 
 
 # -- shared pieces -----------------------------------------------------------------
@@ -74,6 +76,11 @@ def _fit(director, layout: VGroup) -> Callable[[Any], np.ndarray]:  # noqa: ANN0
 def _tex(tex: str, color: str, height: float) -> VGroup:
     mob, _ = build_equation(tex, color, [], color)
     return mob.scale_to_fit_height(height)
+
+
+def _reach(mob: VMobject, direction: np.ndarray) -> float:
+    """Half the extent of ``mob``'s box along the unit ``direction``."""
+    return (mob.width * abs(direction[0]) + mob.height * abs(direction[1])) / 2
 
 
 def _side_by_side(director, figure: VGroup, panel: VGroup, buff: float = 0.8) -> VGroup:  # noqa: ANN001
@@ -373,20 +380,7 @@ def geometry_pythagoras(director, legs: list[int], grid: bool) -> None:  # noqa:
         else:
             grids.add(VGroup())
     hyp = hypotenuse_tex(a, b)
-    side_h = max(0.35, min(a, b) * 0.22)
-    sides = VGroup(
-        _tex(str(a), theme.text, side_h).move_to((C + A) / 2 + UP * side_h * 0.9),
-        _tex(str(b), theme.text, side_h).move_to((C + B) / 2 + RIGHT * side_h * 0.9),
-        _tex(hyp, theme.text, side_h).move_to((A + B) / 2 - normal * side_h * 1.1),
-    )
-    areas = VGroup(*[
-        _tex(str(value), col, max(0.4, side * 0.28)).move_to(Polygon(*pts).get_center())
-        for value, col, side, pts in zip((a * a, b * b, c2), colors, (a, b, c), corners)
-    ])
-    for area, side in zip(areas, (a, b, c)):
-        if area.width > side * 0.8:
-            area.scale_to_fit_width(side * 0.8)
-    figure = VGroup(squares, grids, triangle, sides, areas)
+    figure = VGroup(squares, grids, triangle)
     hyp_sq = f"({hyp})^2" if hyp.startswith("\\") else f"{hyp}^2"
     formula = VGroup(
         _tex("a^2 + b^2 = c^2", theme.text, 1.0),
@@ -395,6 +389,31 @@ def geometry_pythagoras(director, legs: list[int], grid: bool) -> None:  # noqa:
     ).arrange(DOWN, buff=0.5)
     formula.scale_to_fit_height(figure.height * 0.45)
     _fit(director, _side_by_side(director, figure, formula, buff=1.2))
+    C, A, B = triangle.get_vertices()  # now on screen
+    unit = float(np.linalg.norm(A - C)) / a
+    # Labels are sized on screen. A side length hugs its side inside the square (the
+    # triangle is too small to hold three labels) and the area takes the depth left over;
+    # when that depth is too thin for a readable area, a leg's length moves into the triangle.
+    sides, areas = VGroup(), VGroup()
+    for (p, q), out, side, length, value, col, leg in zip(
+        ((C, A), (B, C), (A, B)), (DOWN, LEFT, normal), (a, b, c), (str(a), str(b), hyp),
+        (a * a, b * b, c2), colors, (True, True, False),
+    ):
+        depth, mid = side * unit, (p + q) / 2
+        label = _tex(length, theme.text, LABEL_H)
+        reach = _reach(label, out)
+        start = 2 * PAD + 2 * reach
+        if leg and depth - start - PAD < 2 * _reach(_tex(str(value), col, LABEL_H), out):
+            label.move_to(mid - out * (PAD + reach))
+            start = PAD
+        else:
+            label.move_to(mid + out * (PAD + reach))
+        sides.add(label.set_z_index(1))  # above the square that grows under it
+        room = depth - start - PAD
+        area = _tex(str(value), col, max(LABEL_H, depth * 0.28))
+        fit = min(1.0, room / max(2 * _reach(area, out), 1e-6), depth * 0.8 / max(area.width, 1e-6))
+        area.scale(fit).move_to(mid + out * (start + room / 2))
+        areas.add(area if area.height >= LABEL_H * 0.95 else VGroup())
 
     glow = _trace(director, triangle, theme.text, fill=0.1)
     _show(director, sides, seconds=0.7)
@@ -405,7 +424,8 @@ def geometry_pythagoras(director, legs: list[int], grid: bool) -> None:  # noqa:
         grow = _grow_from_side(piece, anchor, normal_k)
         director.scene.add(piece)
         director.play(grow, run_time=1.0)
-        _show(director, areas[k], seconds=0.6, seed=k)
+        if areas[k].family_members_with_points():
+            _show(director, areas[k], seconds=0.6, seed=k)
         stage.add(piece, areas[k])
     for row in formula:
         _show(director, row, seconds=0.8)
@@ -569,7 +589,7 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
     cells, tags = VGroup(), VGroup()
     if whole:
         cells.add(squares[0].copy().set_stroke(width=0))
-        tags.add(_tex("1", theme.text, 0.6).move_to(squares[0]))
+        tags.add(_tex("1", theme.text, 0.9).move_to(squares[0]))
     for k in range(1, (terms - 1 if whole else terms) + 1):
         left, top, w, h = region
         if k % 2:  # split vertically: the left half
@@ -579,7 +599,7 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
             cell = Rectangle(width=w, height=h / 2).move_to([left + w / 2, top - h / 4, 0])
             region = [left, top - h / 2, w, h / 2]
         cells.add(cell.set_stroke(theme.background, width=2))
-        tag = _tex(rf"\frac{{1}}{{{2 ** k}}}", theme.text, min(0.55, cell.height * 0.45))
+        tag = _tex(rf"\frac{{1}}{{{2 ** k}}}", theme.text, min(0.9, cell.height * 0.45))
         if tag.width > cell.width * 0.8:
             tag.scale_to_fit_width(cell.width * 0.8)
         tags.add(tag.move_to(cell))
@@ -595,16 +615,22 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
     ])
     for reading in readings:
         reading.move_to(ORIGIN)
-    bottom = VGroup(readings, total).arrange(DOWN, buff=0.4)
-    bottom.scale_to_fit_width(min(bottom.width, squares.width * 1.4))
+    shrink = min(1.0, squares.width * 1.4 / max(readings.width, total.width))
+    readings.scale(shrink)
+    total.scale(shrink)
+    # the total's spotlight enters at 1.6x (style.spotlight): leave it room under the last sum
+    bottom = VGroup(readings, total).arrange(DOWN, buff=0.3 * total.height + 0.45)
     _fit(director, VGroup(VGroup(squares, cells, tags), bottom).arrange(DOWN, buff=0.6))
+    for k, tag in enumerate(tags):  # a square too small for a readable label stays bare
+        if tag.height < LABEL_H:
+            tags.submobjects[k] = VGroup()
 
     director.play(*[style.light_trace(sq, theme, theme.text, run_time=director.t(1.0)) for sq in squares])
     stage = VGroup(squares)
     shown = None
     for i, (cell, tag, reading) in enumerate(zip(cells, tags, readings)):
         anims = [style.materialize(m, run_time=director.t(0.6), seed=i + j)
-                 for j, m in enumerate((cell, tag, reading))]
+                 for j, m in enumerate((cell, tag, reading)) if m.family_members_with_points()]
         if shown is not None:
             anims.append(style.dissolve(shown, run_time=director.t(0.4)))
         director.scene.add(cell, tag, reading)

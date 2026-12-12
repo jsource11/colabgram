@@ -360,6 +360,40 @@ def test_extreme_sizes_fit_a_vertical_frame(tmp_path):
     _assert_inside(boxes, frame, 4)
 
 
+@pytest.mark.parametrize("topic_id", sorted(TEMPLATES))
+def test_template_captions_keep_their_readable_size(tmp_path, topic_id):
+    """L18: no scene shrinks its caption below the size it was written at (854x480)."""
+    from manim import Text, tempconfig
+
+    from colabgram.director import Director
+    from colabgram.fonts import register_fonts
+    from colabgram.handlers import HANDLERS
+    from colabgram.render import frame_settings
+    from colabgram.script import serialize_script
+
+    register_fonts()
+    script = normalize_script({**serialize_script(get_topic(topic_id).script), "format": "landscape"})
+    checked = 0
+    with tempconfig({**frame_settings("landscape", "draft"), "media_dir": str(tmp_path)}):
+        d = Director(_LayoutScene(), script)
+        for item in script["scenes"]:
+            builtin = getattr(d, f"_{item['type']}", None)
+            if builtin is not None:
+                builtin(**item["params"])
+            else:
+                HANDLERS[item["type"]](d, **item["params"])
+            caption = item["params"].get("caption")
+            if not caption:
+                continue
+            natural = d.text(caption, 26, d.theme.muted, width=56)
+            shown = [m for m in d.stage.get_family()
+                     if isinstance(m, Text) and m.original_text == natural.original_text]
+            assert shown, (topic_id, caption)
+            assert shown[0].height >= 0.9 * natural.height, (topic_id, caption)
+            checked += 1
+    assert checked
+
+
 # -- docs ------------------------------------------------------------------------------------
 def test_engine_doc_lists_every_primitive_and_param():
     doc = (ROOT / "docs/engines/grid.md").read_text(encoding="utf-8")

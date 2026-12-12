@@ -43,6 +43,8 @@ Templates: `clock_reading`.
 ## `geometry_pythagoras`
 
 Squares grow on the sides of a right triangle; their areas and `a² + b² = c²` appear beside it.
+Each side length sits inside its square, next to the side (a leg's length moves into the
+triangle when its square is too thin to also hold the area), so no two labels overlap.
 
 | Param | Default | Notes |
 |---|---|---|
@@ -73,6 +75,7 @@ Templates: `area_triangle_circle`.
 ## `geometry_halving`
 
 A unit square halved again and again; each piece is a term and the partial sum updates live.
+Pieces too small for a readable fraction (under ~25 px at 480p) are left unlabeled.
 
 | Param | Default | Notes |
 |---|---|---|

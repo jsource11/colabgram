@@ -29,6 +29,10 @@ scenes:
     say: "Sacamos raíz cuadrada, sin olvidar el más o menos, y despejamos equis."
   - equation:
       tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+      caption: "La fórmula general"
+    say: "Esta es la fórmula general: sirve para cualquier ecuación de segundo grado."
+  - equation:
+      tex: "\\Delta = b^2 - 4ac"
       highlight: ["b^2 - 4ac"]
       caption: "El discriminante decide cuántas soluciones hay"
-    say: "Esta es la fórmula general. Lo que está dentro de la raíz, el discriminante, dice si hay dos soluciones, una o ninguna real."
+    say: "Lo que está dentro de la raíz, b cuadrado menos cuatro a c, se llama discriminante. Si es positivo hay dos soluciones reales, si es cero hay una, y si es negativo no hay ninguna real."
