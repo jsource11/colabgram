@@ -45,7 +45,7 @@ LANE = {"mass": 1.0, "v0": 0.0, "force": 0.0, "friction": 0.0, "body": "block", 
 def test_motion_primitives_are_registered_prefixed_and_listed():
     from colabgram.motion.spec import PRIMITIVES as OWN
 
-    assert tuple(p.name for p in OWN) == NAMES
+    assert tuple(p.name for p in OWN)[:6] == NAMES  # synced displays follow (test_motion_synced.py)
     assert set(NAMES) <= set(PRIMITIVES)
     result = runner.invoke(app, ["primitives"])
     assert result.exit_code == 0

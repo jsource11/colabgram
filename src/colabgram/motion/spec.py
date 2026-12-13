@@ -449,6 +449,97 @@ def orbit_lines(mass: float, speed: float, radius: float) -> list[str]:
     ]
 
 
+# -- motion_ramp: work and energy ----------------------------------------------------------------------
+def ramp(height: float, angle: float, g: float) -> dict[str, float]:
+    """Slope length, acceleration along it, time to the bottom and the speed there (no
+    friction: all the potential energy becomes kinetic, whatever the slope)."""
+    sin = math.sin(math.radians(angle))
+    length, accel = height / sin, g * sin
+    return {"length": length, "accel": accel, "time": math.sqrt(2 * length / accel),
+            "speed": math.sqrt(2 * g * height)}
+
+
+def ramp_state(mass: float, height: float, angle: float, g: float, t: float) -> dict[str, float]:
+    """Distance run along the slope, height, speed and the energies (J) at ``t``; the ball
+    stays at the bottom after it arrives."""
+    r = ramp(height, angle, g)
+    t = min(max(float(t), 0.0), r["time"])
+    s = 0.5 * r["accel"] * t * t
+    y = max(0.0, height - s * math.sin(math.radians(angle)))
+    v = r["accel"] * t
+    return {"s": float(s), "y": float(y), "v": float(v), "pe": float(mass * g * y),
+            "ke": float(0.5 * mass * v * v), "total": float(mass * g * height)}
+
+
+def joules(value: float) -> str:
+    """An energy for a live label: whole joules from 100 J up, else at most two decimals."""
+    return f"{fmt(value) if abs(value) < 100 else round(value)} J"
+
+
+def energy_lines(mass: float, height: float, g: float) -> list[str]:
+    """Potential energy at the top, kinetic energy at the bottom (the same) and the speed."""
+    total = mass * g * height
+    return [
+        f"E_p = m g h = {fmt(mass)} \\cdot {fmt(g)} \\cdot {fmt(height)} = {fmt(total)}\\ \\mathrm{{J}}",
+        f"E_c = \\frac{{1}}{{2}} m v^2 = {fmt(total)}\\ \\mathrm{{J}}",
+        f"v = \\sqrt{{2 g h}} = \\sqrt{{2 \\cdot {fmt(g)} \\cdot {fmt(height)}}} = "
+        f"{fmt(math.sqrt(2 * g * height))}{UNIT_SPEED}",
+    ]
+
+
+# -- motion_spring: simple harmonic oscillator ----------------------------------------------------------
+def spring(mass: float, k: float, amplitude: float) -> dict[str, float]:
+    omega = math.sqrt(k / mass)
+    return {"omega": omega, "period": 2 * math.pi / omega, "vmax": amplitude * omega}
+
+
+def spring_state(mass: float, k: float, amplitude: float, t: float) -> dict[str, float]:
+    """Released from x = A at rest: x = A cos ωt, v = -Aω sin ωt, a = -ω² x."""
+    omega = math.sqrt(k / mass)
+    x = amplitude * math.cos(omega * t)
+    return {"x": float(x), "v": float(-amplitude * omega * math.sin(omega * t)), "a": float(-omega * omega * x)}
+
+
+def spring_lines(mass: float, k: float) -> list[str]:
+    sp = spring(mass, k, 1.0)
+    return [
+        f"\\omega = \\sqrt{{\\frac{{k}}{{m}}}} = \\sqrt{{\\frac{{{fmt(k)}}}{{{fmt(mass)}}}}}"
+        f" = {fmt(sp['omega'])}\\ \\mathrm{{rad/s}}",
+        f"T = \\frac{{2\\pi}}{{\\omega}} = {fmt(sp['period'])}\\ \\mathrm{{s}}",
+    ]
+
+
+# -- motion_relativity: time dilation and length contraction ---------------------------------------------
+EFFECTS = ("time", "length", "both")
+DIAL = 12  # seconds for one turn of a clock hand
+
+
+def lorentz(speed: float) -> float:
+    """γ = 1/√(1 − v²/c²), ``speed`` as a fraction of c."""
+    return 1 / math.sqrt(1 - speed * speed)
+
+
+def relativity(speed: float, seconds: float) -> dict[str, float]:
+    """γ, the time the moving clock shows while the one at rest shows ``seconds``, and the
+    length of a 1 m ruler in motion."""
+    gamma = lorentz(speed)
+    return {"gamma": gamma, "moving": seconds / gamma, "length": 1 / gamma}
+
+
+def relativity_lines(speed: float, seconds: float, effect: str) -> list[str]:
+    r = relativity(speed, seconds)
+    gamma = fmt(r["gamma"])
+    lines = [f"\\gamma = \\frac{{1}}{{\\sqrt{{1 - v^2/c^2}}}} = \\frac{{1}}{{\\sqrt{{1 - {fmt(speed)}^2}}}}"
+             f" = {gamma}"]
+    if effect != "length":
+        lines.append(f"\\Delta t' = \\frac{{\\Delta t}}{{\\gamma}} = "
+                     f"\\frac{{{fmt(seconds)}\\ \\mathrm{{s}}}}{{{gamma}}} = {fmt(r['moving'])}\\ \\mathrm{{s}}")
+    if effect != "time":
+        lines.append(f"L = \\frac{{L_0}}{{\\gamma}} = \\frac{{1\\ \\mathrm{{m}}}}{{{gamma}}}"
+                     f" = {fmt(r['length'])}\\ \\mathrm{{m}}")
+    return lines
+
+
 # -- registry -----------------------------------------------------------------------------------------
 _CAPTION = Param("caption", "str", doc="Short line under the stage.")
 _G = Param("g", "custom", default=G, check=number_between(1, 30), doc="Gravity in m/s² (Moon: 1.6).")
@@ -554,5 +645,47 @@ PRIMITIVES: tuple[Primitive, ...] = (
             _CAPTION,
         ),
         "A ball on a string turns in a circle: v is tangent, the force points to the centre.",
+    ),
+    Primitive(
+        "motion_ramp",
+        "height",
+        (
+            Param("height", "custom", default=5.0, check=number_between(0.5, 50), doc="Ramp height in m."),
+            Param("angle", "custom", default=30.0, check=number_between(10, 60), doc="Slope in degrees."),
+            Param("mass", "custom", default=2.0, check=number_between(0.1, 100), doc="Ball mass in kg."),
+            _G,
+            Param("readout", "bool", default=True, doc="E_p = mgh, E_c = ½mv² and the bottom speed."),
+            _CAPTION,
+        ),
+        "A ball rolls down a ramp; synced bars: potential falls, kinetic grows, the total stays.",
+    ),
+    Primitive(
+        "motion_spring",
+        "mass",
+        (
+            Param("mass", "custom", default=1.0, check=number_between(0.1, 10), doc="Mass in kg."),
+            Param("k", "custom", default=4.0, check=number_between(0.1, 100), doc="Spring constant in N/m."),
+            Param("amplitude", "custom", default=0.5, check=number_between(0.05, 2),
+                  doc="Starting stretch in m (released at rest)."),
+            Param("periods", "custom", default=2.0, check=number_between(0.5, 4), doc="Periods shown."),
+            Param("readout", "bool", default=True, doc="ω = √(k/m) and T = 2π/ω with the numbers."),
+            _CAPTION,
+        ),
+        "A mass on a spring with synced x(t), v(t) and phase-space (v vs x: an ellipse) panels.",
+    ),
+    Primitive(
+        "motion_relativity",
+        "speed",
+        (
+            Param("speed", "custom", default=0.8, check=number_between(0.1, 0.99),
+                  doc="Speed of the moving frame, as a fraction of c."),
+            Param("effect", "choice", default="both", choices=EFFECTS,
+                  doc="time: two clocks; length: two 1 m rulers; both."),
+            Param("seconds", "custom", default=12.0, check=number_between(1, 60),
+                  doc="Time the clock at rest runs, in s (one turn = 12 s)."),
+            Param("readout", "bool", default=True, doc="γ and the dilated time / contracted length."),
+            _CAPTION,
+        ),
+        "A clock and a ruler at rest next to moving ones: the moving clock ticks slower, its ruler is shorter.",
     ),
 )

@@ -38,6 +38,7 @@ from manim import (
     Line,
     Mobject,
     Polygon,
+    Rectangle,
     RoundedRectangle,
     UpdateFromAlphaFunc,
     VGroup,
@@ -56,9 +57,12 @@ from .spec import (
     collide,
     collision_contact,
     collision_positions,
+    DIAL,
     drop_height,
+    energy_lines,
     fall_time,
     fmt,
+    joules,
     lane_readout,
     lane_state,
     momentum_lines,
@@ -73,8 +77,15 @@ from .spec import (
     projectile_lines,
     projectile_point,
     projectile_velocity,
+    ramp,
+    ramp_state,
+    relativity,
+    relativity_lines,
     release_point,
     rider_lean,
+    spring,
+    spring_lines,
+    spring_state,
     strobe_times,
     track_extent,
 )
@@ -861,3 +872,356 @@ def motion_orbit(d: Any, radius: float, speed: float, mass: float, turns: float,
         shown.append(lines)
     _finish(d, shown, caption, cap)
 
+
+
+# -- synced displays: one clock moves the body and its panels --------------------------------
+def _corners(to: Callable[[Any], np.ndarray], points: list) -> list[np.ndarray]:
+    return [to(p) for p in points]
+
+
+def _bar(x: float, base: float, height: float, width: float) -> list[tuple[float, float]]:
+    """Corners of a bar standing on ``base`` (design units); zero height is a flat line."""
+    left, right = x - width / 2, x + width / 2
+    return [(left, base), (right, base), (right, base + height), (left, base + height), (left, base)]
+
+
+# -- motion_ramp: potential energy becomes kinetic energy ------------------------------------
+RAMP_W, RAMP_H = 4.0, 2.6  # largest design run and height of the ramp
+BALL_R = 0.25
+BAR_W, BAR_H = 0.7, 2.6  # energy bars: width, height of the total
+
+
+@handler("motion_ramp")
+def motion_ramp(d: Any, height: float, angle: float, mass: float, g: float, readout: bool,
+                caption: str | None) -> None:
+    d.clear_stage()
+    theme = d.theme
+    wide = _wide(d)
+    r = ramp(height, angle, g)
+    theta = math.radians(angle)
+    sin, cos = math.sin(theta), math.cos(theta)
+    u = min(RAMP_W * math.tan(theta) / height, RAMP_H / height)
+    top, run = height * u, height / math.tan(theta) * u
+    slope = Polygon([0, 0, 0], [run, 0, 0], [0, top, 0], stroke_width=3)
+    _mark(slope.set_stroke(theme.text, opacity=0.9).set_fill(theme.muted, opacity=0.2), role="ramp")
+    ground = Line([-0.7, 0, 0], [run + 0.8, 0, 0]).set_stroke(theme.text, width=3, opacity=0.8)
+    ruler = VGroup(Line([-0.35, 0, 0], [-0.35, top, 0]), Line([-0.47, top, 0], [-0.23, top, 0]))
+    ruler.set_stroke(theme.muted, width=2)
+    mark = _text(d, f"h = {fmt(height)} m", theme.muted).next_to(ruler[0], LEFT, buff=0.2)
+    start = np.array([0.0, top, 0.0]) + np.array([sin, cos, 0.0]) * BALL_R
+    along = np.array([cos, -sin, 0.0]) * (top + BALL_R * cos - BALL_R) / sin  # centre run to the corner
+
+    def centre(s: float) -> np.ndarray:
+        return start + along * s / r["length"]
+
+    disc = Circle(radius=BALL_R, stroke_width=3).set_stroke(theme.text).set_fill(theme.muted, opacity=0.55)
+    stripe = Line(LEFT * (BALL_R - 0.05), RIGHT * (BALL_R - 0.05)).set_stroke(theme.text, width=3)
+    ball = _mark(VGroup(disc, stripe).move_to(centre(0.0)), role="body")
+    figure = VGroup(slope, ground, ruler, mark, ball)
+
+    total = mass * g * height
+    colors = [theme.secondary, theme.primary, theme.accent]
+    names = [_text(d, n, c) for n, c in zip(("potencial", "cinética", "total"), colors)]
+    probe = d.text(joules(total) if total >= 100 else f"{int(total)}.88 J", LABEL_SIZE)
+    col = max(max(n.width for n in names), probe.width) + 0.4
+    lines = _lines(d, energy_lines(mass, height, g), theme.text) if readout else None
+    if lines is not None:
+        lines.next_to(figure, DOWN, buff=0.45).align_to(figure, LEFT)
+    if wide:  # bars right of the ramp and of the readout under it
+        left = VGroup(figure, *([lines] if lines is not None else []))
+        base, first = 0.0, max(run + 0.8, left.get_right()[0]) + 0.8 + col / 2
+    else:
+        base, first = -0.6 - BAR_H, run / 2 - col
+    xs = [first + i * col for i in range(3)]
+    baseline = Line([xs[0] - col / 2, base, 0], [xs[-1] + col / 2, base, 0]).set_stroke(theme.text, width=3)
+    bars = []
+    for x, c, role, value in zip(xs, colors, ("bar_pe", "bar_ke", "bar_total"), (total, 0.0, total)):
+        bar = VMobject().set_points_as_corners([[*p, 0] for p in _bar(x, base, BAR_H * value / total, BAR_W)])
+        bars.append(_mark(bar.set_stroke(c, width=2).set_fill(c, opacity=0.75), role=role))
+    live = [_Live(d, joules(v), theme.text) for v in (total, 0.0, total)]
+    for x, name, lv in zip(xs, names, live):
+        name.move_to([x, base - 0.15 - name.height / 2, 0])
+        lv.mob.move_to([x - probe.width / 2, name.get_bottom()[1] - 0.12, 0], aligned_edge=UL)
+    panel = VGroup(baseline, *bars, *names, *(lv.mob for lv in live))
+    stack = [figure, panel]
+    if lines is not None:
+        if not wide:
+            lines.next_to(VGroup(figure, panel), DOWN, buff=0.45).align_to(figure, LEFT)
+        stack.append(lines)
+    cap = _caption(d, caption)
+    if cap:
+        cap.next_to(VGroup(*stack), DOWN, buff=0.45)
+    layout = VGroup(*stack, *([cap] if cap else []))
+    card, to, scale = _card(d, layout)
+    for lv in live:
+        lv.scale = scale
+
+    _trace(d, ground, slope)
+    _show(d, ruler, mark, run_time=0.6)
+    _show(d, ball, baseline, *bars, *names, *(lv.mob for lv in live), run_time=0.8, seed=4)
+    shown = [card, slope, ground, ruler, mark, baseline, *bars, *names, *(lv.mob for lv in live), ball]
+    if lines is not None:
+        _show(d, lines[0], run_time=0.7, seed=5)
+        shown.append(lines[0])
+    moving = VGroup(ball, *bars, *(lv.mob for lv in live))
+    rolled = [0.0]
+
+    def step(t: float) -> None:
+        s = ramp_state(mass, height, angle, g, t)
+        ball.shift(to(centre(s["s"])) - disc.get_center())
+        run_d = s["s"] / r["length"] * float(np.linalg.norm(along))
+        stripe.rotate(-(run_d - rolled[0]) / BALL_R, about_point=disc.get_center())
+        rolled[0] = run_d
+        for x, bar, lv, value in zip(xs, bars, live, (s["pe"], s["ke"], s["total"])):
+            bar.set_points_as_corners(_corners(to, _bar(x, base, BAR_H * value / total, BAR_W)))
+            lv.set(joules(value))
+
+    _run_clock(d, moving, r["time"], step)
+    if lines is not None:
+        for i, line in enumerate(lines[1:], start=1):
+            _show(d, line, run_time=0.7, seed=i)
+        shown.extend(lines[1:])
+    _finish(d, shown, caption, cap)
+
+
+# -- motion_spring: x(t), v(t) and the phase ellipse on one clock ------------------------------
+SPRING_EQ, SPRING_AMP, BLOCK = 2.2, 1.0, 0.7  # design: block's left edge at rest, amplitude, side
+COILS, COIL_H, LEAD = 9, 0.16, 0.15
+PANEL_W, PANEL_H = 3.0, 1.6  # x(t) and v(t) panels
+PHASE_X, PHASE_V = 1.1, 0.7  # half extents of the phase ellipse
+CURVE = 0.9  # fraction of a panel's half height the curves reach
+PER_PERIOD = 64  # curve samples per period
+
+
+def _coil(right: float, y: float) -> list[tuple[float, float]]:
+    """A zigzag spring from the wall (x = 0) to ``right`` (design units)."""
+    xs = np.linspace(LEAD, right - LEAD, 2 * COILS + 1)
+    zig = [(float(x), y + (COIL_H if i % 2 else -COIL_H)) for i, x in enumerate(xs[1:-1], start=1)]
+    return [(0.0, y), (LEAD, y), *zig, (right - LEAD, y), (right, y)]
+
+
+def _time_panel(d: Any, title: str, color: str, values: list[float], role: str) -> tuple[VGroup, list, VMobject]:
+    """Axes, title and the full curve of a panel whose local origin is the left end of its t axis."""
+    theme = d.theme
+    axis = _mark(Line([0, 0, 0], [PANEL_W, 0, 0]).set_stroke(theme.muted, width=2), role=f"{role}_axis")
+    yaxis = Line([0, -PANEL_H / 2, 0], [0, PANEL_H / 2, 0]).set_stroke(theme.muted, width=2)
+    name = _text(d, "t", theme.muted).next_to(axis, RIGHT, buff=0.12)
+    head = _text(d, title, color).move_to([0, PANEL_H / 2 + 0.15, 0], aligned_edge=DOWN + LEFT)
+    n = len(values) - 1
+    full = VMobject().set_points_as_corners(
+        [[PANEL_W * i / n, CURVE * PANEL_H / 2 * v, 0] for i, v in enumerate(values)])
+    full.set_stroke(color, width=4)
+    return VGroup(axis, yaxis, name, head, full), [axis, yaxis, name, head], full
+
+
+@handler("motion_spring")
+def motion_spring(d: Any, mass: float, k: float, amplitude: float, periods: float, readout: bool,
+                  caption: str | None) -> None:
+    d.clear_stage()
+    theme = d.theme
+    wide = _wide(d)
+    sp = spring(mass, k, amplitude)
+    total = periods * sp["period"]
+    ts = np.linspace(0, total, max(32, round(PER_PERIOD * periods)) + 1)
+    states = [spring_state(mass, k, amplitude, float(t)) for t in ts]
+    xn = [s["x"] / amplitude for s in states]
+    vn = [s["v"] / sp["vmax"] for s in states]
+
+    y = BLOCK / 2
+    wall = Line([0, 0, 0], [0, 1.0, 0]).set_stroke(theme.text, width=4)
+    floor = Line([0, 0, 0], [SPRING_EQ + SPRING_AMP + BLOCK + 0.3, 0, 0]).set_stroke(theme.text, width=3,
+                                                                                       opacity=0.8)
+    rest = SPRING_EQ + BLOCK / 2
+    tick = _mark(Line([rest, -0.08, 0], [rest, -0.3, 0]).set_stroke(theme.muted, width=3), role="equilibrium")
+    zero = _text(d, "x = 0", theme.muted).next_to(tick, DOWN, buff=0.1)
+    block = RoundedRectangle(corner_radius=0.06, width=BLOCK, height=BLOCK, stroke_width=3)
+    block = _mark(block.set_stroke(theme.text).set_fill(theme.muted, opacity=0.55).move_to(
+        [SPRING_EQ + SPRING_AMP * xn[0] + BLOCK / 2, y, 0]), role="body")
+    coil = VMobject().set_points_as_corners([[*p, 0] for p in _coil(SPRING_EQ + SPRING_AMP * xn[0], y)])
+    coil.set_stroke(theme.text, width=3)
+    reach = _bounds([[0, -0.3], [SPRING_EQ + SPRING_AMP + BLOCK + 0.3, 1.0]])
+    figure = VGroup(wall, floor, tick, zero, block, coil, reach)
+
+    clock = _Live(d, _seconds(0.0), theme.text)
+    lines = _lines(d, spring_lines(mass, k), theme.text) if readout else None
+    side = VGroup(clock.mob, *([lines] if lines is not None else [])).arrange(DOWN, buff=0.3, aligned_edge=LEFT)
+    xp, x_parts, x_full = _time_panel(d, "posición x(t)", theme.secondary, xn, "x")
+    vp, v_parts, v_full = _time_panel(d, "velocidad v(t)", theme.primary, vn, "v")
+    hx = Line([-PHASE_X - 0.25, 0, 0], [PHASE_X + 0.25, 0, 0]).set_stroke(theme.muted, width=2)
+    vy = Line([0, -PHASE_V - 0.2, 0], [0, PHASE_V + 0.2, 0]).set_stroke(theme.muted, width=2)
+    x_name = _text(d, "x", theme.muted).next_to(hx, RIGHT, buff=0.12)
+    v_name = _text(d, "v", theme.muted).next_to(vy, UP, buff=0.1)
+    p_head = _text(d, "espacio de fases", theme.accent).move_to(
+        [-PHASE_X - 0.25, v_name.get_top()[1] + 0.15, 0], aligned_edge=DOWN + LEFT)
+    p_full = VMobject().set_points_as_corners([[PHASE_X * a, PHASE_V * b, 0] for a, b in zip(xn, vn)])
+    p_full.set_stroke(theme.accent, width=4)
+    pp = VGroup(hx, vy, x_name, v_name, p_head, p_full)
+    p_parts = [hx, vy, x_name, v_name, p_head]
+    if wide:
+        side.next_to(figure, RIGHT, buff=0.9)
+        panels = VGroup(xp, vp, pp).arrange(RIGHT, buff=0.8, aligned_edge=DOWN)
+        panels.next_to(VGroup(figure, side), DOWN, buff=0.5)
+    else:
+        side.next_to(figure, DOWN, buff=0.45).align_to(figure, LEFT)
+        panels = VGroup(VGroup(xp, vp).arrange(DOWN, buff=0.5, aligned_edge=LEFT), pp)
+        panels.arrange(RIGHT, buff=0.6).next_to(VGroup(figure, side), DOWN, buff=0.5)
+    cap = _caption(d, caption)
+    stack = [figure, side, panels]
+    if cap:
+        cap.next_to(VGroup(*stack), DOWN, buff=0.45)
+    layout = VGroup(*stack, *([cap] if cap else []))
+    card, to, scale = _card(d, layout)
+    clock.scale = scale
+    origins = {"x": x_parts[0].get_start().copy(), "v": v_parts[0].get_start().copy(),
+               "phase": (hx.get_start() + hx.get_end()) / 2}
+
+    _trace(d, wall, floor)
+    _show(d, tick, zero, block, coil, clock.mob, run_time=0.7)
+    _show(d, *x_parts, *v_parts, *p_parts, run_time=0.8, seed=4)
+    trails, dots = {}, {}
+    for key, full, color in (("x", x_full, theme.secondary), ("v", v_full, theme.primary),
+                             ("phase", p_full, theme.accent)):
+        trail = full.copy()
+        trail.pointwise_become_partial(full, 0, 0)
+        trails[key] = _mark(trail, role=f"{key}_curve")
+        dots[key] = _mark(Dot(radius=0.07 * scale, stroke_width=0).set_fill(color, opacity=1), role=f"{key}_dot")
+    d.scene.add(*trails.values())
+    shift = [xn[0] * SPRING_AMP]
+
+    def step(t: float) -> None:
+        s = spring_state(mass, k, amplitude, t)
+        xa, va = s["x"] / amplitude, s["v"] / sp["vmax"]
+        block.shift(to((xa * SPRING_AMP, 0)) - to((shift[0], 0)))
+        shift[0] = xa * SPRING_AMP
+        coil.set_points_as_corners(_corners(to, _coil(SPRING_EQ + shift[0], y)))
+        for key, full in (("x", x_full), ("v", v_full), ("phase", p_full)):
+            trails[key].pointwise_become_partial(full, 0, max(t / total, 1e-4))
+        along = PANEL_W * t / total
+        dots["x"].move_to(origins["x"] + np.array([along, CURVE * PANEL_H / 2 * xa, 0]) * scale)
+        dots["v"].move_to(origins["v"] + np.array([along, CURVE * PANEL_H / 2 * va, 0]) * scale)
+        dots["phase"].move_to(origins["phase"] + np.array([PHASE_X * xa, PHASE_V * va, 0]) * scale)
+        clock.set(_seconds(t))
+
+    step(0.0)
+    _show(d, *dots.values(), run_time=0.5, seed=2)
+    moving = VGroup(block, coil, *trails.values(), *dots.values(), clock.mob)
+    _run_clock(d, moving, total, step)
+    shown = [card, wall, floor, tick, zero, coil, block, clock.mob, *x_parts, *v_parts, *p_parts,
+             *trails.values(), *dots.values()]
+    if lines is not None:
+        for i, line in enumerate(lines):
+            _show(d, line, run_time=0.7, seed=i)
+        shown.append(lines)
+    _finish(d, shown, caption, cap)
+
+
+# -- motion_relativity: a moving clock runs slow, a moving ruler is shorter -------------------
+CLOCK_R = 0.55
+RULER_L, RULER_H = 2.4, 0.3  # design length of 1 m at rest
+TRAVEL = 2.6  # design run of the moving row
+ROW_GAP = 0.55
+
+
+def _hand(center: np.ndarray, seconds: float, length: float) -> np.ndarray:
+    angle = math.pi / 2 - 2 * math.pi * seconds / DIAL
+    return center + np.array([math.cos(angle), math.sin(angle), 0.0]) * length
+
+
+@handler("motion_relativity")
+def motion_relativity(d: Any, speed: float, effect: str, seconds: float, readout: bool,
+                      caption: str | None) -> None:
+    d.clear_stage()
+    theme = d.theme
+    wide = _wide(d)
+    rel = relativity(speed, seconds)
+    clocks, rulers = effect != "length", effect != "time"
+    probe = d.text(f"t' = {seconds:.2f} s", LABEL_SIZE)
+    width = 2 * CLOCK_R + 0.25 + probe.width if clocks else 0.0  # clock, then its digital time
+    ruler_x = width + 0.7 if clocks else 0.0
+    up = down = max(CLOCK_R if clocks else RULER_H / 2, probe.height / 2)
+    titles = ["en reposo", f"a {fmt(speed)}c"]
+    names = [_text(d, n, c) for n, c in zip(titles, (theme.secondary, theme.primary))]
+    rows, y = [], 0.0
+    for i, (name, role, color) in enumerate(zip(names, ("rest", "moving"), (theme.secondary, theme.primary))):
+        if i:
+            y -= rows[-1]["down"] + ROW_GAP + up + (0 if wide else name.height + 0.15)
+        if wide:
+            name.next_to([-0.4, y, 0], LEFT, buff=0)
+        else:
+            name.move_to([0, y + up + 0.15, 0], aligned_edge=DOWN + LEFT)
+        parts: dict[str, Any] = {"y": y, "down": down, "name": name, "role": role}
+        body = VGroup()
+        if clocks:
+            center = np.array([CLOCK_R, y, 0.0])
+            face = Circle(radius=CLOCK_R, stroke_width=4).set_stroke(color).set_fill(color, opacity=0.08)
+            face.move_to(center)
+            ticks = VGroup(*(_mark(Line(_hand(center, s, CLOCK_R * 0.8), _hand(center, s, CLOCK_R * 0.95)),
+                                   role="tick") for s in range(DIAL)))
+            ticks.set_stroke(theme.text, width=2)
+            hand = _mark(Line(center, _hand(center, 0.0, CLOCK_R * 0.75)).set_stroke(theme.accent, width=5),
+                         role=f"hand_{role}")
+            hub = Dot(center, radius=0.06, stroke_width=0).set_fill(theme.accent, opacity=1)
+            digital = _Live(d, _seconds(0.0) if role == "rest" else "t' = 0.00 s", theme.text)
+            digital.mob.move_to([2 * CLOCK_R + 0.25, y, 0], aligned_edge=LEFT)
+            parts.update(center=center, hand=hand, digital=digital)
+            body.add(face, ticks, hub, digital.mob)
+        if rulers:
+            bar = Rectangle(width=RULER_L, height=RULER_H, stroke_width=3).set_stroke(theme.text)
+            bar.set_fill(color, opacity=0.35).move_to([ruler_x + RULER_L / 2, y, 0])
+            marks = VGroup(*(_mark(Line([ruler_x + RULER_L * j / 10, y + RULER_H / 2, 0],
+                                        [ruler_x + RULER_L * j / 10, y + RULER_H / 2 - (0.14 if j % 5 else 0.22), 0]),
+                                   role="tick") for j in range(11)))
+            marks.set_stroke(theme.text, width=2)
+            ruler = VGroup(_mark(bar, role=f"ruler_{role}"), marks)
+            label = (_text(d, "L₀ = 1 m", theme.text) if role == "rest" else _Live(d, "L = 1 m", theme.text))
+            mob = label if role == "rest" else label.mob
+            mob.move_to([ruler_x + RULER_L + 0.25, y, 0], aligned_edge=LEFT)
+            parts.update(ruler=ruler, length=label)
+            body.add(ruler, mob)
+        parts["body"] = body
+        rows.append(parts)
+    right = (ruler_x + RULER_L + 0.25 + probe.width) if rulers else width
+    reach = _bounds([[0, rows[1]["y"] - down], [right + TRAVEL, rows[0]["y"] + up]])
+    figure = VGroup(*names, *(r["body"] for r in rows), *(r["hand"] for r in rows if "hand" in r), reach)
+    lines = _lines(d, relativity_lines(speed, seconds, effect), theme.text) if readout else None
+    stack = [figure]
+    if lines is not None:
+        lines.next_to(figure, DOWN, buff=0.45).align_to(figure, LEFT)
+        stack.append(lines)
+    cap = _caption(d, caption)
+    if cap:
+        cap.next_to(VGroup(*stack), DOWN, buff=0.45)
+    layout = VGroup(*stack, *([cap] if cap else []))
+    card, to, scale = _card(d, layout)
+    for r in rows:
+        for key in ("digital", "length"):
+            if isinstance(r.get(key), _Live):
+                r[key].scale = scale
+
+    hands = [r["hand"] for r in rows if "hand" in r]
+    _show(d, *names, *(r["body"] for r in rows), *hands, run_time=0.9)
+    shown = [card, *names, *(r["body"] for r in rows), *hands]
+    rest_row, moving_row = rows
+    if rulers:
+        d.play(moving_row["ruler"].animate.stretch(rel["length"], 0, about_edge=LEFT), run_time=1.0)
+        moving_row["length"].set(f"L = {fmt(rel['length'])} m")
+    moved = [0.0]
+
+    def step(t: float) -> None:
+        run = TRAVEL * t / seconds
+        moving_row["body"].shift(to((run, 0)) - to((moved[0], 0)))
+        moved[0] = run
+        if clocks:
+            for r, shown_t in ((rest_row, t), (moving_row, t / rel["gamma"])):
+                center = to(r["center"] + RIGHT * (run if r is moving_row else 0.0))
+                r["hand"].put_start_and_end_on(center, _hand(center, shown_t, CLOCK_R * 0.75 * scale))
+            rest_row["digital"].set(_seconds(t))
+            moving_row["digital"].set(f"t' = {t / rel['gamma']:.2f} s")
+
+    moving = VGroup(moving_row["body"], *hands)
+    _run_clock(d, moving, seconds, step)
+    if lines is not None:
+        for i, line in enumerate(lines):
+            _show(d, line, run_time=0.7, seed=i)
+        shown.append(lines)
+    _finish(d, shown, caption, cap)

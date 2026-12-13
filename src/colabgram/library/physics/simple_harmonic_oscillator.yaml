@@ -1,0 +1,44 @@
+topic:
+  category: physics
+  level: university
+  title: "Oscilador armónico simple"
+  description: "Una masa unida a un resorte oscila mientras tres gráficas sincronizadas, movidas por un mismo reloj, muestran la posición x(t), la velocidad v(t) y el espacio de fases (v frente a x), que dibuja una elipse."
+  source: physics_university_simple_harmonic_oscillator_simple_harmonic_oscillator
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Oscilador armónico simple", subtitle: "Masa, resorte y espacio de fases" }
+    say: "Una masa sujeta a un resorte va y viene sin parar. Es el oscilador armónico simple, el modelo de casi todo lo que vibra en física."
+  - equation:
+      tex: "F = -k x \\quad \\Rightarrow \\quad m \\ddot{x} = -k x"
+      caption: "Ley de Hooke: el resorte empuja hacia el equilibrio"
+    say: "Según la ley de Hooke, el resorte empuja con una fuerza proporcional al estiramiento y de sentido contrario. Con la segunda ley de Newton, la aceleración es menos k sobre m por x."
+  - equation:
+      tex: "x(t) = A \\cos(\\omega t) \\qquad \\omega = \\sqrt{k / m}"
+      caption: "La solución es un coseno de frecuencia ω"
+    say: "La solución es un coseno: la masa oscila con amplitud A y frecuencia angular omega, igual a la raíz de k sobre m. La velocidad es la derivada: un seno, desfasado un cuarto de período."
+  - motion_spring:
+      mass: 1
+      k: 4
+      amplitude: 0.5
+      periods: 2
+      caption: "Un solo reloj mueve las tres gráficas"
+    say: "Soltamos un kilo con un resorte de cuatro newtons por metro. Un solo reloj mueve todo: la posición dibuja un coseno, la velocidad un seno, y en el espacio de fases el punto recorre una elipse. Cuando la masa pasa por el centro, la velocidad es máxima; en los extremos, es cero."
+  - motion_spring:
+      mass: 4
+      k: 4
+      amplitude: 0.5
+      periods: 1
+      caption: "Cuatro veces la masa: el doble de período"
+    say: "Con cuatro veces la masa, omega se reduce a la mitad y el período se duplica: más de seis segundos por vuelta. La elipse se aplana, porque la velocidad máxima es menor."
+  - equation:
+      tex: "\\frac{1}{2} k x^2 + \\frac{1}{2} m v^2 = \\frac{1}{2} k A^2"
+      caption: "La elipse es la energía constante"
+    say: "¿Por qué una elipse? Porque la energía se conserva: la energía del resorte más la energía cinética es siempre la misma. Esa ecuación, en el plano de x y v, es justamente una elipse."
+  - bullets:
+      - "La fuerza del resorte es F = -kx"
+      - "x(t) es un coseno, v(t) un seno"
+      - "T = 2π√(m/k) no depende de la amplitud"
+      - "En el espacio de fases: una elipse"
+    say: "En resumen: la fuerza del resorte apunta al equilibrio, la posición es un coseno y la velocidad un seno, el período depende de la masa y del resorte pero no de la amplitud, y en el espacio de fases el movimiento dibuja una elipse."
