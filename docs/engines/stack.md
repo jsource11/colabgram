@@ -4,8 +4,8 @@ Recursion made visible: a call stack whose frames push up to the base case and p
 returning their values, the Fibonacci call tree with its repeated subproblems (or its cache
 hits under memoization) and the bottom-up DP table that fills cell by cell. Everything sits
 on a glass card; frames unfold, nodes grow along branches drawn by the light pen, values
-materialize, popped frames dissolve while a copy of their value flies to the frame waiting
-for it. Layout is automatic (no screen coordinates): the drawing uses the Director stage
+materialize, returned frames dim (keeping their value bright) while a copy of their value
+flies to the frame waiting for it. Layout is automatic (no screen coordinates): the drawing uses the Director stage
 band and takes whichever arrangement (side parts beside it or under it) keeps it largest;
 the caption keeps its readable size under it. Every color comes from the theme. Specs live
 in `colabgram/stack/spec.py`, render code in `colabgram/stack/handlers.py`.
@@ -20,7 +20,8 @@ in `colabgram/stack/spec.py`, render code in `colabgram/stack/handlers.py`.
 | `caption` | none | short line under the drawing |
 
 Frames show `factorial(k)` and `k × ?`; after the base case answers, each frame receives its
-child's value, shows `= k!` and pops, ending with `factorial(n) = n!`.
+child's value, shows `= k!` and dims, keeping its value readable; the base case stays
+highlighted and the card ends with every frame and `factorial(n) = n!`.
 
 ### `stack_fib` (primary: `n`)
 

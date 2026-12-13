@@ -124,6 +124,7 @@ def _leave(d: Any, *mobs: Mobject) -> None:
 
 # -- call stack --------------------------------------------------------------------------
 FRAME_H, FRAME_GAP, PAD = 0.8, 0.16, 0.3
+RETURNED = 0.6  # opacity of a returned frame's text
 
 
 @handler("stack_calls")
@@ -187,7 +188,7 @@ def stack_calls(d: Any, n: int, caption: str | None) -> None:
         d.scene.wait(d.t(0.25))
     d.scene.wait(d.t(0.6))
 
-    # unwind: each frame pops and hands its value to the frame below (the last one: the result)
+    # unwind: each frame returns and hands its value to the frame below (the last one: the result)
     _show(d, result_name, 0.6, seed=3)
     for i in range(base, -1, -1):
         if i < base:
@@ -195,22 +196,23 @@ def stack_calls(d: Any, n: int, caption: str | None) -> None:
             _show(d, tail, 0.6, seed=i)
             d.play(_pulse(nums[i]), run_time=0.5)
             tails.append(tail)
-        # the frame dissolves while a copy of its value flies into the waiting slot below
-        frame = VGroup(boxes[i], heads[i], *(tails[-1:] if i < base else rings))
-        if i < base:
-            frame.add(children[i])
+        # a copy of its value flies into the waiting slot below; a returned frame dims but stays
+        # readable (the base case keeps its highlight), so the unwound stack shows every value
         target = children[i - 1] if i > 0 else result_num
         flight = nums[i].copy()
         d.scene.add(flight)
-        exits = [style.dissolve(frame, run_time=d.t(0.8), seed=i),
-                 flight.animate(path_arc=0.6, rate_func=style.snap).become(target)]
+        exits = [flight.animate(path_arc=0.6, rate_func=style.snap).become(target)]
+        if i < base:
+            exits.append(boxes[i].animate.set_stroke(theme.muted, opacity=0.5))
+            exits += [m.animate.set_opacity(RETURNED) for m in (names[i], pending[i], children[i], eqs[i])]
         if i > 0:
             exits.append(style.dissolve(slots[i - 1], run_time=d.t(0.5)))
         d.play(*exits, run_time=0.9)
-        _leave(d, frame, flight, *([slots[i - 1]] if i > 0 else []))
+        _leave(d, flight, *([slots[i - 1]] if i > 0 else []))
         d.scene.add(target)
     d.play(_pulse(result_num, 1.15), run_time=0.6)
-    shown = [card, result_name, result_num]
+    shown = [card, *boxes, *heads, *tails, *[c for c in children if c is not None], *rings,
+             result_name, result_num]
     if cap is not None:
         _show(d, cap, 0.7, seed=5)
         shown.append(cap)

@@ -412,14 +412,21 @@ def test_only_live_parts_are_drawn_mid_animation(layout_director, kind, raw, the
 
 
 def test_call_stack_grows_then_unwinds_to_the_result(layout_director):
-    _, _, shown, _, _ = _run(layout_director, "stack_calls", {"n": 4}, "landscape")
+    from manim import Text
+
+    d, _, shown, _, _ = _run(layout_director, "stack_calls", {"n": 4}, "landscape")
     texts = [{t for t, _ in snap.fonts} for snap in shown]
+    names = {"factorial(4)", "factorial(3)", "factorial(2)", "factorial(1)"}
     peak = max(range(len(texts)), key=lambda i: sum(t.startswith("factorial(") for t in texts[i]))
-    assert {"factorial(4)", "factorial(3)", "factorial(2)", "factorial(1)"} <= texts[peak]
+    assert names <= texts[peak]
     assert "?" in texts[peak]  # pending calls wait for their child's value
     final = texts[-1]
-    assert not any(t.startswith("factorial(") and len(t) == 12 for t in final)  # stack popped
-    assert "24" in final
+    assert {"factorial(4)=", "24"} <= final  # the result under the stack
+    # unwound, not erased: every returned frame stays readable with its value, none still waits
+    assert names <= final and {"1", "2", "6"} <= final and "?" not in final
+    opacity = {t.text: t.get_fill_opacity() for t in d.stage.get_family() if isinstance(t, Text)}
+    assert opacity["factorial(1)"] == pytest.approx(1.0)  # the base case stays highlighted
+    assert all(0.5 <= opacity[n] < 0.9 for n in names - {"factorial(1)"})  # popped frames dim
 
 
 def test_memo_tree_fills_the_cache(layout_director):
