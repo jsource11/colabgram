@@ -44,7 +44,8 @@ from .spec import (
 )
 
 MAX_VISIBLE = 7  # layers with more neurons show 3 + ellipsis + 3
-CAPTION_BAND = 0.75  # height reserved under the network / grids for the caption
+CAPTION_BAND = 0.75  # height reserved under the network / grids for a one-line caption
+NODE_RADIUS = 0.26  # largest neuron radius: a network keeps it clear above the caption band
 BACKPROP_CAPTION = "Backward pass: brighter, thicker edges carry larger gradients"
 
 
@@ -68,7 +69,12 @@ def _caption(director, text: str) -> VMobject:  # noqa: ANN001
     if cap.width > director.max_w:
         cap.scale_to_fit_width(director.max_w)
     bottom = director.stage_center[1] - director.max_h / 2
-    return cap.move_to([director.stage_center[0], bottom + CAPTION_BAND / 2, 0])
+    return cap.move_to([director.stage_center[0], bottom + _band(cap) / 2, 0])
+
+
+def _band(cap: VMobject | None) -> float:
+    """Height kept under a network for ``cap``: the usual band, taller when the caption wraps."""
+    return CAPTION_BAND if cap is None else max(CAPTION_BAND, cap.height + 0.2)
 
 
 def _mix(a: str, b: str, t: float) -> ManimColor:
@@ -88,17 +94,18 @@ class _Network(VGroup):
     neuron to its row in the full layer (used to index pseudo-gradients).
     """
 
-    def __init__(self, director, layers: list[int], labels: list[str]) -> None:  # noqa: ANN001
+    def __init__(self, director, layers: list[int], labels: list[str], band: float = CAPTION_BAND) -> None:  # noqa: ANN001
         super().__init__()
         theme = director.theme
         self.layers = list(layers)
         self.labels = list(labels)
         self.colors: list[str] = []
+        self.band = band  # the caption band below it (a later caption must fit in it)
 
         width = director.max_w * (0.82 if len(layers) > 2 else 0.6)
-        label_band = 0.75 if labels else 0.0
+        label_band = 0.75 if labels else 1.7 * NODE_RADIUS + 0.05  # lowest neurons and glow stay above the band
         top = director.stage_center[1] + director.max_h / 2 - 0.25
-        bottom = director.stage_center[1] - director.max_h / 2 + CAPTION_BAND + label_band
+        bottom = director.stage_center[1] - director.max_h / 2 + band + label_band
         height = top - bottom
         cx = director.stage_center[0]
         xs = (
@@ -109,7 +116,7 @@ class _Network(VGroup):
         rows = max(min(n, MAX_VISIBLE) for n in layers)
         dy = height / max(rows - 1, 1) if rows > 1 else height
         dx = (xs[1] - xs[0]) if len(xs) > 1 else width
-        radius = float(min(0.26, dy * 0.3, dx * 0.12))
+        radius = float(min(NODE_RADIUS, dy * 0.3, dx * 0.12))
         self.radius = radius
         mid_y = (top + bottom) / 2
 
@@ -244,13 +251,14 @@ def _travel(director, pulses: list, run_time: float) -> tuple[list, Animation]: 
     return dots, LaggedStart(*anims, lag_ratio=0.04, run_time=run_time)
 
 
-def _show_network(director, layers: list[int], labels: list[str], caption: str | None) -> _Network:  # noqa: ANN001
-    net = _Network(director, layers, labels)
+def _show_network(director, layers: list[int], labels: list[str], caption: str | None,  # noqa: ANN001
+                  band: float = CAPTION_BAND) -> _Network:
+    cap = _caption(director, caption) if caption else None
+    net = _Network(director, layers, labels, max(band, _band(cap)))
     entrance = net.entrance(director)
     director.scene.add(net)
     director.play(entrance)
-    if caption:
-        cap = _caption(director, caption)
+    if cap is not None:
         cap_in = style.materialize(cap, run_time=director.t(0.7))
         net.add(cap)
         net.caption = cap
@@ -288,7 +296,9 @@ def _forward(director, net: _Network) -> None:  # noqa: ANN001
 def backprop(director, layers: list[int], labels: list[str], caption: str | None, seed: int) -> None:  # noqa: ANN001
     theme = director.theme
     stage = director.stage
-    if isinstance(stage, _Network) and stage.layers == layers and (not labels or stage.labels == labels):
+    cap = _caption(director, caption or BACKPROP_CAPTION)
+    if isinstance(stage, _Network) and stage.layers == layers and (not labels or stage.labels == labels) \
+            and stage.band >= _band(cap):  # a network laid out for a shorter caption is redrawn
         net = stage
         old_caption = getattr(net, "caption", None)
         resets = []
@@ -303,11 +313,10 @@ def backprop(director, layers: list[int], labels: list[str], caption: str | None
             net.caption = None
     else:
         director.clear_stage()
-        net = _show_network(director, layers, labels, None)
+        net = _show_network(director, layers, labels, None, _band(cap))
 
     grads = pseudo_gradients(layers, seed)
     grad_color = theme.secondary if theme.glow else theme.accent
-    cap = _caption(director, caption or BACKPROP_CAPTION)
     cap_in = style.materialize(cap, run_time=director.t(0.8))
     net.add(cap)
     net.caption = cap
@@ -351,13 +360,15 @@ def conv(director, size: int, kernel: int, numbers: bool, caption: str | None, s
     side = size - kernel + 1
 
     # Layout first (materialize scatters the parts afterwards).
+    cap = _caption(director, caption) if caption else VGroup()
+    band = _band(cap if caption else None)  # a wrapped caption keeps its taller band
     label_band = 0.55
-    avail_h = director.max_h - CAPTION_BAND - label_band - 0.2
+    avail_h = director.max_h - band - label_band - 0.2
     gaps = 1.6
     cell = min(0.55, avail_h / size, (director.max_w * 0.92 - 2 * gaps) / (size + kernel + side))
     # center grids + their labels vertically in the area above the caption band
     area_top = director.stage_center[1] + director.max_h / 2
-    area_bottom = director.stage_center[1] - director.max_h / 2 + CAPTION_BAND
+    area_bottom = director.stage_center[1] - director.max_h / 2 + band
     top = (area_top + area_bottom) / 2 + (size * cell + label_band) / 2
 
     def grid(n: int, color: str, fill: float) -> VGroup:
@@ -412,7 +423,6 @@ def conv(director, size: int, kernel: int, numbers: bool, caption: str | None, s
         director.text(f"kernel {kernel}×{kernel}", 22, theme.muted).next_to(ker, DOWN, buff=0.25),
         director.text(f"feature map {side}×{side}", 22, theme.muted).next_to(out, DOWN, buff=0.25),
     )
-    cap = _caption(director, caption) if caption else VGroup()
 
     # Output cells start dark and are revealed as the kernel passes.
     o_lo = min(min(row) for row in out_vals)

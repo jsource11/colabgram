@@ -514,6 +514,35 @@ def test_attention_softmax_replaces_scores_and_leaves_no_ghost():
     assert not [m for m in d.stage.get_family() if isinstance(m, Text) and m.text in scores]
 
 
+def _template_backprop():
+    return next(s for s in get_topic("backpropagation").script["scenes"] if s["type"] == "backprop")["params"]
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+@pytest.mark.parametrize("after_network", [False, True])
+def test_backprop_network_stays_above_its_caption(after_network, fmt, layout_director):
+    """Every neuron and edge lies above the caption, also when it wraps to two lines and when
+    backprop reuses the network a previous scene drew."""
+    from manim import Circle, Line, tempconfig
+
+    from colabgram.handlers import HANDLERS
+
+    params = _template_backprop()
+    w, h = FRAMES[fmt]
+    with tempconfig({"frame_width": w, "frame_height": h}):
+        d = layout_director({**normalize_script({"theme": "aurora", "scenes": [{"wait": 1}]}), "format": fmt})
+        if after_network:
+            HANDLERS["network"](d, **normalize_scene(0, {"network": {"layers": params["layers"]}})["params"])
+        HANDLERS["backprop"](d, **params)
+    cap = [t for t in _texts(d.stage) if t.text.replace("\n", "") == "".join(params["caption"].split())]
+    assert len(cap) == 1
+    assert cap[0].font_size == pytest.approx(24) or fmt != "landscape"
+    top = cap[0].get_top()[1]
+    parts = [m for m in d.stage.get_family() if isinstance(m, (Circle, Line)) and m.has_points()]
+    assert len([m for m in parts if isinstance(m, Line)]) == 3 * 4 + 4 * 2
+    assert min(m.get_bottom()[1] for m in parts) > top
+
+
 # -- templates (S1, S2, S3) -----------------------------------------------------------------------
 def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
