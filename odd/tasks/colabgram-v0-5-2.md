@@ -26,7 +26,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 
 - T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — done (7e9da78)
 - T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — done (debf98e), 7/7 renders
-- T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
+- T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — done (2e4b9db), 3/3 renders
 - T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — done (49e49c7), render check in T7
 - T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656, fix 461f25d), renders checked
 - T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — pending
@@ -49,3 +49,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L8 T7 renders (landscape draft, tile sheets): magnets after 461f25d symmetric, no gap fragments -> T4 done. gravity, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion pass and match their AnimG descriptions; newtons_first_law failed on an edge-tts connection timeout (external), rerun. Cosmetic for T8: motion cards keep equations and readouts small inside a large card (collide, orbit, track); wave_interference 'dsinθ' needs a space.
 - L9 newtons_first_law rerun passes. For T8: the braking car is tiny in its card, so the passenger lurch (AnimG's inertia demo) is barely visible; enlarge the car/passenger. T1 done (debf98e), 7/7 renders.
 - L10 T6 97be4b3: test_apparatus 227 passed; renders 3/3 pass and match AnimG (equal angles, parabolic focus, lever/pulley/incline same work, pipe analogy, circuit, V-I lines). For T8: ohms_law V-I plot axes read x/y, not V/I (axes engine has no axis names; caption explains). T2 2e4b9db committed (478 focused per worker). T5 800be8b; worker removing unused thermometer/chart/formula switches.
+- L11 T2 renders 3/3 pass and match AnimG (ramp with PE/KE/total bars constant at 98 J; spring with synced x(t), v(t), phase ellipse, 4x mass doubles T; relativity clocks 12 s vs 7.2 s at 0.8c, ruler 0.6 m, gamma curve to 7.09 at 0.99c). For T8: gamma plot axes read x/y (same axes limitation as ohms_law); moving-ruler label L sits far from the contracted ruler. T5 cleanup df3aeb3 (75 tests).
