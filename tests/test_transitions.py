@@ -19,14 +19,18 @@ def _error(data) -> str:
 
 
 # -- the script key ----------------------------------------------------------------------------
-def test_transition_defaults_to_sweep_and_is_dropped_when_serialized():
+def test_transition_defaults_to_dissolve_and_is_dropped_when_serialized():
     script = normalize_script({"scenes": SCENES})
-    assert script["transition"] == "sweep"
+    assert script["transition"] == "dissolve"
     assert "transition" not in serialize_script(script)
     v = Video()
     v.title("Hola")
-    assert v.transition == "sweep"
+    assert v.transition == "dissolve"
     assert "transition" not in v.to_dict()
+    # a script that chose the old default explicitly keeps it and writes it out
+    swept = normalize_script({"transition": "sweep", "scenes": SCENES})
+    assert swept["transition"] == "sweep"
+    assert serialize_script(swept)["transition"] == "sweep"
 
 
 @pytest.mark.parametrize("name", TRANSITIONS)
@@ -34,12 +38,12 @@ def test_every_transition_is_accepted_and_round_trips(tmp_path, name):
     script = normalize_script({"transition": name, "scenes": SCENES})
     assert script["transition"] == name
     data = serialize_script(script)
-    assert data.get("transition", "sweep") == name
+    assert data.get("transition", "dissolve") == name
     assert normalize_script(data) == script
     path = tmp_path / "t.yaml"
     path.write_text(dump_script(script), encoding="utf-8")
     assert load_script(path)["transition"] == name
-    assert yaml.safe_load(path.read_text(encoding="utf-8")).get("transition", "sweep") == name
+    assert yaml.safe_load(path.read_text(encoding="utf-8")).get("transition", "dissolve") == name
 
 
 @pytest.mark.parametrize("name", TRANSITIONS)

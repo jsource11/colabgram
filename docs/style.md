@@ -90,12 +90,12 @@ Grain and vignette sit in front of every scene; the background style sits behind
 ## `transition`: how a scene leaves
 
 When the next scene starts, the content on stage leaves with the script's `transition`
-(one for the whole script; default `sweep`, dropped from `to_dict()` / YAML when default):
+(one for the whole script; default `dissolve`, dropped from `to_dict()` / YAML when default):
 
 | Transition | Look |
 |---|---|
-| `sweep` | a slanted band of light crosses the stage left to right; content evaporates behind it (default) |
-| `dissolve` | each element drifts up a little and fades, one after another |
+| `sweep` | a slanted band of light crosses the stage left to right; content evaporates behind it (the default before 0.5.1) |
+| `dissolve` | each element drifts up a little and fades, one after another (default) |
 | `fade` | the whole stage eases back to 95% and fades out together |
 | `particles` | the content breaks into glowing particles that drift apart and fade |
 | `dissolve_particles` | each element drifts up and fades while shedding glowing particles (dissolve + particles) |
