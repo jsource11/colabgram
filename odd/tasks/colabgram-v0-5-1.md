@@ -46,3 +46,4 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
   4. Tell the user to push feat/colabgram-v0.5.1-cs and open the PR.
   5. Remind the user: private notes repo for odd/ .agents/ design/ (git-ignored here) and move odd/evidence/animg-library-urls.txt to tests/data/ (tests/test_library.py reads it).
 - L12 render finished: 28/28 cs topics passed (22 min) -> media/v051-review/all/; no rerun needed. On resume start at L11 step 1 (visual review).
+- L13 (user, verbatim) on the cosmetic review findings (merge_sort contrast, hash_tables small table, what_is_a_function row alignment, recursion empty card, big_o O(1)/O(log n) labels close): "Corregirlos ahora". Skill render-jobs v1.2: "Sí, commit aparte".
