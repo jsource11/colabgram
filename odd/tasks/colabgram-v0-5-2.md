@@ -24,7 +24,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 
 ## Tasks
 
-- T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — pending
+- T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — done (7e9da78)
 - T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — pending
 - T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
 - T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — pending
@@ -42,3 +42,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L1 (user, verbatim): "sigamos con el v0.5.2"
 - L2 (user choices) 3D topics: first "Pasarlos a 0.8.0 (recomendado)" on the premise that both need 3D; the fetched descriptions showed both are 2D in AnimG, the question was reopened and the user chose "Igual pasarlos a 0.8.0" -> S2. Private repo: "Al cerrar v0.5.2". Advisories: "No, quedan en backlog" -> S5.
 - L3 evidence: odd/evidence/animg-physics.tsv built from animg-library-urls.txt:54-75 (longest description string per page, HTML entities decoded).
+- L4 T0 7e9da78: fast suite 2193 passed + 2 docs tests fixed (docs/library.md physics, README this-release marker stays on 0.5.1 until T9); test_library + test_library_docs 95 passed.
