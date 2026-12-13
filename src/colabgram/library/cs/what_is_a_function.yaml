@@ -1,0 +1,39 @@
+topic:
+  category: cs
+  level: middle
+  title: "¿Qué es una función?"
+  description: "Una función es una máquina que recibe una entrada y devuelve una salida: la función doble(x) llamada varias veces con distintas entradas, reutilizable, y su relación con la notación matemática f(x) = 2x."
+  source: cs_middle_what_is_a_function_what_is_a_function
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "¿Qué es una función?", subtitle: "Una máquina de entradas y salidas" }
+    say: "En programación usamos funciones todo el tiempo. Pero, ¿qué es una función? Imaginemos una máquina."
+  - text: "Una función es como una máquina: le das una entrada, aplica su regla y te devuelve una salida."
+    say: "Una función es como una máquina: le das una entrada, aplica su regla y te devuelve una salida."
+  - flow_function:
+      rule: "2*x"
+      name: doble
+      inputs: [3, 5, 10]
+      caption: "doble(x) multiplica la entrada por 2"
+    say: "Esta máquina se llama doble. Si le damos tres, devuelve seis. Si le damos cinco, devuelve diez. Y con diez, devuelve veinte."
+  - flow_function:
+      rule: "2*x"
+      name: doble
+      inputs: [0, 7, 25]
+      caption: "La escribimos una vez y la usamos muchas veces"
+    say: "Lo mejor es que la escribimos una sola vez y podemos usarla todas las veces que queramos: cero da cero, siete da catorce y veinticinco da cincuenta. Eso es reutilizar."
+  - equation:
+      tex: "f(x) = 2x"
+      caption: "En matemáticas, la misma idea se escribe con f"
+    say: "En matemáticas escribimos la misma idea así: f de equis igual a dos equis."
+  - equation:
+      tex: "f(3) = 2 \\cdot 3 = 6"
+      caption: "Llamar a doble(3) es calcular f(3)"
+    say: "Llamar a doble de tres en un programa es lo mismo que calcular f de tres en matemáticas: dos por tres, seis."
+  - bullets:
+      - "Entrada: el valor que le damos"
+      - "Regla: lo que la función hace con él"
+      - "Salida: el resultado que devuelve"
+    say: "Toda función tiene una entrada, una regla y una salida. Con eso puedes construir programas enteros."

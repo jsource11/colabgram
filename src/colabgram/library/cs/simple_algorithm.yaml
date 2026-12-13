@@ -1,0 +1,36 @@
+topic:
+  category: cs
+  level: primary
+  title: "Algoritmos: instrucciones paso a paso"
+  description: "Un algoritmo es una lista precisa y ordenada de instrucciones: hacer un sándwich de mantequilla de maní como diagrama de flujo, paso a paso, que la computadora sigue exactamente."
+  source: cs_primary_simple_algorithm_algorithms_step_by_step_instructions
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "¿Qué es un algoritmo?", subtitle: "Instrucciones paso a paso" }
+    say: "¿Sabías que preparar un sándwich puede ser un algoritmo? Vamos a verlo paso a paso."
+  - text: "Un algoritmo es una lista de instrucciones precisas y ordenadas para resolver una tarea."
+    say: "Un algoritmo es una lista de instrucciones precisas y ordenadas para resolver una tarea."
+  - flow_steps:
+      steps:
+        - "Sacar dos rebanadas de pan"
+        - "Untar mantequilla de maní"
+        - "Untar mermelada en la otra"
+        - "Juntar las dos rebanadas"
+      caption: "Un sándwich de mantequilla de maní, paso a paso"
+    say: "Para hacer un sándwich de mantequilla de maní: primero sacamos dos rebanadas de pan. Luego untamos mantequilla de maní en una. Después, mermelada en la otra. Y al final juntamos las dos rebanadas. La computadora recorre los pasos uno por uno, en orden."
+  - flow_steps:
+      steps:
+        - "Juntar las dos rebanadas"
+        - "Untar mantequilla de maní"
+        - "Sacar dos rebanadas de pan"
+      caption: "Con otro orden, el sándwich sale mal"
+    say: "¿Y si cambiamos el orden? Si juntamos las rebanadas antes de untarlas, ya no podemos poner la mantequilla. El orden de los pasos importa."
+  - bullets:
+      - "Preciso: cada paso dice exactamente qué hacer"
+      - "Ordenado: los pasos van uno detrás de otro"
+      - "Termina: tiene un inicio y un fin"
+    say: "Un buen algoritmo es preciso, porque cada paso dice exactamente qué hacer; es ordenado, porque los pasos van uno detrás de otro; y termina, porque tiene un inicio y un fin."
+  - text: "Las computadoras siguen los algoritmos al pie de la letra: hacen exactamente lo que dicen las instrucciones."
+    say: "Las computadoras siguen los algoritmos al pie de la letra. Hacen exactamente lo que dicen las instrucciones, ni más ni menos."

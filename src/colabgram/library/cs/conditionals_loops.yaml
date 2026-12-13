@@ -1,0 +1,36 @@
+topic:
+  category: cs
+  level: middle
+  title: "Condicionales y bucles"
+  description: "Dos estructuras de control en un diagrama de flujo: IF/ELSE (¿está lloviendo?) con sus dos caminos, y un bucle WHILE (contador < 5) con su flecha de regreso y el contador que sube en pantalla."
+  source: cs_middle_conditionals_and_loops_conditionals_loops
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Condicionales y bucles", subtitle: "IF/ELSE y WHILE" }
+    say: "Los programas no siempre siguen una línea recta. A veces deciden, y a veces repiten. Veamos cómo."
+  - flow_decision:
+      question: "¿Está lloviendo?"
+      if_yes: "Llevar paraguas"
+      if_no: "Llevar gafas de sol"
+      caption: "Si llueve, se toma la rama Sí"
+    say: "Un condicional hace una pregunta: ¿está lloviendo? Si la respuesta es sí, llevamos paraguas. Hoy llueve, así que el programa toma la rama del sí."
+  - flow_decision:
+      question: "¿Está lloviendo?"
+      if_yes: "Llevar paraguas"
+      if_no: "Llevar gafas de sol"
+      answer: false
+      caption: "Si no llueve, se toma la rama No"
+    say: "Si no llueve, la respuesta es no y el programa toma el otro camino: gafas de sol. Esto es un IF, ELSE: solo una de las dos ramas se ejecuta."
+  - text: "Un bucle WHILE repite un bloque de instrucciones mientras su condición sea verdadera."
+    say: "Ahora, los bucles. Un bucle WHILE repite un bloque de instrucciones mientras su condición sea verdadera."
+  - flow_loop:
+      limit: 5
+      caption: "WHILE contador < 5: suma 1 y vuelve a preguntar"
+    say: "El contador empieza en cero. ¿Contador es menor que cinco? Sí: le sumamos uno y la flecha nos regresa a la pregunta. Uno, dos, tres, cuatro, cinco. Cuando el contador llega a cinco, la condición es falsa y salimos del bucle."
+  - bullets:
+      - "IF/ELSE: elige un camino según una condición"
+      - "WHILE: repite mientras la condición sea verdadera"
+      - "La flecha de regreso es lo que forma el bucle"
+    say: "En resumen: el IF, ELSE elige un camino según una condición; el WHILE repite mientras la condición sea verdadera; y la flecha de regreso es lo que forma el bucle."

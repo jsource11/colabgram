@@ -1,0 +1,35 @@
+topic:
+  category: cs
+  level: primary
+  title: "¿Qué es una computadora?"
+  description: "Una computadora recibe información, hace algo con ella y devuelve un resultado: entrada → proceso → salida, con una calculadora y un videojuego."
+  source: cs_primary_what_is_a_computer_what_is_a_computer
+theme: aurora
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "¿Qué es una computadora?", subtitle: "Entrada, proceso y salida" }
+    say: "¿Qué hace en realidad una computadora? Vamos a descubrirlo con ejemplos de todos los días."
+  - text: "Una computadora es una máquina que recibe información, hace algo con ella y nos devuelve un resultado."
+    say: "Una computadora es una máquina que recibe información, hace algo con ella y nos devuelve un resultado."
+  - flow_pipeline:
+      examples: [["2 + 3", "Sumar", "5"]]
+      caption: "Una calculadora: entra 2 + 3, sale 5"
+    say: "Piensa en una calculadora. La entrada es dos más tres. El proceso es sumar. Y la salida es cinco."
+  - flow_pipeline:
+      examples: [["Botón de saltar", "Mover al personaje", "¡El personaje salta!"]]
+      caption: "Un videojuego: aprietas un botón y el personaje salta"
+    say: "Un videojuego funciona igual. Aprietas el botón de saltar: esa es la entrada. La consola mueve al personaje, y en la pantalla ves que salta."
+  - flow_pipeline:
+      examples:
+        - ["Teclado: hola", "Guardar las letras", "Pantalla: hola"]
+        - ["Una foto", "Aplicar un filtro", "Foto en blanco y negro"]
+      caption: "Siempre el mismo patrón"
+    say: "Escribir en el teclado o ponerle un filtro a una foto: siempre es el mismo patrón. Algo entra, se procesa y algo sale."
+  - bullets:
+      - "Entrada: teclado, ratón, botones, micrófono"
+      - "Proceso: el procesador hace los cálculos"
+      - "Salida: pantalla, altavoces, impresora"
+    say: "Por eso las computadoras tienen partes de entrada, como el teclado y el ratón; un procesador que hace los cálculos; y partes de salida, como la pantalla y los altavoces."
+  - text: { text: "Las computadoras toman información, hacen algo con ella y nos dan un resultado.", size: large }
+    say: "Recuerda: las computadoras toman información, hacen algo con ella y nos dan un resultado."

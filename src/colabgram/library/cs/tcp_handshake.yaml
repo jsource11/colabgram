@@ -1,0 +1,44 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "TCP: saludo de tres vías"
+  description: "El ciclo completo de una conexión TCP entre cliente y servidor: saludo de tres vías (SYN, SYN-ACK, ACK), transferencia de datos y cierre en cuatro pasos (FIN, ACK, FIN, ACK), con banderas y números seq/ack en cada paquete sobre un diagrama de tiempo."
+  source: cs_software_engineer_tcp_handshake_tcp_three_way_handshake
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "TCP: saludo de tres vías", subtitle: "Abrir, enviar y cerrar una conexión" }
+    say: "Cada vez que abres una página web, tu equipo y el servidor se saludan antes de hablar. Veamos el ciclo completo de una conexión TCP."
+  - text: "Cada paquete TCP lleva banderas (SYN, ACK, FIN) y dos números: seq, su posición en el flujo, y ack, el próximo byte que se espera."
+    say: "Cada paquete TCP lleva banderas, como SYN, ACK o FIN, y dos números: seq, la posición de sus datos en el flujo, y ack, el próximo byte que se espera recibir. El tiempo corre hacia abajo en el diagrama."
+  - flow_sequence:
+      messages:
+        - "-> SYN seq=100"
+        - "<- SYN-ACK seq=300 ack=101"
+        - "-> ACK seq=101 ack=301"
+      caption: "Saludo de tres vías"
+    say: "Primero, el saludo de tres vías. El cliente envía SYN con su número inicial, cien. El servidor responde SYN-ACK: su propio número, trescientos, y acuse ciento uno. El cliente confirma con ACK trescientos uno. La conexión está abierta."
+  - flow_sequence:
+      messages:
+        - "-> DATOS seq=101 len=100"
+        - "<- ACK ack=201"
+        - "<- DATOS seq=301 len=50"
+        - "-> ACK ack=351"
+    say: "Ahora los datos. El cliente envía cien bytes desde el ciento uno, y el servidor confirma con ack doscientos uno. El servidor responde con cincuenta bytes, y el cliente confirma con ack trescientos cincuenta y uno."
+  - equation:
+      tex: "\\mathrm{ack} = \\mathrm{seq} + \\mathrm{len}"
+      caption: "101 + 100 = 201: el acuse apunta al próximo byte"
+    say: "La regla del acuse es simple: ack es igual a seq más la longitud. Ciento uno más cien da doscientos uno, el próximo byte que el servidor espera."
+  - flow_sequence:
+      messages:
+        - "-> FIN seq=201 ack=351"
+        - "<- ACK ack=202"
+        - "<- FIN seq=351 ack=202"
+        - "-> ACK seq=202 ack=352"
+    say: "Por último, el cierre en cuatro pasos. El cliente envía FIN y el servidor lo confirma con ACK. Luego el servidor envía su propio FIN, y el cliente responde con el último ACK. Cada lado cierra su mitad de la conexión."
+  - bullets:
+      - "Abrir: SYN → SYN-ACK → ACK"
+      - "Datos: cada envío se confirma con ACK"
+      - "Cerrar: FIN → ACK → FIN → ACK"
+    say: "En resumen: tres paquetes para abrir, un acuse por cada envío de datos, y cuatro paquetes para cerrar."
