@@ -24,6 +24,7 @@ from manim import (
     Line,
     ManimColor,
     Mobject,
+    MoveToTarget,
     Rectangle,
     ReplacementTransform,
     RoundedRectangle,
@@ -91,6 +92,8 @@ class _Board:
         self.cap = d.text(caption, CAPTION_SIZE, d.theme.muted, width=56) if caption else None
         before = body.width
         room_w = d.max_w - 2 * CARD_MARGIN
+        if self.cap is not None and self.cap.width > room_w:  # a wide font: wrap sooner, keep the size
+            self.cap = d.text(caption, CAPTION_SIZE, d.theme.muted, width=int(56 * room_w / self.cap.width))
         room_h = d.max_h - 2 * CARD_MARGIN - (self.cap.height + CAPTION_GAP if self.cap else 0.0)
         body.scale(min(1.0, room_w / body.width, room_h / body.height))  # the caption keeps its size
         layout = VGroup(body, self.cap).arrange(DOWN, buff=CAPTION_GAP) if self.cap else VGroup(body)
@@ -588,8 +591,10 @@ def array_merge_sort(d: Any, values: list[int], complexity: bool, caption: str |
                 source = live_rows[r + 1][seq[t]]
                 climber = source.copy()
                 d.scene.add(climber)
-                anims.append(climber.animate.move_to(centers[r][lo + t])
-                             .set_fill(theme.primary, opacity=0.45))
+                climber.generate_target()  # only the box takes the merged fill: the digit stays text
+                climber.target.move_to(centers[r][lo + t])
+                climber.target[0].set_fill(theme.primary, opacity=0.45)
+                anims.append(MoveToTarget(climber))
                 anims.append(source.animate.set_opacity(0.3))
                 new_row[lo + t] = climber
             d.play(*anims, run_time=0.45)
@@ -642,7 +647,7 @@ def array_hash(d: Any, items: dict[str, Any], buckets: int, lookup: str | None, 
     notes = []
     for key in items:
         b, t = spots[key]
-        notes.append(f"cubeta {b}" + (": colisión, encadenar" if t > 0 else ""))
+        notes.append(f"cubeta {b}" + (": colisión,\nencadenar" if t > 0 else ""))  # 2 lines: a narrow panel
     if lookup:
         notes.append(f"cubeta {spots[lookup][0]}: {lookup} → {items[lookup]}")
     note_slot = _holder([_label(d, n, READOUT_SIZE) for n in notes])

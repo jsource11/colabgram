@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 from typer.testing import CliRunner
@@ -488,6 +489,47 @@ def test_binary_search_bracket_stays_above_the_counter_row(fmt, layout_director)
     assert bracket[1] > max(_box(t)[3] for t in counters)
     lineal = next(_box(t) for t in counters if t.text.startswith("lineal"))
     assert not _overlap(bracket, lineal, tol=0)
+
+
+@pytest.mark.parametrize("theme", ["aurora", "cyber"])  # the two library themes
+def test_merge_sort_merged_digits_contrast_with_their_fill(theme, layout_director):
+    """The merged levels (the key result) keep their digits clearly apart from the cell fill."""
+    from manim import ManimColor, RoundedRectangle, Text, VGroup
+    from test_tree import _lab
+
+    from colabgram.themes import get_theme
+
+    params = next(s["params"] for s in get_topic("merge_sort").script["scenes"] if s["type"] == "array_merge_sort")
+    d, _ = _run("array_merge_sort", params, "landscape", theme, layout_director)
+    primary = get_theme(theme).primary.lower()
+    cells = [m for m in d.stage.get_family() if isinstance(m, VGroup) and len(m.submobjects) == 2
+             and isinstance(m[0], RoundedRectangle) and isinstance(m[1], Text)]
+    merged = [c for c in cells if ManimColor(c[0].get_fill_color()).to_hex().lower() == primary]
+    assert len(merged) == 8 * 3  # three merged levels of eight values
+    weak = [(c[1].text, round(float(dist), 1)) for c in merged
+            if (dist := np.linalg.norm(_lab(ManimColor(c[1].get_fill_color()).to_hex())
+                                       - _lab(ManimColor(c[0].get_fill_color()).to_hex()))) < 38]
+    assert not weak
+
+
+def test_hash_table_uses_the_card_its_caption_makes_wide(layout_director):
+    """Landscape, template theme (monospace): the panel and table span the card the caption sets,
+    and the bucket numbers and chips keep a readable size."""
+    from manim import VGroup
+
+    from colabgram.director import CARD_MARGIN
+
+    params = next(s["params"] for s in get_topic("hash_tables").script["scenes"] if s["type"] == "array_hash")
+    d, _ = _run("array_hash", params, "landscape", "cyber", layout_director)
+    card, *parts = d.stage.submobjects
+    caption = _glyphs(params["caption"])
+    content = VGroup(*[p for p in parts if getattr(p, "text", None) != caption])
+    table = VGroup(*[p for p in parts if isinstance(p, VGroup) and len(p.submobjects) == 2
+                     and (p[1].text.isdigit() or ":" in p[1].text)])  # bucket heads and chained chips
+    assert len(table) == params["buckets"] + len(params["items"])
+    assert content.width >= 0.95 * (card.width - 2 * CARD_MARGIN)
+    small = [(t.text, round(_size(d, t), 1)) for t in _texts(table.get_family()) if _size(d, t) < 24 - 0.5]
+    assert not small
 
 
 @pytest.mark.parametrize("topic_id", sorted(TOPICS))
