@@ -4,7 +4,7 @@ topic:
   title: "Leer el reloj"
   description: "Las agujas de un reloj analógico giran hasta marcar 3:00, 6:30 y 9:15, y en cada hora aparece la lectura digital al lado."
   source: math_primary_clock_reading_reading_a_clock
-theme: candy
+theme: cyber
 music: uplifting
 voice: edge
 scenes:

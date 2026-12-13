@@ -1,0 +1,28 @@
+topic:
+  category: cs
+  level: middle
+  title: "Arreglos"
+  description: "Un arreglo como fila de cajas numeradas: guardar valores, leer uno por su índice, recorrerlo con un puntero y agregar un elemento al final."
+  source: cs_middle_arrays_arrays
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Arreglos", subtitle: "Cajas numeradas en fila" }
+    say: "Hoy conocemos una de las estructuras más usadas en programación: el arreglo."
+  - text: "Un arreglo guarda valores en cajas, una junto a otra. Cada caja tiene un número de posición, el índice, que empieza en 0."
+    say: "Un arreglo guarda valores en cajas, una al lado de la otra. Cada caja tiene un número de posición llamado índice, y el primer índice es cero."
+  - array: { values: [7, 3, 9, 4, 1], caption: "Guardar: cada valor entra en su caja" }
+    say: "Guardemos cinco valores: siete, tres, nueve, cuatro y uno. Cada uno entra en su caja, del índice cero al índice cuatro."
+  - array: { values: [7, 3, 9, 4, 1], access: 2, caption: "Acceder: a[2] lee la caja con índice 2" }
+    say: "Para leer un valor no hace falta revisar todo: pedimos a de dos y vamos directo a la caja con índice dos, que guarda un nueve."
+  - array: { values: [7, 3, 9, 4, 1], iterate: true, caption: "Recorrer: el puntero i visita cada índice" }
+    say: "Para recorrer el arreglo usamos un puntero, i, que avanza de una caja a la siguiente y lee cada valor en orden."
+  - array: { values: [7, 3, 9, 4, 1], append: 6, caption: "Agregar: el nuevo valor ocupa el siguiente índice" }
+    say: "Si agregamos un seis, el arreglo crece por el final: el nuevo valor ocupa el índice cinco."
+  - bullets:
+      - "Las cajas están en fila y se numeran desde 0"
+      - "a[i] lee directamente la caja i"
+      - "Recorrer visita cada índice en orden"
+      - "Agregar pone el valor al final"
+    say: "En resumen: las cajas van en fila y se numeran desde cero, el índice nos lleva directo a un valor, recorrer visita cada caja en orden, y agregar suma una caja al final."

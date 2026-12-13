@@ -32,8 +32,8 @@ clg library new percentage --force  # overwrite an existing file
 
 | Option | What it does |
 |---|---|
-| `--category`, `-c` | only this category: `math` |
-| `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university` |
+| `--category`, `-c` | only this category: `math`, `cs` (Computer Science) |
+| `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university`, `software_engineer` |
 | `--force` | (`library new`) overwrite an existing file |
 
 Real output of `clg library --level primary`:
@@ -49,8 +49,8 @@ place_value              math     primary      Valor posicional: unidades, decen
 shapes_symmetry          math     primary      Formas y simetría
 ```
 
-Topics are ordered by category, then level (`primary`, `middle`, `high_school`,
-`university`), then id. `clg library` without filters prints all 34 (full list in
+Topics are ordered by category (`math`, then `cs`), then level (`primary`, `middle`,
+`high_school`, `university`, `software_engineer`), then id. `clg library` without filters prints all 34 (full list in
 [Math topics](#math-topics)).
 
 Copying a topic, then checking and rendering the copy:
@@ -71,7 +71,7 @@ Errors exit with code 1 and say what to do:
 $ clg library new pitagoras
 error: unknown topic 'pitagoras'; list them with: clg library
 $ clg library --level college
-error: unknown level 'college'; valid: primary, middle, high_school, university
+error: unknown level 'college'; valid: primary, middle, high_school, university, software_engineer
 ```
 
 ## Editing a copied topic
@@ -163,8 +163,8 @@ scenes:
 
 | `topic:` key | Value |
 |---|---|
-| `category` | `math` (must match the folder the file is in) |
-| `level` | `primary`, `middle`, `high_school` or `university` (AnimG's audiences) |
+| `category` | `math` or `cs` (must match the folder the file is in) |
+| `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (AnimG's audiences; Computer Science uses `software_engineer` instead of `university`) |
 | `title` | Spanish title shown by `clg library` |
 | `description` | what the topic shows |
 | `source` | the AnimG library slug the topic is based on |
@@ -214,6 +214,41 @@ The 34 topics of v0.5.0, as listed by `clg library`:
 | `riemann_sums` | `university` | Sumas de Riemann y la integral definida |
 | `taylor_series` | `university` | Series de Taylor: aproximar con polinomios |
 
+## Computer Science topics (v0.5.1)
+
+`clg library --category cs` lists them:
+
+| id | level | title |
+|---|---|---|
+| `binary_numbers` | `primary` | Números binarios con interruptores de luz |
+| `simple_algorithm` | `primary` | Algoritmos: instrucciones paso a paso |
+| `what_is_a_computer` | `primary` | ¿Qué es una computadora? |
+| `arrays` | `middle` | Arreglos |
+| `boolean_logic_gates` | `middle` | Compuertas lógicas AND, OR y NOT |
+| `conditionals_loops` | `middle` | Condicionales y bucles |
+| `what_is_a_function` | `middle` | ¿Qué es una función? |
+| `big_o` | `high_school` | Notación Big-O |
+| `binary_search` | `high_school` | Búsqueda binaria |
+| `bubble_sort` | `high_school` | Ordenamiento burbuja |
+| `graph_traversal` | `high_school` | Recorrido de grafos: BFS y DFS |
+| `hash_tables` | `high_school` | Tablas hash |
+| `recursion` | `high_school` | Recursión: la pila de llamadas |
+| `a_star` | `software_engineer` | Búsqueda A* |
+| `b_trees_lsm` | `software_engineer` | Índices de bases de datos: B-trees y LSM-trees |
+| `backpropagation` | `software_engineer` | Retropropagación |
+| `binary_trees` | `software_engineer` | Árboles binarios de búsqueda |
+| `cap_theorem` | `software_engineer` | Teorema CAP |
+| `consistent_hashing` | `software_engineer` | Hashing consistente |
+| `dijkstra` | `software_engineer` | Algoritmo de Dijkstra |
+| `dynamic_programming` | `software_engineer` | Programación dinámica: Fibonacci |
+| `git_internals` | `software_engineer` | Git por dentro: el DAG de commits |
+| `merge_sort` | `software_engineer` | Merge sort |
+| `neural_network_forward_pass` | `software_engineer` | Paso hacia adelante en una red neuronal |
+| `quicksort` | `software_engineer` | Quicksort |
+| `rsa_encryption` | `software_engineer` | Cifrado RSA paso a paso |
+| `tcp_handshake` | `software_engineer` | TCP: saludo de tres vías |
+| `transformer_attention` | `software_engineer` | Autoatención en un Transformer |
+
 ## Engines
 
 The topics are built from reusable parametric engines, usable in your own scripts too
@@ -226,13 +261,19 @@ The topics are built from reusable parametric engines, usable in your own script
 | `axes` | function plots, parameter sweeps, secant→tangent, Riemann sums, partial sums, distributions | [engines/axes.md](engines/axes.md) |
 | `plane` | vectors, matrix transforms of the plane, eigenvectors, complex rotations | [engines/plane.md](engines/plane.md) |
 | `geometry` | polygons, symmetry, area proofs, fractions of shapes, unit circle, clock | [engines/geometry.md](engines/geometry.md) |
-| `tree` | factor trees, choice trees | [engines/tree.md](engines/tree.md) |
+| `tree` | factor trees, choice trees, binary search trees, AVL rotations, B+-trees, LSM trees | [engines/tree.md](engines/tree.md) |
+| `array` | indexed boxes and pointers, sorting bars, partitioning, merge sort, binary search, hash buckets | [engines/array.md](engines/array.md) |
+| `graph` | weighted graphs, BFS/DFS, Dijkstra, A* on a grid, Git commit DAG, CAP, consistent hashing ring | [engines/graph.md](engines/graph.md) |
+| `flow` | flowcharts, input→process→output, function machines, client/server sequence diagrams | [engines/flow.md](engines/flow.md) |
+| `bits` | binary switches, logic gates with truth tables, RSA step by step | [engines/bits.md](engines/bits.md) |
+| `stack` | call stacks, Fibonacci call trees with memoization, DP tables | [engines/stack.md](engines/stack.md) |
+| `network`, `backprop`, `attention` (neural) | neural networks, gradient flow, self-attention heatmaps | [neural.md](neural.md) |
 
 ## Roadmap
 
 The library grows one AnimG category per release:
 
-- **0.5.0** Math: engines + 34 topics *(this release)*
-- **0.5.1** Computer Science
+- **0.5.0** Math: engines + 34 topics
+- **0.5.1** Computer Science: 5 new engines + 28 topics *(this release)*
 - **0.5.2** Physics
 - **0.5.3** Chemistry, Biology and Economics

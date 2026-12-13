@@ -1,0 +1,25 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Recursión: la pila de llamadas"
+  description: "factorial(4) paso a paso: la pila de llamadas crece con cada llamada recursiva hasta el caso base, resaltado, y luego se deshace devolviendo los valores hasta obtener 24."
+  source: cs_high_school_recursion_recursion_the_call_stack
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Recursión", subtitle: "La pila de llamadas de factorial(4)" }
+    say: "Una función recursiva se llama a sí misma. Para entender cómo funciona, vamos a mirar dentro de la computadora: la pila de llamadas."
+  - text: "factorial(n):\n  si n ≤ 1: devuelve 1\n  si no: devuelve n × factorial(n − 1)"
+    say: "Esta es la función factorial. Si n es uno o menos, devuelve uno: ese es el caso base. Si no, multiplica n por el factorial de n menos uno, llamándose a sí misma."
+  - stack_calls: { n: 4, caption: "Cada llamada espera el valor de la siguiente" }
+    say: "Llamamos a factorial de cuatro. No puede terminar todavía: necesita factorial de tres, que necesita factorial de dos, que necesita factorial de uno. Cada llamada apila un nuevo marco. Factorial de uno es el caso base y devuelve uno sin llamar a nadie. Ahora la pila se deshace: dos por uno es dos, tres por dos es seis, y cuatro por seis es veinticuatro."
+  - equation:
+      tex: "4! = 4 \\times 3 \\times 2 \\times 1 = 24"
+      caption: "Los valores vuelven hacia abajo por la pila, del caso base a la primera llamada"
+    say: "Así, factorial de cuatro es cuatro por tres por dos por uno: veinticuatro. Cada valor regresó al marco que lo estaba esperando."
+  - bullets:
+      - "Cada llamada ocupa un marco en la pila hasta que termina"
+      - "El caso base detiene la recursión"
+      - "Sin caso base la pila crece sin fin: desbordamiento de pila"
+    say: "Recuerda tres ideas. Cada llamada ocupa un marco hasta que termina. El caso base es lo que detiene la recursión. Y sin caso base, la pila crecería sin fin hasta desbordarse."

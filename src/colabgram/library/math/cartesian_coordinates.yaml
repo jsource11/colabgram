@@ -4,7 +4,7 @@ topic:
   title: "El plano cartesiano"
   description: "Dos ejes perpendiculares con cuadrícula dividen el plano en cuatro cuadrantes; ubicamos un punto en cada uno y leemos sus coordenadas con líneas guía."
   source: math_middle_cartesian_coordinates_the_cartesian_coordinate_system
-theme: candy
+theme: aurora
 music: curious
 voice: edge
 scenes:

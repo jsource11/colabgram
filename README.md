@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.5.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.5.0">
+  <img src="https://img.shields.io/badge/version-0.5.1-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.5.1">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 
@@ -69,8 +69,8 @@ scenes:
 ## Topic library (v0.5)
 
 Ready-made, narrated lessons (Spanish voice-over, subtitles and music) you can list, copy and
-edit like any script. v0.5.0 ships 34 Math topics, from counting to Fourier series, based on
-the [AnimG library](https://animg.app/es/library): [docs/library.md](docs/library.md).
+edit like any script. v0.5.1 ships 34 Math and 28 Computer Science topics, from counting to
+Fourier series and from binary numbers to self-attention, based on the [AnimG library](https://animg.app/es/library): [docs/library.md](docs/library.md).
 
 ```bash
 clg library                          # list topics: id, category, level, title
@@ -238,8 +238,8 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.3** visual style: bright themes, own palette, bundled fonts, backgrounds, grain, vignette
 - **0.4** voice-over (edge-tts or offline Piper) with subtitles, export for social media (9:16, square, GIF, thumbnail)
 - **0.5** topic library: narrated, editable topics, one category per release ([docs/library.md](docs/library.md))
-  - **0.5.0** Math: engines + 34 topics *(this release)*
-  - **0.5.1** Computer Science
+  - **0.5.0** Math: engines + 34 topics
+  - **0.5.1** Computer Science: 28 topics *(this release)*
   - **0.5.2** Physics
   - **0.5.3** Chemistry, Biology and Economics
 - **Motion upgrades** (version to be scheduled):

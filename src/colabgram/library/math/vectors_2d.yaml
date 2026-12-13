@@ -4,7 +4,7 @@ topic:
   title: "Vectores en 2D"
   description: "Un vector como flecha en el plano: forma de componentes, módulo, multiplicación por un escalar y suma punta con cola."
   source: math_high_school_vectors_2d_vectors_in_2d
-theme: neon
+theme: cyber
 music: focus
 voice: edge
 scenes:

@@ -4,7 +4,7 @@ topic:
   title: "Logaritmos: la inversa de la exponencial"
   description: "y = 2^x y y = log₂(x) son reflejo una de la otra sobre la recta y = x; el ejemplo 2³ = 8 ↔ log₂(8) = 3 se marca con líneas guía."
   source: math_high_school_logarithms_logarithms_inverse_of_exponential
-theme: synth
+theme: cyber
 music: focus
 voice: edge
 scenes:

@@ -4,7 +4,7 @@ topic:
   title: "Valores y vectores propios"
   description: "Una transformación lineal gira y estira casi todos los vectores, pero los vectores propios solo se estiran sobre su propia recta: de ahí Av = λv."
   source: math_university_eigenvalues_eigenvectors_eigenvalues_eigenvectors
-theme: aurora
+theme: cyber
 music: ambient
 voice: edge
 scenes:

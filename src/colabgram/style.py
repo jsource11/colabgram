@@ -8,6 +8,9 @@ plain FadeIn on flat black):
 * ``glass_card``   – content sits on translucent rounded cards that unfold.
 * ``dissolve``     – parts drift upward and evaporate when leaving.
 * ``light_sweep``  – a soft band of light crosses the stage; content evaporates behind it.
+* ``soft_fade``    – the whole stage eases back a little and fades out together.
+* ``evaporate``    – content breaks into glowing particles that drift apart and fade.
+* ``stage_exit``   – the script's ``transition`` (sweep, dissolve, fade, particles, dissolve_particles).
 * ``constellation``– a living background of drifting, linked dots over radial light.
 * ``spotlight``    – a breathing rounded halo marks what matters.
 * ``snap``         – back-out easing with a small overshoot, used everywhere.
@@ -242,6 +245,99 @@ def light_sweep(mob: Mobject, theme: Theme, run_time: float = 0.9) -> tuple[Anim
     return out, _Band()
 
 
+def soft_fade(mob: Mobject, run_time: float = 0.9) -> Animation:
+    """The whole of ``mob`` eases back to 95% and fades out, all together."""
+    return mob.animate(rate_func=rate_functions.ease_in_out_sine, run_time=run_time).scale(
+        0.95
+    ).set_opacity(0)
+
+
+PARTICLES = 260  # about how many particles the content breaks into
+
+
+class _Dust(Animation):
+    """Particles start where the content was, drift apart (mostly upward) and fade."""
+
+    def __init__(self, starts: list[np.ndarray], colors: list, seed: int, **kwargs) -> None:  # noqa: ANN003
+        rng = np.random.default_rng(seed)
+        self.starts = starts
+        angles = rng.uniform(0, 2 * np.pi, len(starts))
+        speeds = rng.uniform(0.3, 1.2, len(starts))
+        self.drifts = [
+            np.array([np.cos(a) * s, np.sin(a) * s + 0.5, 0.0]) for a, s in zip(angles, speeds)
+        ]
+        self.peaks = rng.uniform(0.5, 1.0, len(starts))
+        dots = VGroup(
+            *[Dot(p, radius=rng.uniform(0.015, 0.04), color=c).set_opacity(0) for p, c in zip(starts, colors)]
+        )
+        super().__init__(dots, introducer=True, remover=True, **kwargs)
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        travel = glide(alpha)
+        shine = min(1.0, alpha / 0.15) * (1 - rate_functions.ease_in_quad(alpha))
+        for dot, start, drift, peak in zip(self.mobject, self.starts, self.drifts, self.peaks):
+            dot.move_to(start + drift * travel)
+            dot.set_opacity(peak * shine)
+
+
+class _FadeParts(Animation):
+    """Every leaf of ``mob`` fades out in place over the first ``span`` of the animation."""
+
+    def __init__(self, mob: Mobject, span: float, **kwargs) -> None:  # noqa: ANN003
+        self.span = span
+        self.plan = [(part, part.copy()) for part in leaves(mob)]
+        super().__init__(mob, **kwargs)
+
+    def interpolate_mobject(self, alpha: float) -> None:
+        keep = 1 - rate_functions.ease_out_quad(min(1.0, alpha / self.span))
+        for part, original in self.plan:
+            _fade(part, original, keep)
+
+
+def _color(part: Mobject):  # noqa: ANN202
+    if isinstance(part, VMobject) and part.get_fill_opacity() > 0.05:
+        return part.get_fill_color()
+    if isinstance(part, VMobject):
+        return part.get_stroke_color()
+    return "#ffffff"
+
+
+def evaporate(mob: Mobject, run_time: float = 0.9, seed: int = 13) -> tuple[Animation, Animation]:
+    """Transition out: the content breaks into particles that drift apart and fade.
+
+    Returns ``(content_out, dust)``; play both together. ``content_out`` animates ``mob``
+    itself (already on stage); the particles are added and removed by ``dust``.
+    """
+    rng = np.random.default_rng(seed)
+    parts = leaves(mob)
+    weights = np.array([p.width + p.height + 0.1 for p in parts]) if parts else np.ones(0)
+    counts = np.maximum(1, np.round(PARTICLES * weights / max(weights.sum(), 1e-6))).astype(int)
+    starts, colors = [], []
+    for part, count in zip(parts, counts):
+        points = part.points if isinstance(part, VMobject) else np.zeros((0, 3))
+        if len(points):
+            picks = points[rng.integers(0, len(points), count)]
+        else:
+            picks = [part.get_center()] * count
+        starts.extend(np.array(p, dtype=float) for p in picks)
+        colors.extend([_color(part)] * count)
+    out = _FadeParts(mob, span=0.45, run_time=run_time, rate_func=rate_functions.linear)
+    dust = _Dust(starts, colors, seed, run_time=run_time, rate_func=rate_functions.linear)
+    return out, dust
+
+
+def stage_exit(name: str, mob: Mobject, theme: Theme) -> tuple[Animation, ...]:
+    """Animations that take ``mob`` (on stage) out with the script ``transition`` ``name``."""
+    exits = {
+        "sweep": lambda: light_sweep(mob, theme),
+        "dissolve": lambda: (dissolve(mob),),
+        "fade": lambda: (soft_fade(mob),),
+        "particles": lambda: evaporate(mob),
+        "dissolve_particles": lambda: (dissolve(mob), evaporate(mob)[1]),
+    }
+    return exits[name]()
+
+
 # -- surfaces ---------------------------------------------------------------------
 def glass_card(content: Mobject, theme: Theme, buff: float = 0.45) -> VGroup:
     """Translucent rounded card sized to ``content`` (not included)."""
@@ -462,6 +558,7 @@ __all__ = [
     "comet",
     "constellation",
     "dissolve",
+    "evaporate",
     "glass_card",
     "glide",
     "glow_dot",
@@ -471,6 +568,8 @@ __all__ = [
     "light_trace",
     "materialize",
     "snap",
+    "soft_fade",
     "spotlight",
+    "stage_exit",
     "unfold",
 ]

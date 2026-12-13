@@ -43,3 +43,30 @@ A glowing kernel slides over an input grid, producing the feature map cell by ce
 | `numbers` | `false` | Show the cell values. |
 | `caption` | — | Short line under the convolution. |
 | `seed` | `0` | Seed for the pseudo-values. |
+
+## `attention`
+
+Scaled dot-product self-attention. The tokens (one per row) project to the Q, K and V
+matrices (heat colors, no numbers); each query row is compared with every key and the score
+matrix `QKᵀ/√dₖ` fills in row by row as a heatmap with its values; softmax then replaces the
+scores with row weights (the heat follows); finally a cursor walks the weight rows while
+each output row `AV` (the weighted sum of V) lights up. The full formula
+`Attention(Q,K,V) = softmax(QKᵀ/√dₖ)V` closes the scene. The values are seeded pseudo-data
+(dₖ = 3).
+
+| Param | Default | Notes |
+|---|---|---|
+| `tokens` | required | 2-5 tokens (words) of at most 8 characters. |
+| `formula` | `true` | End with the full attention formula. |
+| `caption` | — | Short line under the matrices. |
+| `seed` | `0` | Seed for the pseudo-values. |
+
+```yaml
+- attention: { tokens: ["El", "gato", "come", "pescado"] }
+```
+
+## Library templates using it
+
+- `backpropagation` — `network` [3, 4, 2] forward, the loss, `backprop` with the chain rule and the gradient step
+- `neural_network_forward_pass` — `network` [3, 4, 4, 2], weighted sum, ReLU and softmax
+- `transformer_attention` — `attention` over four tokens, then the attention formula

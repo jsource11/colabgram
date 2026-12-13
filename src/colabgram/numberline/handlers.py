@@ -120,13 +120,8 @@ def _tip(arc: VMobject, color: str, size: float) -> VMobject:
 
 
 def _card(d: Any, layout: Mobject) -> VGroup:
-    """Fit ``layout`` so its glass card, not just the content, stays in the stage band.
-
-    ``d.fit`` would let the card's margin reach over the title's subtitle.
-    """
-    room_w, room_h = d.max_w - 2 * CARD_MARGIN, d.max_h - 2 * CARD_MARGIN
-    layout.scale(min(1.0, room_w / max(layout.width, 1e-6), room_h / max(layout.height, 1e-6)))
-    layout.move_to(d.stage_center)
+    """Fit ``layout`` so its glass card, not just the content, stays in the stage band."""
+    d.fit(layout, margin=CARD_MARGIN)
     card = style.glass_card(layout, d.theme, buff=CARD_MARGIN)
     opening = style.unfold(card)
     d.scene.add(card)

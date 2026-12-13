@@ -16,7 +16,7 @@ from colabgram.script import dump_script, load_script, serialize_script
 runner = CliRunner()
 SCENES = [{"title": {"text": "Derivadas"}}]
 VALID_KEYS = (
-    "theme, pace, palette, font, background, music, voice, subtitles, format, export, scenes"
+    "theme, pace, palette, font, background, music, voice, subtitles, format, export, transition, scenes"
 )
 
 

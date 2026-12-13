@@ -1,0 +1,34 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Hashing consistente"
+  description: "Un anillo de hash de 0 a 360 grados: los servidores se ubican en el anillo, cada clave va al siguiente servidor en sentido horario, agregar o quitar un servidor mueve solo una pequeña parte de las claves y los nodos virtuales reparten mejor la carga."
+  source: cs_software_engineer_consistent_hashing_consistent_hashing
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Hashing consistente", subtitle: "Repartir claves en un anillo" }
+    say: "¿Cómo repartir millones de claves entre servidores sin reorganizar todo cada vez que uno entra o sale? Con hashing consistente."
+  - graph_ring:
+      servers: ["A:30", "B:150", "C:270"]
+      keys: ["k1:10", "k2:60", "k3:100", "k4:130", "k5:200", "k6:230", "k7:300", "k8:340"]
+      caption: "Cada clave avanza en sentido horario hasta un servidor"
+    say: "El hash convierte cada servidor y cada clave en un punto de un anillo de cero a trescientos sesenta grados. Cada clave avanza en sentido horario y queda en el primer servidor que encuentra."
+  - graph_ring:
+      servers: ["A:30", "B:150", "C:270"]
+      keys: ["k1:10", "k2:60", "k3:100", "k4:130", "k5:200", "k6:230", "k7:300", "k8:340"]
+      add: "D:210"
+      caption: "Agregar D solo mueve las claves entre B y D"
+    say: "Agregamos el servidor D en doscientos diez grados. Solo cambia de dueño la clave que estaba entre B y D: una de ocho. Con un hash común, casi todas se habrían movido."
+  - graph_ring:
+      servers: ["A:30", "B:150", "C:270"]
+      keys: ["k1:10", "k2:60", "k3:100", "k4:130", "k5:200", "k6:230", "k7:300", "k8:340"]
+      remove: "B"
+      caption: "Quitar B: sus claves pasan al siguiente servidor"
+    say: "Si el servidor B se cae, sus claves siguen en sentido horario hasta C. Las demás no se tocan. Pero C ahora carga con casi todo."
+  - graph_ring:
+      servers: ["A:30", "B:150", "C:270", "A:200", "B:320", "C:90"]
+      keys: ["k1:10", "k2:60", "k3:100", "k4:130", "k5:200", "k6:230", "k7:300", "k8:340"]
+      caption: "Nodos virtuales: cada servidor aparece varias veces"
+    say: "La solución son los nodos virtuales: cada servidor ocupa varios puntos del anillo. Los tramos se vuelven más cortos y parejos, y la carga se reparte mejor entre A, B y C."

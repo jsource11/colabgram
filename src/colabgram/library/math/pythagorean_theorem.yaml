@@ -4,7 +4,7 @@ topic:
   title: "El teorema de Pitágoras"
   description: "Demostración visual con áreas en el triángulo 3-4-5: crecen cuadrados sobre cada lado y las dos áreas pequeñas suman la grande, a² + b² = c²."
   source: math_middle_pythagorean_theorem_the_pythagorean_theorem
-theme: aurora
+theme: cyber
 music: focus
 voice: edge
 scenes:

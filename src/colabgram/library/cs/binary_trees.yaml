@@ -1,0 +1,37 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Árboles binarios de búsqueda"
+  description: "Construir un árbol binario de búsqueda insertando 50, 30, 70, 20, 40, 60 y 80; buscar el 60 comparando a izquierda o derecha; luego un árbol AVL detecta un nodo desbalanceado y lo corrige con rotaciones a la izquierda, con altura y factor de balance actualizados en cada paso."
+  source: cs_software_engineer_binary_trees_binary_trees_insert_search_avl_balance
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Árboles binarios de búsqueda", subtitle: "Insertar, buscar y balancear" }
+    say: "Un árbol binario de búsqueda guarda datos ordenados para encontrarlos muy rápido. Veamos cómo se construye, cómo se busca y cómo se mantiene balanceado."
+  - text: "Regla: todo lo menor va a la izquierda y todo lo mayor a la derecha, en cada nodo."
+    say: "La regla es una sola: en cada nodo, los valores menores van al subárbol izquierdo y los mayores al derecho."
+  - tree_bst:
+      values: [50, 30, 70, 20, 40, 60, 80]
+      search: 60
+      caption: "Insertar compara y baja; buscar 60: derecha de 50, izquierda de 70"
+    say: "Insertamos cincuenta, treinta, setenta, veinte, cuarenta, sesenta y ochenta. Cada valor nuevo se compara desde la raíz y baja a la izquierda si es menor o a la derecha si es mayor. Para buscar el sesenta: es mayor que cincuenta, vamos a la derecha; es menor que setenta, vamos a la izquierda; y ahí está. Solo tres comparaciones."
+  - tree_bst:
+      values: [10, 20, 30, 40, 50]
+      caption: "Datos ya ordenados: el árbol se degenera en una lista"
+    say: "Pero si los datos llegan ya ordenados, cada valor cae siempre a la derecha. El árbol se convierte en una lista y buscar vuelve a costar tiempo lineal."
+  - tree_avl:
+      values: [10, 20, 30, 40, 50]
+      caption: "Factor de balance ±2: una rotación a la izquierda lo corrige"
+    say: "Un árbol AVL vigila la altura de cada subárbol. Debajo de cada nodo vemos su factor de balance: la altura izquierda menos la derecha. Al insertar treinta, el diez queda con menos dos: está desbalanceado. Una rotación a la izquierda sube al veinte y todo vuelve a quedar entre menos uno y uno. Con cincuenta pasa lo mismo en el treinta, y otra rotación a la izquierda lo arregla."
+  - equation:
+      tex: "h = O(\\log n)"
+      caption: "Un árbol balanceado mantiene su altura logarítmica: buscar, insertar y borrar cuestan O(log n)"
+    say: "Gracias a las rotaciones, la altura de un árbol AVL crece como el logaritmo de n, así que buscar, insertar y borrar cuestan tiempo logarítmico."
+  - bullets:
+      - "Menor a la izquierda, mayor a la derecha"
+      - "Buscar: una comparación por nivel"
+      - "AVL: factor de balance entre −1 y 1"
+      - "Rotaciones: rebalancean en O(1)"
+    say: "En resumen: menores a la izquierda y mayores a la derecha, una comparación por nivel al buscar, y el árbol AVL mantiene cada factor de balance entre menos uno y uno usando rotaciones baratas."

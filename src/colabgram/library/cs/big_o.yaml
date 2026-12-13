@@ -1,0 +1,38 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Notación Big-O"
+  description: "Las seis clases de complejidad O(1), O(log n), O(n), O(n log n), O(n²) y O(2ⁿ) se grafican en los mismos ejes; al crecer n las curvas se separan cada vez más, y una tabla relaciona cada clase con algoritmos de ejemplo."
+  source: cs_high_school_big_o_complexity_big_o_complexity
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Notación Big-O", subtitle: "¿Qué tan rápido crece un algoritmo?" }
+    say: "Cuando los datos crecen, ¿cuánto más tarda un algoritmo? La notación Big-O responde esa pregunta."
+  - text: "Big-O describe cómo crece el número de pasos cuando crece el tamaño n de la entrada."
+    say: "Big-O no mide segundos: describe cómo crece el número de pasos cuando crece el tamaño n de la entrada."
+  - axes:
+      curves: ["1", "log2(x)", "x", "x*log2(x)", "x**2", "2**x"]
+      labels: ["O(1)", "O(\\log n)", "O(n)", "O(n \\log n)", "O(n^{2})", "O(2^{n})"]
+      x_range: [1, 6]
+      y_range: [0, 40]
+      grid: false
+      caption: "Con n pequeño, las seis curvas todavía están cerca"
+    say: "Aquí están las seis clases más comunes: constante, logarítmica, lineal, n por logaritmo de n, cuadrática y exponencial. Con n pequeño todavía parecen parecidas."
+  - axes:
+      curves: ["1", "log2(x)", "x", "x*log2(x)", "x**2", "2**x"]
+      labels: ["O(1)", "O(\\log n)", "O(n)", "O(n \\log n)", "O(n^{2})", "O(2^{n})"]
+      x_range: [1, 20]
+      y_range: [0, 400]
+      grid: false
+      caption: "Al crecer n, la exponencial y la cuadrática se disparan"
+    say: "Pero si dejamos crecer n hasta veinte, la diferencia explota: la exponencial se sale del gráfico casi de inmediato, la cuadrática le sigue, mientras que la logarítmica apenas se mueve."
+  - bullets:
+      - "O(1): leer un elemento de un arreglo"
+      - "O(log n): búsqueda binaria"
+      - "O(n): búsqueda lineal"
+      - "O(n log n): merge sort"
+      - "O(n²): bubble sort"
+      - "O(2ⁿ): probar todos los subconjuntos"
+    say: "Ejemplos: leer un elemento de un arreglo es constante; la búsqueda binaria es logarítmica; recorrer una lista es lineal; merge sort es n log n; bubble sort es cuadrático; y probar todos los subconjuntos es exponencial."

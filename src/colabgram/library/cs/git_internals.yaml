@@ -1,0 +1,28 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Git por dentro: el DAG de commits"
+  description: "La estructura interna de Git: commits como círculos con su hash abreviado, ramas como etiquetas que apuntan a commits y HEAD como puntero especial. Se animan git commit, git branch, git merge con un commit de dos padres y git rebase que reaplica commits sobre una nueva base."
+  source: cs_software_engineer_git_internals_git_internals_dag_of_commits
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Git por dentro", subtitle: "Un grafo de commits" }
+    say: "Detrás de cada comando de Git hay una estructura sencilla: un grafo dirigido y acíclico de commits."
+  - text: "Cada commit guarda una foto del proyecto y apunta a su padre. Una rama es solo una etiqueta que apunta a un commit, y HEAD indica en qué rama estás."
+    say: "Cada commit guarda una foto del proyecto, tiene un hash que lo identifica y apunta a su commit padre. Una rama no es más que una etiqueta que apunta a un commit, y HEAD señala la rama en la que estás trabajando."
+  - graph_git:
+      steps: ["commit", "branch feature", "checkout feature", "commit", "commit", "checkout main", "commit", "merge feature"]
+      caption: "merge crea un commit con dos padres"
+    say: "Hacemos un commit en main y la etiqueta avanza. Creamos la rama feature, nos cambiamos a ella con checkout y HEAD la sigue. Dos commits en feature, volvemos a main y hacemos otro. Al final, merge crea un commit nuevo con dos padres que une ambas historias."
+  - graph_git:
+      steps: ["branch feature", "checkout feature", "commit", "commit", "checkout main", "commit", "checkout feature", "rebase main"]
+      caption: "rebase copia los commits sobre la nueva base"
+    say: "Ahora la alternativa: rebase. Desde feature, rebase main toma los commits propios de feature y los vuelve a aplicar encima del último commit de main. Son copias con hashes nuevos; los originales quedan atrás, atenuados, y la historia queda en línea recta."
+  - bullets:
+      - "commit: un nodo nuevo que apunta a su padre"
+      - "branch: una etiqueta nueva, sin copiar nada"
+      - "merge: un commit con dos padres"
+      - "rebase: reescribe commits con hashes nuevos"
+    say: "En resumen: commit agrega un nodo, branch agrega una etiqueta, merge une con un commit de dos padres y rebase reescribe la historia con commits nuevos."

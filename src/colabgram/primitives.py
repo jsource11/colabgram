@@ -267,7 +267,10 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-EXTENSIONS = ("fx", "neural", "numberline", "grid", "axes", "plane", "geometry", "tree")
+EXTENSIONS = (
+    "fx", "neural", "numberline", "grid", "axes", "plane", "geometry", "tree",
+    "array", "graph", "flow", "bits", "stack",
+)
 
 
 def _register_extensions() -> None:

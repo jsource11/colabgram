@@ -4,7 +4,7 @@ topic:
   title: "La parábola cuadrática"
   description: "En y = ax² + bx + c, a controla la apertura y hacia dónde abre la parábola, c la desplaza verticalmente y, al mover b, el vértice deja un rastro; la fórmula se actualiza en vivo."
   source: math_high_school_quadratic_parabola_the_quadratic_parabola
-theme: neon
+theme: cyber
 music: curious
 voice: edge
 scenes:

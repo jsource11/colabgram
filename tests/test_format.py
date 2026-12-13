@@ -17,7 +17,7 @@ from colabgram.script import dump_script, load_script, serialize_script
 
 runner = CliRunner()
 SCENES = [{"title": {"text": "Derivadas"}}]
-VALID_KEYS = "theme, pace, palette, font, background, music, voice, subtitles, format, export, scenes"
+VALID_KEYS = "theme, pace, palette, font, background, music, voice, subtitles, format, export, transition, scenes"
 
 
 # -- S4/S6 contract ---------------------------------------------------------------------------
@@ -207,8 +207,8 @@ LONG_SUBTITLE = "Todo se reacomoda al cuadro y un subtítulo largo se parte en v
 def _layout(tmp_path, fmt, subtitles="srt"):
     """(stage boxes, frame size, director) of a mixed script laid out in ``fmt``.
 
-    Boxes are (left, right, bottom, top, title bottom) in scene order: bullets, plot, network,
-    equation, text.
+    Boxes are (left, right, bottom, top) in scene order: bullets, plot, network, equation, text.
+    The title has left by then (S5): no box shares the frame with it.
     """
     from manim import config, tempconfig
 
@@ -224,7 +224,7 @@ def _layout(tmp_path, fmt, subtitles="srt"):
     v.network([3, 5, 2], labels=["entrada", "oculta", "salida"], caption="Una red pequeña")
     v.equation(r"f'(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}", caption="La definición de derivada")
     v.text("Un texto largo que tiene que verse bien en cualquier formato sin salirse", size="large")
-    boxes: list[tuple[float, float, float, float, float]] = []
+    boxes: list[tuple[float, float, float, float]] = []
     with tempconfig({**frame_settings(fmt, "draft"), "media_dir": str(tmp_path)}):
         d = Director(_LayoutScene(), normalize_script(v.to_dict()))
         original = d.clear_stage
@@ -232,8 +232,8 @@ def _layout(tmp_path, fmt, subtitles="srt"):
         def clear_stage():
             if d.stage is not None:
                 s = d.stage
-                boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1],
-                              d.title.get_bottom()[1]))
+                assert d.title is None
+                boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1]))
             original()
 
         d.clear_stage = clear_stage
@@ -243,36 +243,39 @@ def _layout(tmp_path, fmt, subtitles="srt"):
 
 
 @pytest.mark.parametrize("fmt", ["vertical", "square"])
-def test_stage_is_laid_out_below_the_title_inside_the_frame(tmp_path, fmt):
+def test_stage_is_laid_out_inside_the_frame(tmp_path, fmt):
     boxes, (fw, fh), _ = _layout(tmp_path, fmt)
     assert len(boxes) == 5
-    for left, right, bottom, top, title_bottom in boxes:
+    for left, right, bottom, top in boxes:
         assert -fw / 2 < left and right < fw / 2, (left, right)
-        assert -fh / 2 < bottom, bottom
-        assert top < title_bottom, (top, title_bottom)  # never under a wrapped title
+        assert -fh / 2 < bottom and top < fh / 2, (bottom, top)
 
 
-def test_landscape_stage_area_is_unchanged(tmp_path):
-    from manim import DOWN
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_stage_area_is_the_whole_frame_after_the_title(tmp_path, fmt):
+    from manim import ORIGIN
 
-    _, frame, d = _layout(tmp_path, "landscape")
-    assert frame == pytest.approx((8 * 16 / 9, 8.0))
-    assert d.stage_center == pytest.approx(DOWN * 0.55)
-    assert d.max_h == pytest.approx(8.0 - 2.9)
-    assert d.max_w == pytest.approx(8 * 16 / 9 - 1.6)
+    _, (fw, fh), d = _layout(tmp_path, fmt)
+    assert d.stage_center == pytest.approx(ORIGIN)  # S5: was DOWN * 0.55 under a landscape title
+    assert d.max_h == pytest.approx(fh - 1.8)  # was fh - 2.9
+    assert d.max_w == pytest.approx(fw - 1.6)
 
 
-# Landscape without burned subtitles, measured before the L10 layout rules: must not move.
+# Landscape without burned subtitles. v0.5.1 S5 (intended change): the title leaves when the
+# next scene starts, so the stage area grew from y -3.1..2.0 to the whole frame, -3.1..3.1; the
+# boxes before it (L10 rules, v0.5 equation caption) were (-4.945, 4.945, -1.857, 0.757),
+# (-5.049, 5.364, -2.718, 2.0), (-5.715, 5.602, -2.892, 2.177), (-6.761, 6.761, -2.492, 1.392)
+# and (-5.021, 5.021, -2.106, 1.006).
 LANDSCAPE_BOXES = [
-    (-4.945, 4.945, -1.857, 0.757),  # bullets
-    (-5.049, 5.364, -2.718, 2.0),  # plot
-    (-5.715, 5.602, -2.892, 2.177),  # network
-    (-6.761, 6.761, -2.492, 1.392),  # equation (v0.5: caption keeps its size, card grows 0.029)
-    (-5.021, 5.021, -2.106, 1.006),  # text
+    (-4.945, 4.945, -1.307, 1.307),  # bullets
+    (-5.049, 5.364, -2.635, 2.993),  # plot
+    (-5.715, 5.617, -2.892, 3.292),  # network
+    (-6.761, 6.761, -1.942, 1.942),  # equation
+    (-5.021, 5.021, -1.556, 1.556),  # text
 ]
 
 
-def test_landscape_layout_without_burn_is_unchanged(tmp_path):
+def test_landscape_layout_without_burn_is_pinned(tmp_path):
     boxes, _, _ = _layout(tmp_path, "landscape")
     assert [b[:4] for b in boxes] == [pytest.approx(b, abs=2e-3) for b in LANDSCAPE_BOXES]
 
@@ -281,7 +284,7 @@ def test_landscape_layout_without_burn_is_unchanged(tmp_path):
 @pytest.mark.parametrize("fmt", ["vertical", "square"])
 def test_plot_height_is_capped_at_about_its_width(tmp_path, fmt):
     boxes, _, d = _layout(tmp_path, fmt)
-    left, right, bottom, top, _ = boxes[1]
+    left, right, bottom, top = boxes[1]
     assert top - bottom <= (right - left) * 1.1, (right - left, top - bottom)
     area_bottom, area_top = d.stage_center[1] - d.max_h / 2, d.stage_center[1] + d.max_h / 2
     assert area_bottom - 0.1 < bottom and top < area_top + 0.1
@@ -300,7 +303,7 @@ def test_burned_subtitles_keep_the_bottom_band_free(tmp_path, fmt):
     boxes, (fw, fh), _ = _layout(tmp_path, fmt, subtitles="burn")
     assert len(boxes) == 5
     zone = _subtitle_zone_top(fw, fh)
-    for left, right, bottom, top, title_bottom in boxes:
+    for left, right, bottom, top in boxes:
         assert bottom > zone, (bottom, zone)
         assert -fw / 2 < left and right < fw / 2 and top < fh / 2
 
@@ -415,10 +418,7 @@ def test_render_relayouts_content_inside_the_frame(tmp_path, monkeypatch, fmt, r
         assert (fw, fh) == pytest.approx((8.0, 8 / ratio))
         assert -fw / 2 < left and right < fw / 2, (name, left, right)
         assert -fh / 2 < bottom and top < fh / 2, (name, bottom, top)
-    title_bottom = min(b[3] for b in boxes if b[0] == "title")
-    for name, _, _, _, top, _, _ in boxes:
-        if name == "stage":
-            assert top < title_bottom, (top, title_bottom)  # the stage never covers the title
+    assert "title" not in [b[0] for b in boxes]  # S5: the title left before any content showed
 
 
 def _tone(path: Path, seconds: float) -> Path:

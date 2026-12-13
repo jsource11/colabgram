@@ -1,0 +1,29 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Índices de bases de datos: B-trees y LSM-trees"
+  description: "Un B-tree con nodos de varias claves y factor de ramificación 4 hace un recorrido por rango de 15 a 35 bajando hasta una hoja y avanzando por las hojas enlazadas; un LSM-tree recibe escrituras en una memtable ordenada, la vuelca como SSTables al nivel L0, las compacta en L1 y lee revisando nivel por nivel."
+  source: cs_software_engineer_b_trees_lsm_trees_b_trees_lsm_trees_database_indexes
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "B-trees y LSM-trees", subtitle: "Cómo indexan las bases de datos" }
+    say: "Las bases de datos necesitan encontrar filas sin recorrer todo el disco. Las dos estructuras más usadas son el B-tree y el LSM-tree. Veamos cómo funcionan."
+  - tree_btree:
+      keys: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+      order: 3
+      scan: [15, 35]
+      caption: "Nodos de hasta 3 claves y 4 hijos; las hojas están enlazadas"
+    say: "Un B-tree guarda varias claves en cada nodo, así que es muy ancho y poco profundo: aquí cada nodo tiene hasta tres claves y cuatro hijos. Para leer el rango de quince a treinta y cinco, bajamos una sola vez desde la raíz hasta la hoja del quince y luego avanzamos por las hojas enlazadas hasta pasar el treinta y cinco."
+  - tree_lsm:
+      writes: [42, 7, 19, 3, 88, 51, 26]
+      memtable: 3
+      read: 19
+      caption: "Escribir es rápido: memtable, volcado a L0 y compactación a L1"
+    say: "Un LSM-tree optimiza las escrituras. Cada clave entra primero en la memtable, en memoria y ordenada. Cuando se llena, se vuelca entera al disco como una SSTable en el nivel cero. Cuando hay dos, se compactan en una sola tabla ordenada en el nivel uno. Para leer el diecinueve revisamos la memtable, después cada nivel, hasta encontrarlo en L1."
+  - bullets:
+      - "B-tree: lecturas y rangos rápidos (PostgreSQL, MySQL)"
+      - "LSM-tree: escrituras masivas (Cassandra, RocksDB)"
+      - "LSM: una lectura puede revisar varios niveles"
+    say: "El B-tree brilla en lecturas y consultas por rango, como en PostgreSQL o MySQL. El LSM-tree brilla con muchísimas escrituras, como en Cassandra o RocksDB, a cambio de lecturas que pueden revisar varios niveles."

@@ -1,8 +1,8 @@
 ---
 name: render-jobs
-description: "Trigger: render tests, pytest -m render, real renders, render checks, probar renders, saturar RAM, memoria. Run colabgram render tests one at a time as a background job gated by current free RAM."
+description: "Trigger: render tests, pytest -m render, real renders, render checks, probar renders, video frame analysis, ffmpeg decode, numpy over frames, visual review of renders, saturar RAM, memoria. Run colabgram renders and any heavy media processing outside the agent shell's 3 GiB cgroup, one at a time, gated by free RAM."
 metadata:
-  version: "1.1"
+  version: "1.2"
 ---
 
 ## Activation Contract
@@ -16,6 +16,13 @@ the agent shell runs in a systemd service capped at 3 GiB with no swap (`memory.
 A render launched from the shell (parent or worker) shares that cap with Pi itself, so it was
 killed together with the shell even when the system had GBs free. The runner now runs every test
 in its own `systemd-run --user --scope` capped at `--max-mb`, outside the shell's cgroup.
+
+Second crash (2026-12-12 23:50, no render running): during visual review a verify subagent ran
+`/tmp/sw.py` inside the shell. It decoded a whole video with `ffmpeg -f rawvideo` into one numpy
+array and called `.astype(int)` (int64, 8x): ~1.2 MB per 854x480 frame becomes ~10 MB, so a
+60 s video at 15 fps needs ~9 GB. It shared the shell's 3 GiB with Pi, the parent session and a
+second subagent, and the whole shell was OOM-killed 9 s later. Renders were isolated; ad-hoc
+media analysis was not. Any memory-heavy command needs the same isolation, not only renders.
 
 ## Hard Rules
 
@@ -31,6 +38,17 @@ in its own `systemd-run --user --scope` capped at `--max-mb`, outside the shell'
 - Workers and subagents never launch renders; they run `-m "not render"` and hand render checks
   to the parent, which runs them one job at a time.
 - Fast tests stay inline: `.venv/bin/pytest -q -m "not render"`.
+- Heavy media processing (decoding video to raw frames, numpy/PIL over many frames, ffmpeg
+  filters over a whole video, batch image work) never runs bare in the shell. Run it in a scope:
+  `XDG_RUNTIME_DIR=/run/user/$(id -u) systemd-run --user --scope --quiet --collect -p MemoryMax=2000M -p MemorySwapMax=0 -- <cmd>`.
+  If it is killed there, only that command dies.
+- Process video frame by frame (read `W*H*3` bytes per frame from an ffmpeg pipe), never load a whole
+  video into one array and never widen pixels to `int`/`float64`; use `uint8` or `int16` per frame.
+  Prefer extracting a few frames (`ffmpeg -ss T -frames:v 1`) or a tile sheet over full decodes.
+- Every subagent handoff that touches renders or media (render fixes, visual review, frame checks)
+  quotes these rules verbatim: subagents do not load this skill and share the shell's 3 GiB.
+- At most one subagent at a time does media work; the other parallel ones stay on code and
+  `-m "not render"` tests.
 
 ## Decision Gates
 
@@ -39,6 +57,7 @@ in its own `systemd-run --user --scope` capped at `--max-mb`, outside the shell'
 | All render tests | `.venv/bin/python scripts/render_jobs.py` |
 | One file / name filter | `.venv/bin/python scripts/render_jobs.py tests/test_style.py -k aurora` |
 | Run every test despite failures | add `--keep-going` |
+| Ad-hoc frame / video analysis | `free -m` first, then the 2000M `systemd-run --scope` wrapper above around the command |
 | One example video | `free -m` first (>= 4000 MB available), then one job: `XDG_RUNTIME_DIR=/run/user/$(id -u) systemd-run --user --scope --quiet --collect -p MemoryMax=4000M -p MemorySwapMax=0 -- .venv/bin/colabgram render ... -q draft` |
 
 ## Execution Steps

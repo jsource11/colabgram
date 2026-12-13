@@ -1,0 +1,30 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Retropropagación"
+  description: "En una red de 3 capas, el paso hacia adelante calcula las activaciones de izquierda a derecha y una pérdida; después los gradientes fluyen hacia atrás como una onda de luz aplicando la regla de la cadena en cada capa, y se muestra la derivada parcial clave."
+  source: cs_software_engineer_backpropagation_backpropagation_gradient_flow
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Retropropagación", subtitle: "Cómo aprende una red neuronal" }
+    say: "¿Cómo sabe una red neuronal qué pesos cambiar para equivocarse menos? Con la retropropagación."
+  - network: { layers: [3, 4, 2] }
+    say: "Primero el paso hacia adelante: las entradas recorren la red de izquierda a derecha y cada capa calcula sus activaciones hasta llegar a la salida."
+  - equation:
+      tex: "L = \\frac{1}{2}(\\hat{y} - y)^{2}"
+      caption: "La pérdida mide cuánto se aleja la predicción del valor correcto"
+    say: "Con la salida calculamos la pérdida: qué tan lejos está la predicción ye gorro del valor correcto ye."
+  - backprop:
+      layers: [3, 4, 2]
+      caption: "Los gradientes viajan hacia atrás; las aristas más gruesas pesan más en el error"
+    say: "Ahora el gradiente de la pérdida viaja hacia atrás, capa por capa. En cada capa se aplica la regla de la cadena. Las conexiones que más contribuyeron al error se encienden y se engrosan: son las que más hay que corregir."
+  - equation:
+      tex: "\\frac{\\partial L}{\\partial w} = \\frac{\\partial L}{\\partial \\hat{y}} \\cdot \\frac{\\partial \\hat{y}}{\\partial z} \\cdot \\frac{\\partial z}{\\partial w}"
+      caption: "Regla de la cadena: el gradiente de un peso es un producto de derivadas locales"
+    say: "Esta es la clave: la derivada de la pérdida respecto a un peso es el producto de derivadas locales, desde la salida hasta ese peso."
+  - equation:
+      tex: "w \\leftarrow w - \\eta \\, \\frac{\\partial L}{\\partial w}"
+      caption: "Descenso de gradiente: cada peso da un pequeño paso contra su gradiente"
+    say: "Finalmente, cada peso da un pequeño paso en contra de su gradiente, con una tasa de aprendizaje eta. Repetido miles de veces, la red aprende."

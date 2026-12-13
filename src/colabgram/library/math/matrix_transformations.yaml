@@ -4,7 +4,7 @@ topic:
   title: "Transformaciones con matrices en 2D"
   description: "Una matriz 2×2 transforma todo el plano: identidad, rotación de 90°, cizalla y estiramiento, con î y ĵ cayendo en las columnas de la matriz."
   source: math_university_matrix_transformations_matrix_transformations_in_2d
-theme: cyber
+theme: aurora
 music: curious
 voice: edge
 scenes:

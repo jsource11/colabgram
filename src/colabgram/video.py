@@ -7,6 +7,7 @@ from typing import Any, Iterable
 
 from .primitives import ScriptError, check_say, normalize_scene
 from .script import (
+    DEFAULT_TRANSITION,
     dump_script,
     load_script,
     normalize_music,
@@ -71,9 +72,10 @@ class Video:
         subtitles: str = "srt",
         format: str = "landscape",  # noqa: A002 - mirrors the script key
         export: list[str] | None = None,
+        transition: str = DEFAULT_TRANSITION,
     ) -> None:
-        # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export
-        # through the script contract.
+        # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export/
+        # transition through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -86,6 +88,7 @@ class Video:
                 "subtitles": subtitles,
                 "format": format,
                 "export": export,
+                "transition": transition,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -99,6 +102,7 @@ class Video:
         self.subtitles: str = script["subtitles"]
         self.format: str = script["format"]
         self.export: list[str] = script["export"]
+        self.transition: str = script["transition"]
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -193,6 +197,7 @@ class Video:
             "subtitles": self.subtitles,
             "format": self.format,
             "export": list(self.export),
+            "transition": self.transition,
             "scenes": list(self._scenes),
         }
 
@@ -214,6 +219,7 @@ class Video:
         video.subtitles = script.get("subtitles", "srt")
         video.format = script.get("format", "landscape")
         video.export = list(script.get("export") or [])
+        video.transition = script.get("transition", DEFAULT_TRANSITION)
         video._scenes = script["scenes"]
         return video
 

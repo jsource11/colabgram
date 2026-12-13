@@ -4,7 +4,7 @@ topic:
   title: "Series de Fourier"
   description: "Una onda cuadrada se reconstruye sumando senos: cada armónico aparece por separado y la suma parcial se acerca a la onda cuadrada."
   source: math_university_fourier_series_fourier_series
-theme: synth
+theme: aurora
 music: ambient
 voice: edge
 scenes:

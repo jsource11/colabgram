@@ -4,7 +4,7 @@ topic:
   title: "Razones y proporciones"
   description: "Barras de colores muestran la razón harina : azúcar de una receta y cómo al escalarla la razón se mantiene."
   source: math_middle_ratios_proportions_ratios_proportions
-theme: synth
+theme: aurora
 music: focus
 voice: edge
 scenes:

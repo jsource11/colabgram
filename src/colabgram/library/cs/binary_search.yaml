@@ -1,0 +1,28 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Búsqueda binaria"
+  description: "Buscar el 42 en un arreglo ordenado de 16 números: cada paso ilumina el elemento del medio y descarta la mitad; un contador compara los pasos con la búsqueda lineal."
+  source: cs_high_school_binary_search_binary_search
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Búsqueda binaria", subtitle: "Partir el problema a la mitad" }
+    say: "¿Cómo encontrar un número en una lista ordenada sin revisarla entera? Con la búsqueda binaria."
+  - text: "La lista debe estar ordenada. Miramos el elemento del medio: si es menor que lo que buscamos, descartamos la mitad izquierda; si es mayor, la derecha."
+    say: "La lista tiene que estar ordenada. Miramos el elemento del medio: si es menor que lo que buscamos, la mitad izquierda ya no sirve; si es mayor, descartamos la derecha. Y repetimos."
+  - array_binary_search:
+      values: [3, 8, 12, 17, 21, 25, 30, 34, 38, 42, 47, 53, 58, 64, 71, 80]
+      target: 42
+      caption: "Buscamos 42: 3 pasos en lugar de 10"
+    say: "Buscamos el cuarenta y dos entre dieciséis números. El medio es treinta y cuatro, menor que cuarenta y dos: descartamos la izquierda. Ahora el medio es cincuenta y tres, mayor: descartamos la derecha. El siguiente es el cuarenta y dos. Solo tres pasos; una búsqueda lineal habría necesitado diez."
+  - equation:
+      tex: "\\log_{2} 16 = 4"
+      caption: "Con 16 elementos bastan 4 pasos como máximo; la búsqueda lineal puede necesitar 16"
+    say: "Cada paso parte la lista a la mitad, así que con dieciséis elementos bastan como máximo cuatro pasos: el logaritmo en base dos de dieciséis. La búsqueda lineal podría necesitar los dieciséis."
+  - bullets:
+      - "Requiere una lista ordenada"
+      - "Cada paso descarta la mitad"
+      - "Búsqueda binaria: O(log n) · lineal: O(n)"
+    say: "Recuerda: necesita una lista ordenada, cada paso descarta la mitad, y por eso crece como el logaritmo de n, mientras que la búsqueda lineal crece como n."

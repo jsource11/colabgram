@@ -1,6 +1,6 @@
 # Visual style (v0.3)
 
-Four script-level keys control the look of a whole video. All of them are optional, are validated
+Five script-level keys control the look of a whole video. All of them are optional, are validated
 before rendering, round-trip through `Video.to_dict()` / YAML, and combine with every theme.
 
 ```yaml
@@ -8,12 +8,13 @@ theme: cyber                 # base palette, glow and default font
 font: Space Grotesk          # bundled font, overrides the theme font
 palette: { accent: "#ff2bd6" }  # override single theme colors
 background: { style: aurora, grain: 0.35, vignette: 0.6 }
+transition: dissolve          # how each scene's content leaves
 scenes: [...]
 ```
 
 ```python
 Video(theme="cyber", font="Space Grotesk", palette={"accent": "#ff2bd6"},
-      background={"style": "aurora", "grain": 0.35, "vignette": 0.6})
+      background={"style": "aurora", "grain": 0.35, "vignette": 0.6}, transition="dissolve")
 ```
 
 Full example: [`examples/style_showcase.yaml`](../examples/style_showcase.yaml).
@@ -85,6 +86,25 @@ Error: `unknown font 'Papyrus'; valid fonts: Inter, Montserrat, ...`.
 | `vignette` | `0` | 0-1, darkens the edges to focus the center |
 
 Grain and vignette sit in front of every scene; the background style sits behind it.
+
+## `transition`: how a scene leaves
+
+When the next scene starts, the content on stage leaves with the script's `transition`
+(one for the whole script; default `dissolve`, dropped from `to_dict()` / YAML when default):
+
+| Transition | Look |
+|---|---|
+| `sweep` | a slanted band of light crosses the stage left to right; content evaporates behind it (the default before 0.5.1) |
+| `dissolve` | each element drifts up a little and fades, one after another (default) |
+| `fade` | the whole stage eases back to 95% and fades out together |
+| `particles` | the content breaks into glowing particles that drift apart and fade |
+| `dissolve_particles` | each element drifts up and fades while shedding glowing particles (dissolve + particles) |
+
+Error: `unknown transition 'x'; valid: sweep, dissolve, fade, particles, dissolve_particles`.
+Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolve.yaml),
+[`examples/transitions_fade.yaml`](../examples/transitions_fade.yaml),
+[`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
+[`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
 
 ## Rendering without saturating RAM
 

@@ -56,7 +56,7 @@ def test_unknown_top_level_key_lists_subtitles():
         norm(captions="srt")
     assert str(exc.value) == (
         "unknown top-level key 'captions'; valid: theme, pace, palette, font, background, "
-        "music, voice, subtitles, format, export, scenes"
+        "music, voice, subtitles, format, export, transition, scenes"
     )
 
 

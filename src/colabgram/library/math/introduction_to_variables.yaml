@@ -4,7 +4,7 @@ topic:
   title: "Introducción a las variables"
   description: "Una variable es una caja misteriosa que puede guardar distintos valores: la misma expresión x + 2 se evalúa con x = 3 y con x = 7."
   source: math_middle_introduction_to_variables_introduction_to_variables
-theme: neon
+theme: cyber
 music: uplifting
 voice: edge
 scenes:

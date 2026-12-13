@@ -1,0 +1,24 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Cifrado RSA paso a paso"
+  description: "El criptosistema de clave pública RSA con primos pequeños: generación de claves a partir de dos primos, cifrado con la clave pública y descifrado con la privada mientras Alice y Bob intercambian un mensaje; la seguridad descansa en lo difícil que es factorizar."
+  source: cs_software_engineer_rsa_encryption_rsa_encryption
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Cifrado RSA", subtitle: "Clave pública y clave privada" }
+    say: "RSA permite que dos personas se envíen secretos sin haber compartido antes ninguna clave. Veamos cómo funciona con números pequeños."
+  - bullets: ["Bob crea una clave pública y una privada", "Alice cifra con la clave pública de Bob", "Solo Bob descifra, con su clave privada"]
+    say: "Bob quiere recibir mensajes secretos. Publica una clave que cualquiera puede usar para cifrar, y guarda otra que solo él tiene para descifrar. Alice le enviará un número."
+  - bits_rsa: { step: keys, p: 3, q: 11, e: 3, message: 7, caption: "Bob publica (e, n) y guarda d en secreto" }
+    say: "Bob elige dos primos, tres y once. Su producto, n, es treinta y tres. Fi de n es dos por diez, veinte. Elige e igual a tres, que no comparte factores con veinte. Y calcula d igual a siete, porque tres por siete es veintiuno, que deja resto uno al dividir entre veinte. La clave pública es tres y treinta y tres; la privada, siete y treinta y tres."
+  - bits_rsa: { step: encrypt, p: 3, q: 11, e: 3, message: 7, caption: "Alice cifra m = 7 con la clave pública de Bob" }
+    say: "Alice quiere enviar el número siete. Lo eleva a e, que es tres, módulo treinta y tres. Siete al cuadrado es cuarenta y nueve, que módulo treinta y tres es dieciséis. Por siete da ciento doce, que módulo treinta y tres es trece. Alice envía el trece."
+  - bits_rsa: { step: decrypt, p: 3, q: 11, e: 3, message: 7, caption: "Solo Bob, con d = 7, recupera el mensaje" }
+    say: "Bob recibe el trece y lo eleva a su clave privada, siete, módulo treinta y tres, elevando al cuadrado y multiplicando paso a paso. Trece a la séptima da siete: el mensaje de Alice."
+  - text: { text: "Cualquiera puede cifrar con (e, n), pero para descifrar hace falta d, y para calcular d hay que factorizar n. Con 33 = 3 × 11 es fácil; con un n de cientos de dígitos, nadie sabe hacerlo a tiempo.", size: medium }
+    say: "¿Por qué es seguro? Para hallar d hay que factorizar n en sus dos primos. Con treinta y tres es inmediato, pero con números de cientos de dígitos no se conoce forma rápida de factorizar. Es una función trampa: fácil en un sentido y casi imposible de invertir sin la clave."
+  - bullets: ["Claves: n = p·q, φ(n) = (p − 1)(q − 1), e·d ≡ 1 (mod φ)", "Cifrar: c = m^e mod n", "Descifrar: m = c^d mod n", "Seguridad: factorizar n es muy difícil"]
+    say: "En resumen: las claves salen de dos primos, Alice cifra con la clave pública de Bob, Bob descifra con su clave privada, y todo se sostiene en la dificultad de factorizar."

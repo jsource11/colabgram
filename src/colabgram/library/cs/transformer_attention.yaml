@@ -1,0 +1,27 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Autoatención en un Transformer"
+  description: "Atención de producto punto escalado: los tokens se proyectan en matrices Q, K y V; los puntajes Q×Kᵀ se muestran como un mapa de calor, softmax los convierte en pesos y la salida es la suma ponderada de V; al final se muestra la fórmula completa de la atención."
+  source: cs_software_engineer_transformer_attention_transformer_self_attention
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Autoatención", subtitle: "El corazón del Transformer" }
+    say: "Los Transformers, la base de los grandes modelos de lenguaje, se apoyan en una idea: cada palabra decide a qué otras palabras prestar atención."
+  - text: "Cada token se proyecta en tres vectores: una consulta Q, una clave K y un valor V."
+    say: "Cada token se transforma en tres vectores: una consulta, que pregunta qué busca; una clave, que dice qué ofrece; y un valor, que es la información que aporta."
+  - attention:
+      tokens: ["El", "gato", "come", "pescado"]
+      caption: "Puntajes Q·Kᵀ, softmax por fila y suma ponderada de V"
+    say: "Con cuatro tokens calculamos las matrices Q, K y V. Cada consulta se compara con todas las claves mediante un producto punto, dividido entre la raíz de la dimensión: así sale el mapa de calor de puntajes. Softmax convierte cada fila en pesos que suman uno. Por último, cada salida es la suma de los valores V ponderada con esos pesos."
+  - equation:
+      tex: "\\mathrm{Attention}(Q,K,V) = \\mathrm{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V"
+      caption: "Dividir entre √dₖ evita que softmax se sature"
+    say: "Esta es la fórmula completa. Dividir entre la raíz de de ka mantiene los puntajes en un rango razonable para que softmax no se sature."
+  - bullets:
+      - "Q·Kᵀ: cuánto se parece cada consulta a cada clave"
+      - "softmax: convierte puntajes en pesos"
+      - "Salida: mezcla de los valores V"
+    say: "En resumen: las consultas se comparan con las claves, softmax reparte la atención y la salida mezcla los valores según esa atención."
