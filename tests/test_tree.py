@@ -950,6 +950,70 @@ def test_big_o_curves_have_distinct_colors_that_follow_their_class(theme, layout
     assert not near
 
 
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_big_o_curve_labels_never_overlap(fmt, layout_director):
+    """The six class names (flat curves crowd near the x axis) keep apart from each other."""
+    from manim import VGroup
+
+    for p in _scenes("big_o", "axes"):
+        d = _cs_run("axes", p, fmt, layout_director, "cyber")
+        names = [m for m in d.stage.submobjects if isinstance(m, VGroup) and m.submobjects
+                 and all(type(g).__name__ == "VMobject" and g.get_stroke_width() == 0 for g in m.submobjects)]
+        assert len(names) == len(p["labels"])
+        boxes = [_bbox(m) for m in names]
+        clashes = [(p["labels"][i], p["labels"][j]) for i in range(len(boxes)) for j in range(i + 1, len(boxes))
+                   if not (boxes[i][2] <= boxes[j][0] or boxes[j][2] <= boxes[i][0]
+                           or boxes[i][3] <= boxes[j][1] or boxes[j][3] <= boxes[i][1])]
+        assert not clashes, (p["x_range"], clashes)
+
+
+def _curve_names(stage):
+    from manim import VGroup
+
+    return [m for m in stage.submobjects if isinstance(m, VGroup) and m.submobjects
+            and all(type(g).__name__ == "VMobject" and g.get_stroke_width() == 0 for g in m.submobjects)]
+
+
+def _x_tick_band(stage):
+    """(left, bottom, right, top) of the strip holding the x tick numbers, across the plot."""
+    from manim import Text
+
+    x_axis = stage[1][0]
+    y = x_axis.get_center()[1]
+    ticks = [t for t in stage[0].get_family() if isinstance(t, Text) and y - 0.15 < t.get_top()[1] < y - 0.05]
+    assert ticks
+    return (min(x_axis.get_left()[0], *[t.get_left()[0] for t in ticks]), min(t.get_bottom()[1] for t in ticks),
+            max(x_axis.get_right()[0], *[t.get_right()[0] for t in ticks]), max(t.get_top()[1] for t in ticks))
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_big_o_curve_labels_stay_out_of_the_x_tick_numbers(fmt, layout_director):
+    """L14: labels of flat curves (O(1), O(log n)) never sit on the x axis numbers."""
+    for p in _scenes("big_o", "axes"):
+        d = _cs_run("axes", p, fmt, layout_director, "cyber")
+        names = _curve_names(d.stage)
+        assert len(names) == len(p["labels"])
+        band = _x_tick_band(d.stage)
+        on_band = [label for label, m in zip(p["labels"], names) if _overlap(_bbox(m), band)]
+        assert not on_band, (p["x_range"], on_band)
+
+
+# centers of y = 2^x, y = x and y = log_2 x before L14 (labels clear of the tick band stay put)
+LOG_LABELS = {
+    "landscape": [(-1.927, -0.409), (3.742, 2.444), (4.157, -0.14)],
+    "vertical": [(1.189, 2.457), (2.196, 3.193), (1.609, -0.842)],
+    "square": [(-1.927, -0.409), (1.71, 2.707), (0.394, -2.046)],
+}
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_math_axes_curve_labels_off_the_tick_band_keep_their_place(fmt, layout_director):
+    (scene,) = [s for s in get_topic("logarithms").script["scenes"] if s["type"] == "axes"]
+    d = _cs_run("axes", scene["params"], fmt, layout_director)
+    centers = [tuple(m.get_center()[:2]) for m in _curve_names(d.stage)]
+    assert np.allclose(centers, LOG_LABELS[fmt], atol=2e-3), centers
+
+
 def test_first_three_curves_keep_the_theme_colors(layout_director):
     from manim import ManimColor, VMobject
 

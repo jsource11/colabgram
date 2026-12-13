@@ -372,10 +372,23 @@ def _clash(a: Any, b: Any, pad: float = 0.06) -> bool:
 CORNERS = (UP + LEFT, DOWN + RIGHT, UP + RIGHT, DOWN + LEFT, LEFT, RIGHT, UP, DOWN)
 
 
+def _x_tick_band(scenery: VGroup, plane: _Plane) -> np.ndarray:
+    """(left, bottom, right, top) of the strip holding the x tick numbers, across the plot."""
+    y = plane.p(plane.ax, plane.ay)[1]
+    ticks = [t for t in scenery.get_family() if isinstance(t, Text) and y - 0.15 < t.get_top()[1] < y - 0.05]
+    if not ticks:
+        return np.zeros(4)
+    return np.array([min(plane.p(plane.x0, 0)[0], *[t.get_left()[0] for t in ticks]),
+                     min(t.get_bottom()[1] for t in ticks),
+                     max(plane.p(plane.x1, 0)[0], *[t.get_right()[0] for t in ticks]),
+                     max(t.get_top()[1] for t in ticks)])
+
+
 def _place(label: Any, anchors: list[np.ndarray], box: _Box, avoid: list[Any],
-           paths: list[np.ndarray], directions: tuple = CORNERS) -> Any:
+           paths: list[np.ndarray], directions: tuple = CORNERS, keep_out: np.ndarray | None = None) -> Any:
     """Put ``label`` next to the first anchor/direction that stays in the box, clears every
-    mobject in ``avoid`` and covers no point of ``paths`` (curves, axes); else the least bad."""
+    mobject in ``avoid`` and covers no point of ``paths`` (curves, axes); else the least bad.
+    ``keep_out`` (left, bottom, right, top) is never entered while any candidate stays out."""
     left, right = box.center[0] - box.width / 2 - 0.7, box.center[0] + box.width / 2
     bottom, top = box.center[1] - box.height / 2 - 0.45, box.center[1] + box.height / 2
     points = np.vstack(paths) if paths else np.zeros((0, 3))
@@ -389,7 +402,10 @@ def _place(label: Any, anchors: list[np.ndarray], box: _Box, avoid: list[Any],
                 (points[:, 0] > lo[0] - 0.05) & (points[:, 0] < hi[0] + 0.05)
                 & (points[:, 1] > lo[1] - 0.05) & (points[:, 1] < hi[1] + 0.05)
             )
-            cost = 1000 * outside + 100 * sum(_clash(label, m) for m in avoid) + covered
+            cost = 1000 * outside + 10000 * sum(_clash(label, m) for m in avoid) + covered
+            if keep_out is not None and not (hi[0] <= keep_out[0] or keep_out[2] <= lo[0]
+                                             or hi[1] <= keep_out[1] or keep_out[3] <= lo[1]):
+                cost += 1e6
             if cost == 0:
                 return label
             if best is None or cost < best[0]:
@@ -462,6 +478,7 @@ def axes(
         paths += [_samples(Line(plane.p(x, y), end)) for x, y in points
                   for end in (plane.p(x, plane.ay), plane.p(plane.ax, y))]
     avoid = [m for m in scenery.get_family() if isinstance(m, Text)] + list(scenery[-2:]) + list(numerals)
+    band = _x_tick_band(scenery, plane)  # curve names never sit on the x axis numbers
 
     tags = []
     for x, y in points:
@@ -474,14 +491,16 @@ def axes(
         tags.append(VGroup(dot, label))
     curve_names = []
     for i, graph in enumerate(drawn if labels else []):
-        curve_names.append(_place(_math(d, labels[i], colors[i], 0.45), _along(graph), box, avoid, paths))
+        curve_names.append(_place(_math(d, labels[i], colors[i], 0.45), _along(graph), box, avoid, paths,
+                                  keep_out=band))
         avoid.append(curve_names[-1])
     if mirror:
-        diagonal_name = _place(_math(d, "y = x", theme.muted, 0.4), _along(diagonal), box, avoid, paths)
+        diagonal_name = _place(_math(d, "y = x", theme.muted, 0.4), _along(diagonal), box, avoid, paths,
+                               keep_out=band)
         avoid.append(diagonal_name)
         if inverse_label:
             inverse = _place(_math(d, inverse_label, colors[len(curves)], 0.45), _along(image), box, avoid,
-                             paths)
+                             paths, keep_out=band)
 
     for i, graph in enumerate(drawn):
         stage.add(_trace(d, graph, colors[i]))
