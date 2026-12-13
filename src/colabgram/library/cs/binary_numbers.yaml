@@ -1,0 +1,22 @@
+topic:
+  category: cs
+  level: primary
+  title: "Números binarios con interruptores de luz"
+  description: "Cuatro interruptores de luz, apagados (0) o encendidos (1): cada uno vale 8, 4, 2 o 1, los encendidos suman el número decimal y se cuenta en binario de 0 a 3."
+  source: cs_primary_binary_numbers_binary_numbers
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Números binarios", subtitle: "Interruptores de luz: apagado 0, encendido 1" }
+    say: "Las computadoras guardan los números con interruptores diminutos que solo pueden estar apagados o encendidos. Veamos cómo funciona."
+  - bits: { values: [0], caption: "Cuatro interruptores apagados: 0 0 0 0" }
+    say: "Aquí tenemos cuatro interruptores de luz. Un interruptor apagado es un cero; uno encendido es un uno. Ahora todos están apagados: el número es cero."
+  - bits: { values: [1, 2, 4, 8], caption: "Cada interruptor vale el doble que el de su derecha" }
+    say: "Cada interruptor tiene un valor. El de la derecha vale uno, el siguiente dos, luego cuatro y el de la izquierda ocho. Cada uno vale el doble que su vecino de la derecha."
+  - bits: { values: [0, 1, 2, 3], caption: "Contar en binario: 0, 1, 10, 11" }
+    say: "Contemos. Cero: todo apagado. Uno: se enciende el de la derecha. Dos: se apaga ese y se enciende el que vale dos. Tres: encendemos los dos, y dos más uno da tres."
+  - bits: { values: [5, 10, 15], caption: "Se suman los valores de los interruptores encendidos" }
+    say: "Para leer cualquier número, sumamos los valores de los interruptores encendidos. Cuatro más uno es cinco. Ocho más dos es diez. Y con los cuatro encendidos, ocho más cuatro más dos más uno da quince."
+  - bullets: ["Apagado = 0, encendido = 1", "Valores de derecha a izquierda: 1, 2, 4, 8", "1010 = 8 + 2 = 10", "Con 4 interruptores se cuenta de 0 a 15"]
+    say: "En resumen: cada interruptor es un cero o un uno, cada lugar vale el doble que el anterior, y el número es la suma de los encendidos. Con cuatro interruptores podemos contar de cero a quince."

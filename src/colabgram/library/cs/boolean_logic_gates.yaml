@@ -1,0 +1,24 @@
+topic:
+  category: cs
+  level: middle
+  title: "Compuertas lógicas AND, OR y NOT"
+  description: "Los símbolos de las compuertas AND, OR y NOT con su tabla de verdad animada fila por fila: los cables se encienden con 1 y se apagan con 0. Extra: la compuerta NAND como NOT(AND)."
+  source: cs_middle_boolean_logic_gates_boolean_logic_gates
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Compuertas lógicas", subtitle: "AND, OR y NOT" }
+    say: "Dentro de cada computadora hay millones de compuertas lógicas. Reciben ceros y unos, y deciden qué sale. Conozcamos las tres básicas."
+  - text: { text: "Una compuerta recibe entradas que valen 0 o 1 y produce una salida. Su tabla de verdad recorre todas las combinaciones de entradas.", size: medium }
+    say: "Una compuerta tiene entradas y una salida, y cada cable vale cero o uno. La tabla de verdad prueba todas las combinaciones de entradas y anota la salida."
+  - bits_gate: { gate: and, caption: "AND: la salida es 1 solo si A y B son 1" }
+    say: "La compuerta AND tiene forma de letra D. Probemos fila por fila: cero y cero dan cero, cero y uno dan cero, uno y cero dan cero. Solo cuando las dos entradas son uno, la salida se enciende."
+  - bits_gate: { gate: or, caption: "OR: basta con que una entrada sea 1" }
+    say: "La compuerta OR tiene forma de escudo. Con cero y cero da cero, pero en cuanto una de las entradas es uno, la salida se enciende."
+  - bits_gate: { gate: not, caption: "NOT: la salida es lo contrario de la entrada" }
+    say: "La compuerta NOT es un triángulo con un circulito. Tiene una sola entrada y la invierte: si entra cero sale uno, y si entra uno sale cero."
+  - bits_gate: { gate: nand, caption: "NAND = NOT(AND): un AND seguido de un NOT" }
+    say: "Un extra: si conectamos un AND a un NOT obtenemos la compuerta NAND. Es lo contrario del AND: solo da cero cuando las dos entradas son uno. Con compuertas NAND se puede construir cualquier otra."
+  - bullets: ["AND: 1 solo si todas las entradas son 1", "OR: 1 si alguna entrada es 1", "NOT: invierte la entrada", "NAND: NOT(AND)"]
+    say: "Repasemos: AND necesita todos los unos, OR se conforma con uno, NOT invierte, y NAND es un AND invertido."
