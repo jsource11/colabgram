@@ -543,6 +543,25 @@ def test_backprop_network_stays_above_its_caption(after_network, fmt, layout_dir
     assert min(m.get_bottom()[1] for m in parts) > top
 
 
+# lowest neuron bottom of an unlabelled network with no caption, as before 1ea2bd5 (L16 b)
+BARE_NETWORK_BOTTOM = {"landscape": -2.792, "vertical": -5.818, "square": -2.707}
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+def test_network_without_caption_keeps_its_full_height(fmt, layout_director):
+    """L16 b: the glow room above a caption is reserved only when a caption is below."""
+    from manim import tempconfig
+
+    from colabgram.handlers import HANDLERS
+
+    w, h = FRAMES[fmt]
+    with tempconfig({"frame_width": w, "frame_height": h}):
+        d = layout_director({**normalize_script({"theme": "aurora", "scenes": [{"wait": 1}]}), "format": fmt})
+        HANDLERS["network"](d, **normalize_scene(0, {"network": {"layers": [3, 4, 4, 2]}})["params"])
+    bottom = min(n.get_bottom()[1] for layer in d.stage.nodes for n in layer)
+    assert bottom == pytest.approx(BARE_NETWORK_BOTTOM[fmt], abs=1e-3)
+
+
 # -- templates (S1, S2, S3) -----------------------------------------------------------------------
 def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]

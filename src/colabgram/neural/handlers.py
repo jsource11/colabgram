@@ -94,16 +94,20 @@ class _Network(VGroup):
     neuron to its row in the full layer (used to index pseudo-gradients).
     """
 
-    def __init__(self, director, layers: list[int], labels: list[str], band: float = CAPTION_BAND) -> None:  # noqa: ANN001
+    def __init__(self, director, layers: list[int], labels: list[str], band: float = CAPTION_BAND,  # noqa: ANN001
+                 caption_below: bool = False) -> None:
         super().__init__()
         theme = director.theme
         self.layers = list(layers)
         self.labels = list(labels)
         self.colors: list[str] = []
-        self.band = band  # the caption band below it (a later caption must fit in it)
+        # the caption band below it (a later caption must fit in it); an unlabelled network laid
+        # out with no caption below has no room for one, so backprop redraws it
+        self.band = band if labels or caption_below else 0.0
 
         width = director.max_w * (0.82 if len(layers) > 2 else 0.6)
-        label_band = 0.75 if labels else 1.7 * NODE_RADIUS + 0.05  # lowest neurons and glow stay above the band
+        # lowest neurons and their glow stay above a caption; with none below, the full height
+        label_band = 0.75 if labels else (1.7 * NODE_RADIUS + 0.05 if caption_below else 0.0)
         top = director.stage_center[1] + director.max_h / 2 - 0.25
         bottom = director.stage_center[1] - director.max_h / 2 + band + label_band
         height = top - bottom
@@ -252,9 +256,11 @@ def _travel(director, pulses: list, run_time: float) -> tuple[list, Animation]: 
 
 
 def _show_network(director, layers: list[int], labels: list[str], caption: str | None,  # noqa: ANN001
-                  band: float = CAPTION_BAND) -> _Network:
+                  band: float | None = None) -> _Network:
+    """``band``: height of a caption the caller adds below later (backprop)."""
     cap = _caption(director, caption) if caption else None
-    net = _Network(director, layers, labels, max(band, _band(cap)))
+    net = _Network(director, layers, labels, max(band or CAPTION_BAND, _band(cap)),
+                   caption_below=cap is not None or band is not None)
     entrance = net.entrance(director)
     director.scene.add(net)
     director.play(entrance)
