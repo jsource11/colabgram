@@ -1,0 +1,27 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Programación dinámica: Fibonacci"
+  description: "Tres formas de calcular Fibonacci: recursión ingenua con subproblemas repetidos marcados y costo O(2^n), memoización donde las llamadas en caché responden al instante, y la tabla de abajo hacia arriba en O(n)."
+  source: cs_software_engineer_dynamic_programming_dynamic_programming_fibonacci_memoization
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Programación dinámica", subtitle: "Fibonacci: de O(2ⁿ) a O(n)" }
+    say: "La programación dinámica evita repetir trabajo. Vamos a verlo con los números de Fibonacci, calculados de tres maneras."
+  - equation:
+      tex: "F(n) = F(n-1) + F(n-2)"
+      caption: "F(0) = 0 y F(1) = 1: cada número es la suma de los dos anteriores"
+    say: "Cada número de Fibonacci es la suma de los dos anteriores, empezando por cero y uno."
+  - stack_fib: { n: 5, caption: "Recursión ingenua: 15 llamadas; en color, los subproblemas repetidos" }
+    say: "La forma ingenua sigue la fórmula al pie de la letra. Para calcular F de cinco hace quince llamadas, y muchas se repiten: F de tres se calcula dos veces, F de dos tres veces. Los repetidos aparecen en color. El trabajo crece como dos a la n."
+  - stack_fib: { n: 5, memo: true, caption: "Memoización: cada F(k) se calcula una vez y se guarda" }
+    say: "Con memoización guardamos cada resultado en una caché. La primera vez que calculamos F de k lo anotamos; cuando se vuelve a pedir, la respuesta sale de la caché al instante, sin más llamadas. Ahora bastan nueve llamadas y el costo es lineal."
+  - stack_dp: { n: 10, caption: "De abajo hacia arriba: cada celda suma las dos anteriores" }
+    say: "La versión de abajo hacia arriba ni siquiera usa recursión. Llenamos una tabla desde F de cero: cada celda es la suma de las dos anteriores, hasta llegar a F de diez, que es cincuenta y cinco. Un recorrido, tiempo O de n."
+  - bullets:
+      - "Ingenua: O(2ⁿ), repite subproblemas"
+      - "Memoización: O(n), de arriba hacia abajo con caché"
+      - "Tabla: O(n), de abajo hacia arriba sin recursión"
+    say: "En resumen: la recursión ingenua es exponencial porque repite subproblemas. La memoización y la tabla resuelven cada subproblema una sola vez y bajan el costo a lineal."
