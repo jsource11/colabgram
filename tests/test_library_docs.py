@@ -1,4 +1,4 @@
-"""v0.5.0 library docs: docs/library.md, README section and version (fast, no render)."""
+"""v0.5.x library docs: docs/library.md, README section and version (fast, no render)."""
 
 from __future__ import annotations
 
@@ -50,12 +50,12 @@ def test_readme_links_library_doc_and_mentions_the_command():
         assert f"**{release}**" in readme, release
     assert readme.count("*(this release)*") == 1
     line = next(l for l in readme.splitlines() if "*(this release)*" in l)
-    assert "**0.5.0**" in line
+    assert "**0.5.1**" in line
 
 
-def test_version_is_0_5_0():
+def test_version_is_0_5_1():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version = "0\.5\.0"$', pyproject, re.M)
+    assert re.search(r'^version = "0\.5\.1"$', pyproject, re.M)
     import colabgram
 
-    assert colabgram.__version__ == "0.5.0"
+    assert colabgram.__version__ == "0.5.1"
