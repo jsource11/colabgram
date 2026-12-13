@@ -239,7 +239,8 @@ def flow_decision(d: Any, question: str, if_yes: str, if_no: str, answer: bool, 
     taken, other = (branches[0], branches[1]) if answer else (branches[1], branches[0])
     _mark(d, diamond)
     _travel(d, taken[0], 0.8)
-    d.play(*[m.animate.set_opacity(0.3) for m in other],
+    d.play(other[0].animate.set_stroke(opacity=0.3),  # a connector has no fill: keep it a line
+           *[m.animate.set_opacity(0.3) for m in other[1:]],
            taken[2].animate.set_color(theme.accent), run_time=0.5)
     _mark(d, taken[3], 0.5)
     if cap:

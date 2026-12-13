@@ -462,6 +462,20 @@ def test_function_machine_keeps_one_input_and_one_output_chip(layout_director):
     assert not any("np." in t.original_text or "float" in t.original_text for t in final)
 
 
+@pytest.mark.parametrize("answer", [True, False])
+def test_dimmed_branch_connector_stays_a_line(answer, layout_director):
+    """The branch not taken dims to a faint line, never a filled wedge at its corner."""
+    from manim import VMobject
+
+    d, _ = _run(layout_director, "landscape", "flow_decision",
+                {"question": "¿Está lloviendo?", "if_yes": "Llevar paraguas", "if_no": "Llevar gafas de sol",
+                 "answer": answer})
+    connectors = [m for m in d.stage.get_family() if type(m) is VMobject and m.has_points()]
+    assert len(connectors) == 2
+    assert sorted(round(m.get_stroke_opacity(), 2) for m in connectors) == [0.3, 0.9]
+    assert [m.get_fill_opacity() for m in connectors] == [0, 0]
+
+
 # -- docs ---------------------------------------------------------------------------------
 def test_engine_doc_covers_primitives_templates_and_its_example_validates():
     import re
