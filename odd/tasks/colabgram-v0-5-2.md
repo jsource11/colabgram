@@ -25,7 +25,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 ## Tasks
 
 - T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — done (7e9da78)
-- T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — done (debf98e), render check in T7
+- T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — done (debf98e), 7/7 renders
 - T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
 - T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — done (49e49c7), render check in T7
 - T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656, fix 461f25d), renders checked
@@ -47,3 +47,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L6 T3 49e49c7: wave engine (wave, wave_sound, wave_sources, wave_slits), 120 tests (focused 287 passed). T7 to check: vertical/square labels ~17-21 pt; slit envelope a = d/4. T4 render: electric_fields ok; magnets single off-center and asymmetric, stray marks in ns -> fix worker.
 - L7 T4 fix 461f25d (magnet lines into S, visible part only, MIN_LINE 0.5). T1 debf98e: motion engine (drop, track, path, collide, projectile, orbit), 182 tests. History rebuilt from 204a656 (soft reset, unpushed) after two commit -a sweeps took workers' in-progress files; commit by explicit paths only while workers run. Wave tests 120 passed; wave renders 3/3 pass.
 - L8 T7 renders (landscape draft, tile sheets): magnets after 461f25d symmetric, no gap fragments -> T4 done. gravity, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion pass and match their AnimG descriptions; newtons_first_law failed on an edge-tts connection timeout (external), rerun. Cosmetic for T8: motion cards keep equations and readouts small inside a large card (collide, orbit, track); wave_interference 'dsinθ' needs a space.
+- L9 newtons_first_law rerun passes. For T8: the braking car is tiny in its card, so the passenger lurch (AnimG's inertia demo) is barely visible; enlarge the car/passenger. T1 done (debf98e), 7/7 renders.
