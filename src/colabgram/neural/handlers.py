@@ -495,7 +495,8 @@ def conv(director, size: int, kernel: int, numbers: bool, caption: str | None, s
 
 
 # -- self-attention (v0.5.1) ----------------------------------------------------------------
-ATT_CELL = 0.7  # score / weight cell side (unit before the fit)
+ATT_CELL = 0.7  # score / weight cell height (unit before the fit)
+ATT_WIDE = 0.92  # score / weight cell width: "−3.9" at ATT_NUM fits with room on both sides
 ATT_NARROW = 0.34  # width of a Q, K, V or output column
 ATT_NUM, ATT_TOKEN, ATT_HEAD, ATT_CAPTION = 26, 28, 30, 28
 
@@ -543,8 +544,8 @@ def attention(director, tokens: list[str], formula: bool, caption: str | None, s
         heads.append(_head(b, director.text(name, ATT_HEAD, color, width=200)))
         x += narrow + 0.3
     x += 0.3
-    grid = _att_block(n, n, ATT_CELL, theme.accent, theme.card, _levels(scores)).shift(RIGHT * x)
-    x += n * ATT_CELL + 0.6
+    grid = _att_block(n, n, ATT_WIDE, theme.accent, theme.card, _levels(scores)).shift(RIGHT * x)
+    x += n * ATT_WIDE + 0.6
     output = _att_block(n, ATTENTION_DIM, ATT_NARROW, theme.primary, theme.card, _levels(out)).shift(RIGHT * x)
     score_head, _ = build_equation("QK^{T}/\\sqrt{d_k}", theme.text, [], theme.accent, scale=0.55)
     _head(grid, score_head)
@@ -616,7 +617,7 @@ def attention(director, tokens: list[str], formula: bool, caption: str | None, s
     # weighted sum: each row of weights mixes the rows of V into one output row
     out_rows = [VGroup(*[output[i * ATTENTION_DIM + c] for c in range(ATTENTION_DIM)]) for i in range(n)]
     join(out_head, 0.5, seed=5)
-    cursor = RoundedRectangle(corner_radius=0.06, width=n * ATT_CELL, height=ATT_CELL)
+    cursor = RoundedRectangle(corner_radius=0.06, width=n * ATT_WIDE, height=ATT_CELL)
     cursor.set_stroke(theme.accent, width=4).set_fill(theme.accent, opacity=0.0)
     cursor.match_width(VGroup(*[grid[j] for j in range(n)])).move_to(VGroup(*[grid[j] for j in range(n)]))
     entrance = style.materialize(cursor, run_time=director.t(0.4))

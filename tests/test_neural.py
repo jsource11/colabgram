@@ -390,6 +390,47 @@ def test_attention_labels_do_not_overlap(raw, fmt, layout_director):
             assert not any(_overlap(box, _bbox(c)) for c in cells), t.text
 
 
+@pytest.mark.parametrize("fmt", list(FRAMES))
+@pytest.mark.parametrize("raw", [{"tokens": TOKENS}, *ATT_CASES])
+def test_attention_score_values_fit_inside_their_cells(raw, fmt, layout_director):
+    """Every QK^T/sqrt(d) score (shown before softmax replaces it) and every weight stays
+    inside its own cell, with a little room, so neighbouring values never touch."""
+    from manim import Text, tempconfig
+
+    from colabgram.handlers import HANDLERS
+    from colabgram.neural.spec import attention_values, fmt_score, fmt_weight
+
+    params = normalize_scene(0, {"attention": raw})["params"]
+    _, _, _, scores, weights, _ = attention_values(len(params["tokens"]), params["seed"])
+    values = {fmt_score(x) for row in scores for x in row} | {fmt_weight(x) for row in weights for x in row}
+    seen, outside = set(), []
+    w, h = FRAMES[fmt]
+    with tempconfig({"frame_width": w, "frame_height": h}):
+        d = layout_director({**normalize_script({"theme": "aurora", "scenes": [{"wait": 1}]}), "format": fmt})
+        play = d.play
+
+        def check(*anims, **kwargs):
+            play(*anims, **kwargs)
+            family = d.scene.get_mobject_family_members()
+            cells = [_bbox(m) for m in family if getattr(m, "name", "") == "attention_cell"]
+            for t in family:
+                if not isinstance(t, Text) or t.text not in values:
+                    continue
+                if not any(g.get_fill_opacity() > 0.05 for g in t.submobjects):  # dissolved
+                    continue
+                seen.add(t.text)
+                b = _bbox(t)
+                pad = 0.04 * (cells[0][2] - cells[0][0]) if cells else 0
+                if not any(c[0] + pad <= b[0] and b[2] <= c[2] - pad and c[1] <= b[1] and b[3] <= c[3]
+                           for c in cells):
+                    outside.append(t.text)
+
+        d.play = check
+        HANDLERS["attention"](d, **params)
+    assert {fmt_score(scores[0][0]), fmt_weight(weights[0][0])} <= seen
+    assert not outside, sorted(set(outside))
+
+
 class _ProbeScene:
     def __init__(self):
         self.mobjects = []
