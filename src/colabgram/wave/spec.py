@@ -268,7 +268,7 @@ def slit_intensity(y: float, separation: float, wavelength: float, screen: float
 
 def slit_lines(separation: float, wavelength: float) -> list[str]:
     """The maximum condition, then the first order worked out (one short line each)."""
-    return ["d \\sin\\theta = m\\lambda",
+    return ["d \\cdot \\sin\\theta = m\\lambda",
             "m = 1:\\ \\sin\\theta_1 = \\lambda / d",
             f"\\sin\\theta_1 = {fmt(wavelength)} / {fmt(separation)} = {fmt(wavelength / separation)}"]
 

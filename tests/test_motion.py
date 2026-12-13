@@ -555,6 +555,20 @@ def test_track_bodies_end_where_the_spec_puts_them(layout_director):
     assert run[1] / run[0] == pytest.approx(want[1] / want[0], rel=1e-3)
 
 
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_braking_car_and_its_passenger_are_big_in_their_lane(fmt, layout_director):
+    """The car is a quarter of its lane's length or more and its passenger a third of its height,
+    so the forward lurch (inertia) reads in every format."""
+    d, (_, fh) = _run(layout_director, fmt, "motion_track", CASES[5][1])
+    roles = {r: [m for m in d.stage.get_family() if getattr(m, "motion_role", None) == r]
+             for r in ("body", "track", "rider")}
+    (car,), (track,), (rider,) = roles["body"], roles["track"], roles["rider"]
+    assert car.width >= 0.25 * track.width, (car.width, track.width)
+    assert rider.height >= 0.33 * car.height, (rider.height, car.height)
+    if fmt == "landscape":
+        assert car.height >= 0.15 * fh, (car.height, fh)
+
+
 def test_orbit_release_leaves_no_string_or_force(layout_director):
     d, _ = _run(layout_director, "landscape", "motion_orbit", {"radius": 1, "release": True})
     roles = {getattr(m, "motion_role", None) for m in d.stage.get_family() if m.has_points()}

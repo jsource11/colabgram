@@ -341,6 +341,7 @@ TRACK = 5.2  # design length a body's centre may run
 V_LEN, F_LEN = 1.2, 1.2  # longest velocity and force arrows
 REACH_L, REACH_R = 1.3, 1.75  # room left of the start (friction) and right of the end (vectors)
 V_LIFT = 0.22  # velocity arrow above the body
+CAR = 2.2  # a car is drawn this many times its sketch size, so the passenger's lurch reads
 
 
 def _body(d: Any, kind: str) -> tuple[VGroup, float, float, dict[str, Any]]:
@@ -362,10 +363,12 @@ def _body(d: Any, kind: str) -> tuple[VGroup, float, float, dict[str, Any]]:
     hull.set_stroke(stroke).set_fill(fill, opacity=0.55).move_to([0.65, 0.42, 0])
     cabin = Polygon([0.25, 0.6, 0], [0.42, 0.9, 0], [0.88, 0.9, 0], [1.05, 0.6, 0], stroke_width=3)
     cabin.set_stroke(stroke).set_fill(fill, opacity=0.2)
-    pivot = np.array([0.55, 0.6, 0])
-    rider = VGroup(Line(pivot, pivot + UP * 0.17).set_stroke(theme.accent, width=4),
-                   Circle(radius=0.065, stroke_width=0).set_fill(theme.accent, opacity=1).move_to(pivot + UP * 0.23))
-    return VGroup(wheels, hull, cabin, rider), 1.3, 0.9, {"rider": rider, "pivot": pivot}
+    pivot = np.array([0.55, 0.52, 0])  # the seat, inside the hull: torso and head fill the cabin
+    rider = _mark(VGroup(Line(pivot, pivot + UP * 0.2).set_stroke(theme.accent, width=5),
+                         Circle(radius=0.08, stroke_width=0).set_fill(theme.accent, opacity=1)
+                         .move_to(pivot + UP * 0.28)), role="rider")
+    car = VGroup(wheels, hull, cabin, rider).scale(CAR, about_point=np.zeros(3))
+    return car, 1.3 * CAR, 0.9 * CAR, {"rider": rider, "pivot": pivot * CAR}
 
 
 @handler("motion_track")
@@ -387,7 +390,7 @@ def motion_track(d: Any, lanes: list[dict[str, Any]], seconds: float, g: float, 
             y -= rows[-1]["below"] + 0.3 + above
         body.shift(UP * y)
         end = w + TRACK + REACH_R
-        track = Line([-REACH_L, y, 0], [end, y, 0]).set_stroke(theme.text, width=3, opacity=0.8)
+        track = _mark(Line([-REACH_L, y, 0], [end, y, 0]).set_stroke(theme.text, width=3, opacity=0.8), role="track")
         xs = [w / 2 + lane_state(lane, g, t)["x"] * per_m for t in times]
         name = _text(d, lane["label"], theme.text) if lane["label"] else None
         if name is not None:
@@ -1118,6 +1121,7 @@ def motion_spring(d: Any, mass: float, k: float, amplitude: float, periods: floa
 # -- motion_relativity: a moving clock runs slow, a moving ruler is shorter -------------------
 CLOCK_R = 0.55
 RULER_L, RULER_H = 2.4, 0.3  # design length of 1 m at rest
+RULER_GAP = 0.25  # from a ruler's end to its length label
 TRAVEL = 2.6  # design run of the moving row
 ROW_GAP = 0.55
 
@@ -1175,12 +1179,12 @@ def motion_relativity(d: Any, speed: float, effect: str, seconds: float, readout
             ruler = VGroup(_mark(bar, role=f"ruler_{role}"), marks)
             label = (_text(d, "L₀ = 1 m", theme.text) if role == "rest" else _Live(d, "L = 1 m", theme.text))
             mob = label if role == "rest" else label.mob
-            mob.move_to([ruler_x + RULER_L + 0.25, y, 0], aligned_edge=LEFT)
+            mob.move_to([ruler_x + RULER_L + RULER_GAP, y, 0], aligned_edge=LEFT)
             parts.update(ruler=ruler, length=label)
             body.add(ruler, mob)
         parts["body"] = body
         rows.append(parts)
-    right = (ruler_x + RULER_L + 0.25 + probe.width) if rulers else width
+    right = (ruler_x + RULER_L + RULER_GAP + probe.width) if rulers else width
     reach = _bounds([[0, rows[1]["y"] - down], [right + TRAVEL, rows[0]["y"] + up]])
     figure = VGroup(*names, *(r["body"] for r in rows), *(r["hand"] for r in rows if "hand" in r), reach)
     lines = _lines(d, relativity_lines(speed, seconds, effect), theme.text) if readout else None
@@ -1205,6 +1209,8 @@ def motion_relativity(d: Any, speed: float, effect: str, seconds: float, readout
     if rulers:
         d.play(moving_row["ruler"].animate.stretch(rel["length"], 0, about_edge=LEFT), run_time=1.0)
         moving_row["length"].set(f"L = {fmt(rel['length'])} m")
+        end = moving_row["ruler"][0].get_right()[0] + RULER_GAP * scale  # follow the contracted end
+        moving_row["length"].mob.shift(RIGHT * (end - moving_row["length"].mob.get_left()[0]))
     moved = [0.0]
 
     def step(t: float) -> None:

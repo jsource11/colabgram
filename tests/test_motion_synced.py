@@ -313,6 +313,20 @@ def _role(d, role):
     return found[0]
 
 
+@pytest.mark.parametrize("effect", ["length", "both"])
+def test_contracted_ruler_keeps_its_label_next_to_its_end(effect, layout_director):
+    """After contracting to L0/gamma, the moving ruler's "L = ..." label sits as far from the
+    ruler's end as "L₀ = 1 m" sits from the rest ruler's end."""
+    d, _ = _run(layout_director, "landscape", "motion_relativity", {"speed": 0.8, "effect": effect})
+    rest, moving = _role(d, "ruler_rest"), _role(d, "ruler_moving")
+    assert moving.width == pytest.approx(0.6 * rest.width, rel=1e-3)
+    labels = {m.original_text: m for m in _labels(d.stage) if getattr(m, "original_text", "").startswith("L")}
+    gap_rest = labels["L₀ = 1 m"].get_left()[0] - rest.get_right()[0]
+    gap_moving = labels["L = 0.6 m"].get_left()[0] - moving.get_right()[0]
+    assert gap_rest > 0
+    assert gap_moving == pytest.approx(gap_rest, abs=1e-3)
+
+
 def test_ramp_bars_end_with_all_the_energy_kinetic(layout_director):
     d, _ = _run(layout_director, "landscape", "motion_ramp", {})
     pe, ke, total = (_role(d, r) for r in ("bar_pe", "bar_ke", "bar_total"))

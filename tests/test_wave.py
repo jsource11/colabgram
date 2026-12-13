@@ -235,7 +235,7 @@ def test_double_slit_orders_intensity_and_lines():
     assert slit_intensity(ys[1], 2.0, 0.5) < 1.0 and slit_intensity(ys[2], 2.0, 0.5) < slit_intensity(ys[1], 2.0, 0.5)
     dark = SLIT_SCREEN * math.tan(math.asin(0.5 * 0.5 / 2.0))  # half an order: path difference λ/2
     assert slit_intensity(dark, 2.0, 0.5) == pytest.approx(0.0, abs=1e-12)
-    assert slit_lines(2.0, 0.5) == ["d \\sin\\theta = m\\lambda", "m = 1:\\ \\sin\\theta_1 = \\lambda / d",
+    assert slit_lines(2.0, 0.5) == ["d \\cdot \\sin\\theta = m\\lambda", "m = 1:\\ \\sin\\theta_1 = \\lambda / d",
                                     "\\sin\\theta_1 = 0.5 / 2 = 0.25"]
     assert [order_tex(m) for m in (-1, 0, 2)] == ["m = -1", "m = 0", "m = 2"]
     assert plane_crests(0.0, 0.5, 2.0) == pytest.approx([0.0, -0.5, -1.0, -1.5, -2.0])
@@ -243,6 +243,20 @@ def test_double_slit_orders_intensity_and_lines():
     parser = MathTextParser("path")
     for tex in (*slit_lines(3.0, 0.75), order_tex(-3)):
         parser.parse(f"${tex}$")
+
+
+def test_slit_condition_renders_with_a_dot_between_d_and_sin():
+    """Without LaTeX, mathtext drops the space in "d \\sin": the condition must still read d·sinθ = mλ,
+    wider than the run-together "dsinθ = mλ"."""
+    from matplotlib.textpath import TextPath
+
+    from colabgram.wave.spec import slit_lines
+
+    condition = slit_lines(2.0, 0.5)[0]
+    assert condition == "d \\cdot \\sin\\theta = m\\lambda"
+    width = TextPath((0, 0), f"${condition}$", size=10).get_extents().width
+    tight = TextPath((0, 0), "$d\\sin\\theta = m\\lambda$", size=10).get_extents().width
+    assert width > tight + 3
 
 
 # -- handlers on the frameless layout fixture ------------------------------------------------

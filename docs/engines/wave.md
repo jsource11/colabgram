@@ -74,7 +74,7 @@ screen (*pantalla*, 4 away). The waves dim, the screen strip lights up with the 
 cos²(πd·sinθ/λ) under the envelope of slits d/4 wide (bright bands fade going out) and its
 intensity curve is traced; the maxima `m = -orders … orders` are labelled where
 d·sinθ = mλ. Then `d` is marked between the slits, the ray to the first maximum shows θ, and
-the formulas `d sinθ = mλ`, `m = 1: sinθ₁ = λ / d` and the value (`sinθ₁ = 0.5 / 2 = 0.25`)
+the formulas `d·sinθ = mλ`, `m = 1: sinθ₁ = λ / d` and the value (`sinθ₁ = 0.5 / 2 = 0.25`)
 appear. Every order needs m·λ < d and must land on the screen (|y| <= 2.5).
 
 ## Example
