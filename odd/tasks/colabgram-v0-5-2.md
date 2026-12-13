@@ -29,9 +29,9 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — done (2e4b9db), 3/3 renders
 - T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — done (49e49c7), render check in T7
 - T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656, fix 461f25d), renders checked
-- T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — pending
+- T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — done (800be8b, df3aeb3), 2/2 renders
 - T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — done (97be4b3), 3/3 renders
-- T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — pending
+- T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — done (20/20 rendered)
 - T8 [S1, S4] render all 20 one by one + visual review + fixes — parent + verify — pending
 - T9 docs (docs/library.md, README), version 0.5.2, native review; then S5 private-repo move — parent — pending
 
@@ -50,3 +50,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L9 newtons_first_law rerun passes. For T8: the braking car is tiny in its card, so the passenger lurch (AnimG's inertia demo) is barely visible; enlarge the car/passenger. T1 done (debf98e), 7/7 renders.
 - L10 T6 97be4b3: test_apparatus 227 passed; renders 3/3 pass and match AnimG (equal angles, parabolic focus, lever/pulley/incline same work, pipe analogy, circuit, V-I lines). For T8: ohms_law V-I plot axes read x/y, not V/I (axes engine has no axis names; caption explains). T2 2e4b9db committed (478 focused per worker). T5 800be8b; worker removing unused thermometer/chart/formula switches.
 - L11 T2 renders 3/3 pass and match AnimG (ramp with PE/KE/total bars constant at 98 J; spring with synced x(t), v(t), phase ellipse, 4x mass doubles T; relativity clocks 12 s vs 7.2 s at 0.8c, ruler 0.6 m, gamma curve to 7.09 at 0.99c). For T8: gamma plot axes read x/y (same axes limitation as ohms_law); moving-ruler label L sits far from the contracted ruler. T5 cleanup df3aeb3 (75 tests).
+- L12 T5 renders 2/2 pass and match AnimG (solid lattice vibrating, liquid sliding, gas bouncing, heating with thermometer; entropy spreading with live counts, Omega bars and S, 4/12/30 particles). T7 done: 20/20 topics rendered once (landscape draft). T8 cosmetic list: (a) newtons_first_law braking car too small to see the passenger lurch; (b) special_relativity moving-ruler label L far from the contracted ruler; (c) wave_interference 'dsinθ' needs a space; (d) open question for the user: axis names on the V-I and gamma plots need a new axes option (shared engine).
