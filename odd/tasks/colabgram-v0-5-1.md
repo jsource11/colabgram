@@ -36,3 +36,12 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - L8 (user, verbatim): "disolve por defecto" → DEFAULT_TRANSITION = dissolve (sweep stays selectable; an explicit `transition: sweep` keeps it and is written out). RED 2 failed -> GREEN.
 - L9 commits: stack 53e5d42 (worker 94 passed), bits c947843 (worker 146), tree+neural 45fc720 (worker 405 + stack 94). Early renders OK: dynamic_programming, boolean_logic_gates. Full fast suite after all engines: 2132 passed, only the 2 expected docs failures; docs + version 0.5.1 in d14c5c6. Open decision for the user: raise network/backprop (v0.2) caption 24->28 and layer labels 22->24. big_o has no live n sweep (would need an axes change): two fixed windows + table.
 - L10 (user, verbatim): "dejarlo como estan" → network/backprop (v0.2) caption 24 and layer labels 22 stay unchanged.
+- L11 PAUSE / RESUME POINT (user, verbatim): "ok guarda este resumen para retomar luego ya que se vence la cuota de token".
+  Done on feat/colabgram-v0.5.1-cs (not pushed): T0 core (title intro-only + full frame, exits sweep/dissolve/fade/particles/dissolve_particles, default dissolve, shared card fit, cs + software_engineer), Math templates aurora/cyber, 6 engines + 28 cs templates (array, graph, flow, bits, stack, tree+neural; big_o reuses axes), docs/library.md + README + version 0.5.1 (d14c5c6). Full fast suite before the docs fix: 2132 passed, only the 2 docs failures, which are now fixed.
+  Running at pause: render of all 28 cs topics one by one -> media/v051-review/all/<id>.mp4/.png/.log (script media/v051-review/all/render.sh; it retries once only on edge-tts 1006). If it did not finish, rerun that script (it skips nothing; ~25 min).
+  Next steps on resume:
+  1. Read the render summary (FAIL lines in each <id>.log); visual review of media/v051-review/all/*.png, first binary_trees, transformer_attention, b_trees_lsm, big_o (never rendered before) and git_internals.
+  2. Fix git_internals rebase (copied commits drawn on top of the originals; command label briefly shows the previous command) + whatever the review finds (quicksort row small inside its card).
+  3. Full fast suite once (timeout 2400), then native review (RDD on, escalate item 6) over main..HEAD.
+  4. Tell the user to push feat/colabgram-v0.5.1-cs and open the PR.
+  5. Remind the user: private notes repo for odd/ .agents/ design/ (git-ignored here) and move odd/evidence/animg-library-urls.txt to tests/data/ (tests/test_library.py reads it).
