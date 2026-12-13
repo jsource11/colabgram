@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: primary
+  title: "La reflexión de la luz"
+  description: "Un rayo de luz llega a un espejo y rebota con el mismo ángulo con la normal; los arcos marcan el ángulo de incidencia y el de reflexión. Después, un espejo curvo junta rayos paralelos en un punto: el foco."
+  source: physics_primary_light_reflection_light_reflection
+theme: aurora
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "La reflexión de la luz", subtitle: "Espejos planos y curvos" }
+    say: "¿Por qué puedes verte en un espejo? Porque la luz rebota en él. ¡Vamos a ver cómo rebota!"
+  - text: "La luz viaja en línea recta. Cuando un rayo de luz llega a un espejo, rebota: eso es la reflexión."
+    say: "La luz viaja en línea recta, como una flecha. Cuando un rayo de luz llega a un espejo liso, rebota. A eso lo llamamos reflexión."
+  - apparatus_reflect:
+      angle: 40
+      arcs: false
+      caption: "El rayo llega al espejo y rebota"
+    say: "Aquí tienes un rayo de luz amarillo que baja hasta un espejo plano. Al tocarlo, rebota hacia arriba. La línea punteada es la normal: una línea recta que sale del espejo justo donde llega el rayo."
+  - apparatus_reflect:
+      angle: 40
+      caption: "El ángulo de llegada es igual al de salida"
+    say: "Ahora medimos los ángulos desde la normal. El rayo llega con un ángulo de cuarenta grados, y sale con el mismo ángulo, cuarenta grados. Esta es la ley de la reflexión: el ángulo de incidencia es igual al ángulo de reflexión."
+  - apparatus_reflect:
+      angle: 25
+      caption: "Con otro ángulo pasa lo mismo"
+    say: "Si el rayo llega más inclinado hacia la normal, con veinticinco grados, también sale con veinticinco grados. Siempre se cumple: el rayo sale con el mismo ángulo con el que llegó."
+  - apparatus_focus:
+      rays: 6
+      caption: "Los rayos paralelos se juntan en el foco F"
+    say: "¿Y si el espejo es curvo, como una cuchara por dentro? Mandamos varios rayos paralelos. Cada uno rebota siguiendo la misma ley, y todos se juntan en un mismo punto: el foco. Así funcionan las antenas parabólicas y los faros de los coches."
+  - bullets:
+      - "La luz rebota en los espejos"
+      - "Ángulo de incidencia = ángulo de reflexión"
+      - "Un espejo curvo junta los rayos en el foco"
+    say: "Recuerda: la luz rebota en los espejos, sale con el mismo ángulo con el que llega, y un espejo curvo junta los rayos paralelos en el foco."

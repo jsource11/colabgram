@@ -1,0 +1,43 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Ley de Ohm"
+  description: "Una tubería con agua explica de forma intuitiva el voltaje, la corriente y la resistencia; después, un circuito con pila y resistencia muestra esas magnitudes: más voltaje impulsa más corriente, y la gráfica V-I es una recta."
+  source: physics_high_school_ohms_law_ohm_s_law_v_ir
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Ley de Ohm", subtitle: "V = I · R" }
+    say: "¿Qué relación hay entre el voltaje de una pila, la corriente que circula y la resistencia de un circuito? La responde la ley de Ohm."
+  - text: "Voltaje, corriente y resistencia son difíciles de ver. Pensemos en agua que circula por una tubería cerrada."
+    say: "El voltaje, la corriente y la resistencia no se ven a simple vista. Para entenderlos, pensemos en agua que circula por una tubería cerrada."
+  - apparatus_pipe:
+      pressure: [1, 2, 3]
+      labels: ["Bomba: voltaje", "Caudal: corriente", "Estrechez: resistencia"]
+      caption: "Más presión de la bomba, más caudal"
+    say: "La bomba empuja el agua: es como el voltaje. El agua que pasa cada segundo es el caudal: como la corriente. Y el tramo estrecho frena el paso: como la resistencia. Si la bomba empuja con más presión, el agua circula más rápido por todo el circuito."
+  - apparatus_circuit:
+      voltage: [3, 6, 12]
+      resistance: 3
+      caption: "Más voltaje, más corriente"
+    say: "Ahora el circuito de verdad. La pila hace de bomba, los cables de tubería y la resistencia de estrechez. Con tres voltios y tres ohmios circula un amperio. Con seis voltios, dos amperios. Con doce voltios, cuatro amperios: al duplicar el voltaje, se duplica la corriente."
+  - equation:
+      tex: "V = I \\cdot R"
+      caption: "Voltaje = corriente × resistencia"
+    say: "Esa es la ley de Ohm: el voltaje es igual a la corriente por la resistencia. O, despejando, la corriente es el voltaje entre la resistencia."
+  - axes:
+      curves: ["x/3", "x/6"]
+      labels: ["R = 3\\ \\Omega", "R = 6\\ \\Omega"]
+      points: [[6, 2], [12, 4]]
+      x_range: [0, 13]
+      y_range: [0, 5]
+      grid: false
+      caption: "Corriente (vertical) frente a voltaje (horizontal): una recta"
+    say: "Si dibujamos la corriente frente al voltaje, obtenemos una línea recta que pasa por el origen. Con tres ohmios, seis voltios dan dos amperios y doce voltios dan cuatro. Con una resistencia mayor, de seis ohmios, la recta es menos inclinada: la misma tensión empuja menos corriente."
+  - bullets:
+      - "Voltaje: el empuje de la pila"
+      - "Corriente: la carga que circula cada segundo"
+      - "Resistencia: lo que frena la corriente"
+      - "V = I · R: la gráfica V-I es una recta"
+    say: "En resumen: el voltaje empuja, la corriente es lo que circula y la resistencia lo frena. La ley de Ohm, V igual a I por R, dice que la corriente crece en proporción al voltaje."
