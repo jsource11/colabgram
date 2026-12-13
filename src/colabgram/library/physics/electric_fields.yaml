@@ -1,0 +1,54 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Campos eléctricos"
+  description: "Las líneas de campo salen de una carga positiva y llegan a una negativa; en un dipolo van de + a −, y una carga de prueba colocada en el campo siente una fuerza en la dirección de la línea."
+  source: physics_high_school_electric_fields_electric_fields
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Campos eléctricos", subtitle: "Líneas de campo y fuerza" }
+    say: "Las cargas eléctricas se empujan y se atraen sin tocarse. Para entender cómo, dibujamos su campo eléctrico."
+  - text: "El campo eléctrico indica, en cada punto, la fuerza que sentiría una pequeña carga positiva colocada allí. Las líneas de campo siguen esa dirección."
+    say: "El campo eléctrico indica, en cada punto del espacio, la fuerza que sentiría una pequeña carga positiva colocada allí. Las líneas de campo siguen esa dirección, y donde están más juntas el campo es más fuerte."
+  - field_charges:
+      charges: [[0, 0, 1]]
+      caption: "Las líneas salen de la carga positiva"
+    say: "Una carga positiva sola. Sus líneas de campo salen de ella en todas direcciones, como los rayos de una estrella: una carga positiva de prueba sería empujada hacia afuera."
+  - field_charges:
+      charges: [[0, 0, -1]]
+      caption: "Las líneas llegan a la carga negativa"
+    say: "Ahora una carga negativa. Las líneas llegan desde lejos y convergen en ella: una carga positiva de prueba sería atraída hacia el centro."
+  - axes:
+      curves: ["1/x**2"]
+      labels: ["E = kQ/r^2"]
+      x_range: [0.5, 4]
+      y_range: [0, 4]
+      grid: false
+      caption: "A doble distancia, la cuarta parte del campo"
+    say: "La intensidad del campo baja con el cuadrado de la distancia: E es igual a k por Q entre r al cuadrado. Si te alejas el doble, el campo es cuatro veces más débil. Por eso las líneas se separan al alejarse."
+  - field_charges:
+      charges: [[-2, 0, 1], [2, 0, -1]]
+      lines: 12
+      caption: "Dipolo: las líneas van de + a −"
+    say: "Juntemos una carga positiva y una negativa: un dipolo. Las líneas salen de la carga positiva, se curvan y terminan en la negativa. Siempre van de más a menos."
+  - field_charges:
+      charges: [[-2, 0, 1], [2, 0, -1]]
+      lines: 12
+      test: [0, 1.5]
+      caption: "La fuerza sobre la carga de prueba sigue la línea de campo"
+    say: "Colocamos una carga de prueba positiva en el campo del dipolo. La fuerza sobre ella apunta en la dirección de la línea de campo que pasa por ese punto: tangente a la línea, de más a menos."
+  - equation:
+      tex: "\\vec{F} = q\\,\\vec{E}"
+      caption: "Fuerza = carga de prueba × campo"
+    say: "Esa es la idea clave: la fuerza es igual a la carga de prueba por el campo. Si la carga de prueba fuera negativa, la fuerza apuntaría en sentido contrario a la línea."
+  - field_charges:
+      charges: [[-2, 0, 1], [2, 0, 1]]
+      caption: "Dos cargas iguales: las líneas se apartan"
+    say: "Con dos cargas positivas, ninguna línea va de una a otra. Las líneas se apartan, y justo en medio hay un punto donde el campo se anula. Las cargas iguales se repelen."
+  - bullets:
+      - "Las líneas salen de + y llegan a −"
+      - "Más juntas: campo más fuerte"
+      - "La fuerza sobre una carga + sigue la línea"
+    say: "En resumen: las líneas de campo salen de las cargas positivas y llegan a las negativas, están más juntas donde el campo es más fuerte, y una carga de prueba positiva siente una fuerza en la dirección de la línea."
