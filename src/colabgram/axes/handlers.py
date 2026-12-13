@@ -148,7 +148,8 @@ def _palette(theme: Any, count: int) -> list[str]:
     colors = []
     for i in range(count):
         a, b = base[i % 3], base[(i + 1) % 3]
-        t = 0.0 if i < 3 else 0.5 / (1 + i // 3)
+        # 4th-6th: halfway between two theme colors (a lighter tint would read as the same curve)
+        t = 0.0 if i < 3 else 0.5 if i < 6 else 0.5 / (1 + i // 3)
         colors.append(interpolate_color(ManimColor(a), ManimColor(b), t).to_hex())
     return colors
 

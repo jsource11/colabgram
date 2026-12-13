@@ -920,6 +920,49 @@ def test_big_o_template_plots_six_classes_with_parseable_labels():
             parser.parse(f"${tex}$")
 
 
+def _lab(hex_color):
+    """CIE L*a*b* (D65) of a #rrggbb color."""
+    c = np.array([int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    xyz = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]) @ c
+    f = np.cbrt(np.maximum(xyz / np.array([0.9505, 1.0, 1.089]), 0.008856))
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+@pytest.mark.parametrize("theme", ["aurora", "cyber"])  # the two library themes
+def test_big_o_curves_have_distinct_colors_that_follow_their_class(theme, layout_director):
+    """Every complexity class gets its own clearly different color (no tint of another curve's
+    color), and keeps that color from one plot to the next."""
+    from manim import ManimColor, VMobject
+
+    color_of: dict[str, str] = {}
+    for p in _scenes("big_o", "axes"):
+        d = _cs_run("axes", p, "landscape", layout_director, theme)
+        curves = [ManimColor(m.get_stroke_color()).to_hex().lower() for m in d.stage.get_family()
+                  if isinstance(m, VMobject) and m.get_stroke_width() == 4.0 and len(m.points) > 40]
+        assert len(curves) == len(p["curves"])
+        for label, color in zip(p["labels"], curves):
+            assert color_of.setdefault(label, color) == color, (label, color_of[label], color)
+    colors = list(color_of.values())
+    assert len(colors) == 6
+    near = [(a, b, round(float(np.linalg.norm(_lab(a) - _lab(b))), 1)) for i, a in enumerate(colors)
+            for b in colors[i + 1:] if np.linalg.norm(_lab(a) - _lab(b)) < 38]
+    assert not near
+
+
+def test_first_three_curves_keep_the_theme_colors(layout_director):
+    from manim import ManimColor, VMobject
+
+    from colabgram.themes import THEMES
+
+    d = _cs_run("axes", normalize_scene(0, {"axes": {"curves": ["x", "x**2", "2**x"]}})["params"],
+                "landscape", layout_director)
+    curves = [ManimColor(m.get_stroke_color()).to_hex().lower() for m in d.stage.get_family()
+              if isinstance(m, VMobject) and m.get_stroke_width() == 4.0 and len(m.points) > 40]
+    theme = THEMES["aurora"]
+    assert curves == [theme.primary, theme.secondary, theme.accent]
+
+
 def test_cs_tree_template_equations_parse_with_mathtext():
     from matplotlib.mathtext import MathTextParser
 

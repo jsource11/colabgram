@@ -21,8 +21,8 @@ scenes:
       caption: "Con n pequeño, las seis curvas todavía están cerca"
     say: "Aquí están las seis clases más comunes: constante, logarítmica, lineal, n por logaritmo de n, cuadrática y exponencial. Con n pequeño todavía parecen parecidas."
   - axes:
-      curves: ["log2(x)", "x", "x*log2(x)", "x**2", "2**x"]
-      labels: ["O(\\log n)", "O(n)", "O(n \\log n)", "O(n^{2})", "O(2^{n})"]
+      curves: ["1", "log2(x)", "x", "x*log2(x)", "x**2", "2**x"]
+      labels: ["O(1)", "O(\\log n)", "O(n)", "O(n \\log n)", "O(n^{2})", "O(2^{n})"]
       x_range: [1, 20]
       y_range: [0, 400]
       grid: false
