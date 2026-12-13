@@ -1,0 +1,34 @@
+topic:
+  category: physics
+  level: primary
+  title: "El sonido es una onda"
+  description: "Un altavoz que vibra empuja y tira del aire: se forman compresiones (aire denso) y rarefacciones (aire disperso) que viajan como arcos hasta llegar al oído."
+  source: physics_primary_sound_as_waves_sound_as_waves
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "El sonido es una onda", subtitle: "Compresiones y rarefacciones" }
+    say: "¿Cómo llega la música de un altavoz hasta tus oídos? Viaja por el aire como una onda."
+  - text: "Todo sonido empieza con algo que vibra: una cuerda de guitarra, tu voz o la membrana de un altavoz."
+    say: "Todo sonido empieza con algo que vibra: una cuerda de guitarra, tu garganta cuando hablas o la membrana de un altavoz. Al vibrar, empuja el aire que tiene al lado."
+  - wave_sound:
+      wavelength: 1.5
+      caption: "El aire se aprieta y se suelta, pero no viaja"
+    say: "La membrana del altavoz va y viene. Cuando empuja, aprieta el aire: eso es una compresión, aire denso. Cuando se retira, el aire queda suelto: eso es una rarefacción, aire disperso. Estas zonas viajan como arcos hasta llegar al oído. Mira bien: cada capa de aire solo se mueve un poquito adelante y atrás; lo que viaja es el empujón."
+  - wave_sound:
+      wavelength: 0.8
+      caption: "Más rápido: compresiones más juntas"
+    say: "Si el altavoz vibra más rápido, las compresiones salen más juntas, y el sonido que oímos es más agudo. Si vibra más despacio, se separan y el sonido es más grave."
+  - counter:
+      to: 343
+      suffix: " m/s"
+      label: "Rapidez del sonido en el aire"
+      seconds: 3
+    say: "El sonido es rápido: en el aire recorre unos trescientos cuarenta y tres metros cada segundo. Por eso oímos casi al instante a quien nos habla."
+  - bullets:
+      - "Algo vibra y empuja el aire"
+      - "Compresión: aire apretado, denso"
+      - "Rarefacción: aire suelto, disperso"
+      - "La onda viaja hasta el oído"
+    say: "En resumen: algo vibra y empuja el aire, se forman compresiones y rarefacciones, y esa onda viaja por el aire hasta tu oído."
