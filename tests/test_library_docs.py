@@ -50,12 +50,12 @@ def test_readme_links_library_doc_and_mentions_the_command():
         assert f"**{release}**" in readme, release
     assert readme.count("*(this release)*") == 1
     line = next(l for l in readme.splitlines() if "*(this release)*" in l)
-    assert "**0.5.1**" in line
+    assert "**0.5.2**" in line
 
 
-def test_version_is_0_5_1():
+def test_version_is_0_5_2():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version = "0\.5\.1"$', pyproject, re.M)
+    assert re.search(r'^version = "0\.5\.2"$', pyproject, re.M)
     import colabgram
 
-    assert colabgram.__version__ == "0.5.1"
+    assert colabgram.__version__ == "0.5.2"
