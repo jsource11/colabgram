@@ -506,20 +506,36 @@ def axes(
     # a curve that never rises a name's height above the x axis numbers has no room for its name
     # beside it: those names stand in a column at the right end, first curve lowest, as low as
     # no curve passes; where curves cross the right end it slides left until free (L14, L16 c).
-    # The other names are placed around that column.
+    # The other names are placed around that column; one that finds no spot beside its curve
+    # free of the other curves has no room either and joins the column (L16 c).
     flat = [i for i, graph in enumerate(drawn[:len(curve_names)]) if band is not None and graph.has_points()
             and graph.get_top()[1] < band[3] + curve_names[i].height + 0.15]
-    if flat:
-        stack = VGroup(*[curve_names[i] for i in flat]).arrange(UP, aligned_edge=RIGHT, buff=0.1)
-        # next_to(UP + LEFT) keeps 0.15 off the anchor; 1e-6 inside so rounding never counts as outside
-        end = plane.p(plane.x1, plane.ay) + RIGHT * (0.15 - 1e-6)
-        _place(stack, [end + LEFT * dx + UP * h for dx in np.arange(0.0, box.width - stack.width, 0.05)
-                       for h in np.arange(0.0, box.height, 0.05)], box, avoid, paths, (UP + LEFT,), keep_out=band)
-        avoid += [curve_names[i] for i in flat]
-    for i, graph in enumerate(drawn[:len(curve_names)]):
-        if i not in flat:
-            _place(curve_names[i], _along(graph), box, avoid, paths, keep_out=band)
-            avoid.append(curve_names[i])
+    around = avoid
+    while True:
+        avoid = list(around)
+        if flat:
+            stack = VGroup(*[curve_names[i] for i in flat]).arrange(UP, aligned_edge=RIGHT, buff=0.1)
+            # next_to(UP + LEFT) keeps 0.15 off the anchor; 1e-6 inside so rounding never counts as outside
+            end = plane.p(plane.x1, plane.ay) + RIGHT * (0.15 - 1e-6)
+            _place(stack, [end + LEFT * dx + UP * h for dx in np.arange(0.0, box.width - stack.width, 0.05)
+                           for h in np.arange(0.0, box.height, 0.05)], box, avoid, paths, (UP + LEFT,),
+                   keep_out=band)
+            avoid += [curve_names[i] for i in flat]
+        stuck = []
+        for i, graph in enumerate(drawn[:len(curve_names)]):
+            if i not in flat:
+                _place(curve_names[i], _along(graph), box, avoid, paths, keep_out=band)
+                avoid.append(curve_names[i])
+                # another curve runs through it: its points inside span a tenth of the name or more
+                a, b = curve_names[i].get_corner(DOWN + LEFT), curve_names[i].get_corner(UP + RIGHT)
+                for j, p in enumerate(paths[:len(drawn)]):
+                    inside = p[(p[:, 0] > a[0]) & (p[:, 0] < b[0]) & (p[:, 1] > a[1]) & (p[:, 1] < b[1]), 0]
+                    if j != i and len(inside) and np.ptp(inside) >= 0.1 * curve_names[i].width:
+                        stuck.append(i)
+                        break
+        if not stuck or band is None:
+            break
+        flat = sorted(flat + stuck)
     if mirror:
         diagonal_name = _place(_math(d, "y = x", theme.muted, 0.4), _along(diagonal), box, avoid, paths,
                                keep_out=band)

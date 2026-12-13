@@ -998,10 +998,11 @@ def test_big_o_curve_labels_stay_out_of_the_x_tick_numbers(fmt, layout_director)
         assert not on_band, (p["x_range"], on_band)
 
 
-# names of the curves that stay within one name height of the x tick numbers, per plot (L14, L16 c)
+# names in the column, per plot: curves within one name height of the x tick numbers, plus
+# those with no spot beside their curve free of the others (vertical O(log n) in plot 1) (L14, L16 c)
 FLAT = {
     "landscape": [["O(1)", "O(\\log n)"], ["O(1)", "O(\\log n)", "O(n)"]],
-    "vertical": [["O(1)"], ["O(1)", "O(\\log n)"]],
+    "vertical": [["O(1)", "O(\\log n)"], ["O(1)", "O(\\log n)"]],
     "square": [["O(1)", "O(\\log n)"], ["O(1)", "O(\\log n)", "O(n)"]],
 }
 
@@ -1046,6 +1047,25 @@ def test_big_o_flat_curve_names_stack_at_the_right_end(fmt, layout_director):
                                               & (c.points[:, 1] > lo[1]) & (c.points[:, 1] < hi[1])))
                   for other, c in curves.items() if other != label}
             assert all(n <= 2 for n in on.values()), (p["x_range"], label, on)
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_big_o_no_curve_name_crosses_another_curve(fmt, layout_director):
+    """L16 c: no big_o curve name, in the column or not, has another curve running through it."""
+    from manim import VMobject
+    for p in _scenes("big_o", "axes"):
+        d = _cs_run("axes", p, fmt, layout_director, "cyber")
+        names = _curve_names(d.stage)
+        curves = [m for m in d.stage.get_family() if isinstance(m, VMobject)
+                  and m.get_stroke_width() == 4.0 and len(m.points) > 40]
+        for i, n in enumerate(names):
+            lo, hi = n.get_corner(np.array([-1, -1, 0])), n.get_corner(np.array([1, 1, 0]))
+            for j, c in enumerate(curves):
+                if j == i:
+                    continue
+                inside = c.points[(c.points[:, 0] > lo[0]) & (c.points[:, 0] < hi[0])
+                                  & (c.points[:, 1] > lo[1]) & (c.points[:, 1] < hi[1])]
+                assert len(inside) == 0 or np.ptp(inside[:, 0]) < 0.1 * n.width, (fmt, p["x_range"], i, j)
 
 
 # centers of y = 2^x, y = x and y = log_2 x before L14 (labels clear of the tick band stay put)
