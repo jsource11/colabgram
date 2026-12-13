@@ -1,0 +1,31 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Recorrido de grafos: BFS y DFS"
+  description: "Un grafo no dirigido de 8 nodos recorrido de dos formas: BFS avanza por niveles con una cola y DFS se adentra con una pila. Los nodos visitados se colorean y se muestra el orden de visita de cada estrategia."
+  source: cs_high_school_graph_traversal_bfs_vs_dfs_graph_traversal
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "BFS y DFS", subtitle: "Dos formas de recorrer un grafo" }
+    say: "Un grafo es un conjunto de nodos unidos por aristas. Hoy vamos a recorrerlo de dos maneras: en anchura y en profundidad."
+  - graph:
+      edges: ["A-B", "A-C", "B-D", "B-E", "C-F", "C-G", "E-H", "F-H"]
+      caption: "8 nodos y 8 aristas, sin dirección"
+    say: "Este es nuestro grafo: ocho nodos, de la A a la H, unidos por aristas sin dirección. Empezaremos siempre en el nodo A."
+  - graph_traversal:
+      edges: ["A-B", "A-C", "B-D", "B-E", "C-F", "C-G", "E-H", "F-H"]
+      mode: bfs
+      caption: "BFS: la cola atiende primero al que llegó primero"
+    say: "Búsqueda en anchura, o BFS. Usamos una cola: sacamos el nodo del frente, lo visitamos y formamos al final a sus vecinos nuevos. Así el recorrido avanza nivel por nivel: A, luego B y C, luego D, E, F y G, y al final H."
+  - graph_traversal:
+      edges: ["A-B", "A-C", "B-D", "B-E", "C-F", "C-G", "E-H", "F-H"]
+      mode: dfs
+      caption: "DFS: la pila guarda el camino y retrocede"
+    say: "Búsqueda en profundidad, o DFS. Usamos una pila con el camino actual: bajamos por el primer vecino sin visitar tanto como se pueda, y cuando no hay salida sacamos el tope y retrocedemos. El orden cambia: A, B, D, E, H, F, C y G."
+  - bullets:
+      - "BFS usa una cola y encuentra el camino con menos aristas"
+      - "DFS usa una pila (o recursión) y explora ramas completas"
+      - "Ambos visitan cada nodo y cada arista una vez: O(V + E)"
+    say: "En resumen: BFS usa una cola y encuentra los caminos con menos aristas; DFS usa una pila y explora ramas enteras. Los dos visitan cada nodo y cada arista una sola vez."

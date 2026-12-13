@@ -1,0 +1,29 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Búsqueda A*"
+  description: "A* en una cuadrícula con obstáculos, de S a G: cada celda muestra f = g + h, la frontera (conjunto abierto) y las visitadas (conjunto cerrado) se distinguen por color, la heurística explora menos celdas que BFS y el camino final queda resaltado."
+  source: cs_software_engineer_a_star_pathfinding_a_pathfinding
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Búsqueda A*", subtitle: "Una heurística que guía el camino" }
+    say: "¿Cómo encuentra un videojuego o un mapa el camino más corto esquivando obstáculos? Con la búsqueda A estrella."
+  - equation:
+      tex: "f(n) = g(n) + h(n)"
+      caption: "g: costo recorrido desde S · h: estimación hasta G (distancia Manhattan)"
+    say: "A estrella da a cada celda un puntaje f, que suma g, lo que ya costó llegar desde el inicio, más h, una estimación de lo que falta hasta la meta. Aquí h es la distancia Manhattan: pasos en horizontal más pasos en vertical."
+  - graph_astar:
+      rows: 6
+      cols: 8
+      walls: [[1, 3], [2, 3], [3, 3], [4, 3]]
+      start: [2, 0]
+      goal: [2, 7]
+      caption: "Siempre se expande la celda de la frontera con menor f"
+    say: "Partimos de S. En cada paso tomamos de la frontera la celda con menor f, la marcamos como visitada y abrimos a sus vecinas con su propio f. El muro obliga a rodear, y la heurística empuja la búsqueda hacia G. Cuando llegamos, el camino más corto queda resaltado, y A estrella exploró muchas menos celdas que BFS."
+  - bullets:
+      - "Si h nunca sobreestima, A* encuentra el camino óptimo"
+      - "Con h = 0, A* se comporta como Dijkstra"
+      - "Una buena heurística ahorra exploración"
+    say: "Si la heurística nunca sobreestima la distancia real, A estrella garantiza el camino óptimo. Con h igual a cero se vuelve Dijkstra; una buena heurística ahorra mucho trabajo."

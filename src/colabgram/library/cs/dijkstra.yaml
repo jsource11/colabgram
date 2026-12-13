@@ -1,0 +1,26 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Algoritmo de Dijkstra"
+  description: "Caminos más cortos en un grafo dirigido con pesos de 6 nodos: el min-heap elige siempre el nodo más cercano, la tabla de distancias se actualiza en cada paso y el árbol de caminos más cortos queda resaltado."
+  source: cs_software_engineer_dijkstras_algorithm_dijkstra_s_shortest_path
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Algoritmo de Dijkstra", subtitle: "Caminos más cortos con un min-heap" }
+    say: "¿Cuál es la ruta más corta desde un punto a todos los demás? El algoritmo de Dijkstra lo resuelve con una idea codiciosa."
+  - graph:
+      edges: ["A-B:4", "A-C:2", "C-B:1", "B-D:5", "C-D:8", "C-E:10", "D-E:2", "D-F:6", "E-F:2"]
+      directed: true
+      caption: "6 nodos, aristas dirigidas con su costo"
+    say: "Este grafo tiene seis nodos y aristas con dirección; el número de cada arista es su costo. Queremos la distancia mínima desde A hasta cada nodo."
+  - graph_dijkstra:
+      edges: ["A-B:4", "A-C:2", "C-B:1", "B-D:5", "C-D:8", "C-E:10", "D-E:2", "D-F:6", "E-F:2"]
+      caption: "Se fija el más cercano y se relajan sus aristas"
+    say: "Empezamos con A en cero y el resto en infinito. En cada paso, el min-heap entrega el nodo pendiente más cercano y lo fijamos. Luego relajamos sus aristas: si pasar por él mejora la distancia de un vecino, la tabla y el heap se actualizan. Por ejemplo, B baja de cuatro a tres al pasar por C. Al final, el árbol resaltado reúne los caminos más cortos."
+  - bullets:
+      - "Codicioso: siempre fija el nodo pendiente más cercano"
+      - "Necesita pesos no negativos"
+      - "Con un min-heap: O((V + E) log V)"
+    say: "Dijkstra es codicioso: siempre fija el nodo pendiente más cercano, y por eso exige pesos no negativos. Con un min-heap tarda del orden de V más E por logaritmo de V."

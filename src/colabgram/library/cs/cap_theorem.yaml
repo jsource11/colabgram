@@ -1,0 +1,30 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Teorema CAP"
+  description: "Un sistema distribuido de 3 nodos sufre una partición de red: elegir CP sacrifica la disponibilidad del nodo aislado y elegir AP lo deja responder con datos que divergen. Se clasifican sistemas reales según CAP."
+  source: cs_software_engineer_cap_theorem_cap_theorem
+theme: aurora
+music: ambient
+voice: edge
+scenes:
+  - title: { text: "Teorema CAP", subtitle: "Consistencia, disponibilidad y particiones" }
+    say: "En un sistema distribuido queremos tres cosas: consistencia, disponibilidad y tolerancia a particiones. El teorema CAP dice que, cuando la red se parte, hay que elegir."
+  - bullets:
+      - "C: todos los nodos ven el mismo dato"
+      - "A: todo pedido recibe una respuesta"
+      - "P: el sistema sigue aunque la red se corte"
+    say: "Consistencia: todos los nodos ven el mismo dato. Disponibilidad: cada pedido recibe respuesta. Tolerancia a particiones: el sistema sigue funcionando aunque se corte la comunicación."
+  - graph_cap:
+      choice: cp
+      caption: "CP: mejor no responder que responder mal"
+    say: "Tres réplicas guardan x igual a uno. Una escritura llega a N1 y se replica: todos tienen dos. Ahora la red se parte y N3 queda aislado. Llega otra escritura, x igual a tres, que no alcanza a N3. Si elegimos CP, N3 deja de atender: el sistema sigue siendo consistente, pero ya no está disponible."
+  - graph_cap:
+      choice: ap
+      caption: "AP: siempre responde, aunque sea con un dato viejo"
+    say: "Repetimos la situación, pero eligiendo AP. N3 sigue atendiendo y responde x igual a dos, un valor desactualizado: el sistema está disponible, pero los datos divergen hasta que la red se repare."
+  - bullets:
+      - "CP: HBase, MongoDB, ZooKeeper, etcd"
+      - "AP: Cassandra, DynamoDB, CouchDB"
+      - "Sin partición, se puede tener C y A"
+    say: "Así se clasifican sistemas reales: HBase, MongoDB, ZooKeeper o etcd priorizan la consistencia; Cassandra, DynamoDB o CouchDB priorizan la disponibilidad. Y mientras no haya partición, se pueden tener ambas."
