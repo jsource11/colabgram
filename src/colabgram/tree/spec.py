@@ -183,6 +183,299 @@ def _choosable(params: dict[str, Any]) -> None:
         raise ValueError("'combine' needs 'pick' of at least 2")
 
 
+
+# -- binary search trees, AVL, B-trees and LSM-trees (v0.5.1) -------------------------------------
+MAX_KEY = 99  # two digits keep every node and cell the same width
+MAX_BST, MAX_BST_DEPTH = 9, 5  # nodes; levels that fit a stage
+MAX_BKEYS, MAX_LEAVES = 16, 5
+MAX_WRITES = 12
+ORDERS = (2, 4)  # keys per B-tree node / memtable capacity
+
+Children = dict[int, list]  # value -> [left, right] (None when missing)
+Snapshot = tuple[int, Children]  # (root, children)
+
+
+def _int_list(lo: int, hi: int):  # noqa: ANN202
+    def check(value: Any) -> list[int]:
+        if (
+            not isinstance(value, (list, tuple))
+            or not lo <= len(value) <= hi
+            or not all(_is_int(v) and 0 <= v <= MAX_KEY for v in value)
+            or len(set(value)) != len(value)
+        ):
+            raise ValueError(
+                f"must be a list of {lo} to {hi} distinct integers between 0 and {MAX_KEY}"
+            )
+        return list(value)
+
+    return check
+
+
+def _sorted_keys(value: Any) -> list[int]:
+    return sorted(_int_list(3, MAX_BKEYS)(value))
+
+
+def _key(value: Any) -> int:
+    if not _is_int(value) or not 0 <= value <= MAX_KEY:
+        raise ValueError(f"must be an integer between 0 and {MAX_KEY}")
+    return value
+
+
+def _order(value: Any) -> int:
+    if not _is_int(value) or not ORDERS[0] <= value <= ORDERS[1]:
+        raise ValueError(f"must be an integer between {ORDERS[0]} and {ORDERS[1]}")
+    return value
+
+
+def _scan(value: Any) -> list[int]:
+    if (
+        not isinstance(value, (list, tuple))
+        or len(value) != 2
+        or not all(_is_int(v) and 0 <= v <= MAX_KEY for v in value)
+        or value[0] > value[1]
+    ):
+        raise ValueError(
+            f"must be [low, high]: integers between 0 and {MAX_KEY} with low <= high"
+        )
+    return list(value)
+
+
+def _side(key: int, node: int) -> str:
+    return "<" if key < node else ">" if key > node else "="
+
+
+def bst_search(root: int | None, kids: Children, key: int) -> list[tuple[int, str]]:
+    """Comparisons from the root: ``(node, '<' | '>' | '=')`` until found or a missing child."""
+    path: list[tuple[int, str]] = []
+    node = root
+    while node is not None:
+        side = _side(key, node)
+        path.append((node, side))
+        if side == "=":
+            break
+        node = kids[node][0 if side == "<" else 1]
+    return path
+
+
+def bst_inserts(values: list[int]) -> list[tuple[int, int | None, list[tuple[int, str]]]]:
+    """Per inserted value: ``(value, parent, comparisons on the way down)``."""
+    root, kids = None, {}
+    out = []
+    for v in values:
+        path = bst_search(root, kids, v)
+        parent = path[-1][0] if path else None
+        kids[v] = [None, None]
+        if parent is None:
+            root = v
+        else:
+            kids[parent][0 if v < parent else 1] = v
+        out.append((v, parent, path))
+    return out
+
+
+def bst_build(values: list[int]) -> Snapshot:
+    """``(root, children)`` of the plain BST the values build in insertion order."""
+    kids: Children = {}
+    for v, parent, _ in bst_inserts(values):
+        kids[v] = [None, None]
+        if parent is not None:
+            kids[parent][0 if v < parent else 1] = v
+    return values[0], kids
+
+
+def bst_depths(root: int, kids: Children) -> dict[int, int]:
+    out, todo = {}, [(root, 0)]
+    while todo:
+        node, depth = todo.pop()
+        out[node] = depth
+        todo += [(c, depth + 1) for c in kids[node] if c is not None]
+    return out
+
+
+def bst_heights(root: int, kids: Children) -> dict[int, int]:
+    """Nodes on the longest downward path (a leaf is 1)."""
+    out: dict[int, int] = {}
+
+    def height(node: int | None) -> int:
+        if node is None:
+            return 0
+        out[node] = 1 + max(height(kids[node][0]), height(kids[node][1]))
+        return out[node]
+
+    height(root)
+    return out
+
+
+def bst_balances(root: int, kids: Children) -> dict[int, int]:
+    """Balance factor: height of the left subtree minus the right one."""
+    h = bst_heights(root, kids)
+    return {v: h.get(kids[v][0], 0) - h.get(kids[v][1], 0) for v in h}
+
+
+def _copy(root: int, kids: Children) -> Snapshot:
+    return root, {v: list(c) for v, c in kids.items()}
+
+
+def _parent_of(kids: Children, node: int) -> int | None:
+    return next((p for p, c in kids.items() if node in c), None)
+
+
+def _rotate(root: int, kids: Children, pivot: int, direction: str) -> int:
+    """Rotate ``pivot`` left or right in place; returns the (maybe new) root."""
+    up = 1 if direction == "left" else 0  # the child that rises
+    child = kids[pivot][up]
+    parent = _parent_of(kids, pivot)
+    kids[pivot][up] = kids[child][1 - up]
+    kids[child][1 - up] = pivot
+    if parent is None:
+        return child
+    kids[parent][kids[parent].index(pivot)] = child
+    return root
+
+
+def avl_steps(values: list[int]) -> list[dict[str, Any]]:
+    """Per inserted value: the BST after the insert, the deepest unbalanced ancestor (or None)
+    and the rotations that rebalance it, each ``(direction, pivot, snapshot after)``."""
+    root, kids = None, {}
+    steps = []
+    for v in values:
+        path = bst_search(root, kids, v)
+        parent = path[-1][0] if path else None
+        kids[v] = [None, None]
+        if parent is None:
+            root = v
+        else:
+            kids[parent][0 if v < parent else 1] = v
+        step: dict[str, Any] = {"value": v, "parent": parent, "tree": _copy(root, kids),
+                                "unbalanced": None, "rotations": []}
+        balance = bst_balances(root, kids)
+        bad = next((n for n, _ in reversed(path) if abs(balance[n]) > 1), None)
+        if bad is not None:
+            step["unbalanced"] = bad
+            heavy = 0 if balance[bad] > 0 else 1
+            child = kids[bad][heavy]
+            moves = []
+            if (heavy == 0 and v > child) or (heavy == 1 and v < child):  # zig-zag: two moves
+                moves.append((child, "left" if heavy == 0 else "right"))
+            moves.append((bad, "right" if heavy == 0 else "left"))
+            for pivot, direction in moves:
+                root = _rotate(root, kids, pivot, direction)
+                step["rotations"].append((direction, pivot, _copy(root, kids)))
+        steps.append(step)
+    return steps
+
+
+def _chunks(items: list[Any], size: int) -> list[list[Any]]:
+    """Split into the fewest chunks of at most ``size``, as even as possible."""
+    count = -(-len(items) // size)
+    base, extra = divmod(len(items), count)
+    out, i = [], 0
+    for k in range(count):
+        n = base + (k < extra)
+        out.append(items[i:i + n])
+        i += n
+    return out
+
+
+BNode = tuple[list[int], list[int]]  # (keys, child indices in the next level down)
+
+
+def btree_levels(keys: list[int], order: int) -> list[list[BNode]]:
+    """B+-tree levels top-down (leaves hold every key; separators are a subtree's first key)."""
+    leaves = _chunks(sorted(keys), order)
+    levels: list[list[BNode]] = [[(leaf, []) for leaf in leaves]]
+    firsts = [leaf[0] for leaf in leaves]
+    while len(levels[0]) > 1:
+        groups = _chunks(list(range(len(levels[0]))), order + 1)
+        levels.insert(0, [([firsts[i] for i in g[1:]], g) for g in groups])
+        firsts = [firsts[g[0]] for g in groups]
+    return levels
+
+
+def btree_scan(
+    levels: list[list[BNode]], lo: int, hi: int
+) -> tuple[list[int], list[tuple[int, int]], tuple[int, int] | None]:
+    """Range scan: node index per level on the way down, then ``(leaf, position)`` of every
+    key in ``[lo, hi]`` along the leaf chain and the first key past ``hi`` (or None)."""
+    path, node = [], 0
+    for level in levels[:-1]:
+        path.append(node)
+        keys, children = level[node]
+        node = children[sum(1 for k in keys if k <= lo)]
+    path.append(node)
+    leaves = [keys for keys, _ in levels[-1]]
+    hits = []
+    for li in range(node, len(leaves)):
+        for pos, key in enumerate(leaves[li]):
+            if key > hi:
+                return path, hits, (li, pos)
+            if key >= lo:
+                hits.append((li, pos))
+    return path, hits, None
+
+
+LsmState = tuple[tuple[int, ...], tuple[tuple[int, ...], ...], tuple[int, ...]]
+L0_RUNS = 2  # SSTables in level 0 before they are compacted into level 1
+
+
+def lsm_steps(writes: list[int], memtable: int) -> list[tuple[str, int | None, LsmState]]:
+    """Events ``(kind, key, state after)``: 'put' a key into the sorted memtable, 'flush' it
+    as an SSTable into L0, 'compact' the L0 runs into the single sorted L1 run."""
+    mem: tuple[int, ...] = ()
+    l0: tuple[tuple[int, ...], ...] = ()
+    l1: tuple[int, ...] = ()
+    out: list[tuple[str, int | None, LsmState]] = []
+    for key in writes:
+        mem = tuple(sorted((*mem, key)))
+        out.append(("put", key, (mem, l0, l1)))
+        if len(mem) == memtable:
+            mem, l0 = (), (*l0, mem)
+            out.append(("flush", None, (mem, l0, l1)))
+            if len(l0) == L0_RUNS:
+                l1 = tuple(sorted((*l1, *[k for run in l0 for k in run])))
+                l0 = ()
+                out.append(("compact", None, (mem, l0, l1)))
+    return out
+
+
+def lsm_read(state: LsmState, key: int) -> list[tuple[str, int, bool]]:
+    """Read path: memtable, then L0 newest first, then L1; stops at the first hit."""
+    mem, l0, l1 = state
+    out = [("mem", 0, key in mem)]
+    if key in mem:
+        return out
+    for i in range(len(l0) - 1, -1, -1):
+        out.append(("L0", i, key in l0[i]))
+        if key in l0[i]:
+            return out
+    if l1:
+        out.append(("L1", 0, key in l1))
+    return out
+
+
+def _bst_fits(params: dict[str, Any]) -> None:
+    root, kids = bst_build(params["values"])
+    depth = max(bst_depths(root, kids).values()) + 1
+    if depth > MAX_BST_DEPTH:
+        raise ValueError(
+            f"the values build a tree {depth} levels deep; at most {MAX_BST_DEPTH} fit "
+            "(insert a middle value first)"
+        )
+
+
+def _btree_fits(params: dict[str, Any]) -> None:
+    n, order = len(params["keys"]), params["order"]
+    leaves = -(-n // order)
+    if leaves > MAX_LEAVES:
+        raise ValueError(f"{n} keys with order {order} need {leaves} leaves; at most {MAX_LEAVES} fit")
+
+
+def _lsm_fits(params: dict[str, Any]) -> None:
+    n, cap = len(params["writes"]), params["memtable"]
+    if n < cap:
+        raise ValueError(f"'writes' has {n} keys; at least {cap} fill the memtable once")
+
+
 _CAPTION = Param("caption", "str", doc="Short line under the tree.")
 
 PRIMITIVES: tuple[Primitive, ...] = (
@@ -214,5 +507,60 @@ PRIMITIVES: tuple[Primitive, ...] = (
         ),
         "Choice tree enumerating ordered outcomes; can collapse them into combinations.",
         check=_choosable,
+    ),
+    Primitive(
+        "tree_bst",
+        "values",
+        (
+            Param("values", "custom", required=True, check=_int_list(2, MAX_BST),
+                  doc=f"2-{MAX_BST} distinct integers 0-{MAX_KEY}, inserted in this order "
+                      f"(at most {MAX_BST_DEPTH} levels)."),
+            Param("search", "custom", check=_key,
+                  doc="Value to look for afterwards: left/right comparisons from the root."),
+            _CAPTION,
+        ),
+        "Binary search tree built insert by insert (each comparison shown); then a search.",
+        check=_bst_fits,
+    ),
+    Primitive(
+        "tree_avl",
+        "values",
+        (
+            Param("values", "custom", required=True, check=_int_list(2, MAX_BST),
+                  doc=f"2-{MAX_BST} distinct integers 0-{MAX_KEY}, inserted in this order."),
+            _CAPTION,
+        ),
+        "AVL tree: balance factors update after every insert; an unbalanced node is rotated.",
+    ),
+    Primitive(
+        "tree_btree",
+        "keys",
+        (
+            Param("keys", "custom", required=True, check=_sorted_keys,
+                  doc=f"3-{MAX_BKEYS} distinct integers 0-{MAX_KEY} (sorted for you)."),
+            Param("order", "custom", default=3, check=_order,
+                  doc=f"Keys per node ({ORDERS[0]}-{ORDERS[1]}); a node has up to order + 1 "
+                      f"children (at most {MAX_LEAVES} leaves)."),
+            Param("scan", "custom", check=_scan,
+                  doc="[low, high]: descend to low, then walk the linked leaves up to high."),
+            _CAPTION,
+        ),
+        "B+-tree of multi-key nodes with linked leaves; optional range scan.",
+        check=_btree_fits,
+    ),
+    Primitive(
+        "tree_lsm",
+        "writes",
+        (
+            Param("writes", "custom", required=True, check=_int_list(3, MAX_WRITES),
+                  doc=f"3-{MAX_WRITES} distinct integers 0-{MAX_KEY} written in this order."),
+            Param("memtable", "custom", default=3, check=_order,
+                  doc=f"Memtable capacity ({ORDERS[0]}-{ORDERS[1]}); a full one flushes to L0."),
+            Param("read", "custom", check=_key,
+                  doc="Key to read at the end: memtable, then L0 newest first, then L1."),
+            _CAPTION,
+        ),
+        "LSM-tree: writes fill a sorted memtable, flush as SSTables into L0, compact into L1.",
+        check=_lsm_fits,
     ),
 )

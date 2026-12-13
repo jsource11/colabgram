@@ -1,0 +1,31 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Paso hacia adelante en una red neuronal"
+  description: "Una red [3, 4, 4, 2]: las activaciones de entrada se propagan capa por capa por conexiones con pesos; cada capa calcula una suma ponderada y aplica una función de activación, la salida aplica softmax y las neuronas más activas brillan."
+  source: cs_software_engineer_neural_network_forward_pass_neural_network_forward_pass
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Paso hacia adelante", subtitle: "De las entradas a la predicción" }
+    say: "Así es como una red neuronal convierte unos números de entrada en una predicción: el paso hacia adelante."
+  - network: { layers: [3, 4, 4, 2] }
+    say: "Esta red tiene tres entradas, dos capas ocultas de cuatro neuronas y dos salidas. La señal entra por la izquierda y avanza capa por capa; las neuronas más activas brillan más."
+  - equation:
+      tex: "z = W a + b"
+      caption: "Cada neurona suma sus entradas multiplicadas por los pesos, más un sesgo"
+    say: "En cada capa, cada neurona calcula una suma ponderada: multiplica las activaciones de la capa anterior por sus pesos y suma un sesgo."
+  - equation:
+      tex: "a = \\mathrm{ReLU}(z) = \\max(0, z)"
+      caption: "La activación decide cuánto se enciende la neurona"
+    say: "Luego aplica una función de activación, como ReLU, que deja pasar los valores positivos y apaga los negativos. Sin ella, toda la red sería una simple multiplicación de matrices."
+  - equation:
+      tex: "\\mathrm{softmax}(z_i) = \\frac{e^{z_i}}{\\sum_j e^{z_j}}"
+      caption: "La capa de salida convierte sus valores en probabilidades que suman 1"
+    say: "En la capa de salida, softmax convierte los valores en probabilidades positivas que suman uno. La mayor es la predicción de la red."
+  - bullets:
+      - "Suma ponderada: z = W·a + b"
+      - "Activación: a = ReLU(z)"
+      - "Salida: softmax da probabilidades"
+    say: "En resumen: suma ponderada, activación, y se repite capa por capa hasta que softmax entrega las probabilidades."

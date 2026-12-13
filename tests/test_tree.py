@@ -460,3 +460,503 @@ def test_engine_doc_covers_primitives_and_its_example_validates():
     assert blocks
     for block in blocks:
         normalize_script(yaml.safe_load(block))
+
+
+# =============================================================================================
+# v0.5.1 T6: binary search trees, AVL rotations, B-tree nodes with a range scan, LSM-tree sketch
+# =============================================================================================
+import numpy as np  # noqa: E402
+
+CS_NAMES = ("tree_bst", "tree_avl", "tree_btree", "tree_lsm")
+CS_TOPICS = ("binary_trees", "b_trees_lsm")
+CS_FRAMES = {"landscape": (8 * 16 / 9, 8.0), "vertical": (8.0, 8 * 16 / 9), "square": (8.0, 8.0)}
+
+
+def test_cs_tree_primitives_are_registered_and_listed():
+    assert set(CS_NAMES) <= set(PRIMITIVES)
+    result = runner.invoke(app, ["primitives"])
+    assert result.exit_code == 0
+    for name in CS_NAMES:
+        assert f"\n{name} " in "\n" + result.output
+
+
+def test_cs_tree_shorthands_and_defaults():
+    assert normalize_scene(0, {"tree_bst": [50, 30, 70]}) == {
+        "type": "tree_bst", "params": {"values": [50, 30, 70], "search": None, "caption": None},
+    }
+    assert normalize_scene(0, {"tree_avl": [10, 20, 30]}) == {
+        "type": "tree_avl", "params": {"values": [10, 20, 30], "caption": None},
+    }
+    assert normalize_scene(0, {"tree_btree": [30, 10, 20, 40]}) == {
+        "type": "tree_btree",
+        "params": {"keys": [10, 20, 30, 40], "order": 3, "scan": None, "caption": None},
+    }
+    assert normalize_scene(0, {"tree_lsm": [5, 3, 9]}) == {
+        "type": "tree_lsm",
+        "params": {"writes": [5, 3, 9], "memtable": 3, "read": None, "caption": None},
+    }
+
+
+def test_cs_tree_accepts_bounds():
+    assert normalize_scene(0, {"tree_bst": {"values": [0, 99], "search": 0}})["params"]["search"] == 0
+    assert len(normalize_scene(0, {"tree_avl": list(range(9))})["params"]["values"]) == 9
+    p = normalize_scene(0, {"tree_btree": {"keys": list(range(16)), "order": 4, "scan": [3, 3]}})
+    assert p["params"]["scan"] == [3, 3]
+    p = normalize_scene(0, {"tree_lsm": {"writes": list(range(12)), "memtable": 4, "read": 99}})
+    assert p["params"]["memtable"] == 4
+
+
+VALUES = "parameter 'values' must be a list of 2 to 9 distinct integers between 0 and 99"
+KEYS = "parameter 'keys' must be a list of 3 to 16 distinct integers between 0 and 99"
+WRITES = "parameter 'writes' must be a list of 3 to 12 distinct integers between 0 and 99"
+TB, TA, TBT, TL = (f"scene 1 ({n}): " for n in CS_NAMES)
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ({"tree_bst": None}, TB + "missing required parameter 'values'"),
+        ({"tree_bst": [5]}, TB + VALUES),
+        ({"tree_bst": list(range(10))}, TB + VALUES),
+        ({"tree_bst": [5, 5]}, TB + VALUES),
+        ({"tree_bst": [5, 100]}, TB + VALUES),
+        ({"tree_bst": [5, 2.5]}, TB + VALUES),
+        ({"tree_bst": [5, True]}, TB + VALUES),
+        ({"tree_bst": {"values": [5, 6], "search": 100}},
+         TB + "parameter 'search' must be an integer between 0 and 99"),
+        ({"tree_bst": {"values": [5, 6], "search": "6"}},
+         TB + "parameter 'search' must be an integer between 0 and 99"),
+        ({"tree_bst": [1, 2, 3, 4, 5, 6]},
+         TB + "the values build a tree 6 levels deep; at most 5 fit (insert a middle value first)"),
+        ({"tree_bst": {"values": [5, 6], "speed": 1}},
+         TB + "unknown parameter 'speed'; valid: values, search, caption"),
+        ({"tree_avl": [1]}, TA + VALUES),
+        ({"tree_avl": {"values": [1, 2], "caption": ""}},
+         TA + "parameter 'caption' must be a non-empty string"),
+        ({"tree_btree": [1, 2]}, TBT + KEYS),
+        ({"tree_btree": list(range(17))}, TBT + KEYS),
+        ({"tree_btree": {"keys": [1, 2, 3], "order": 1}},
+         TBT + "parameter 'order' must be an integer between 2 and 4"),
+        ({"tree_btree": {"keys": [1, 2, 3], "order": 5}},
+         TBT + "parameter 'order' must be an integer between 2 and 4"),
+        ({"tree_btree": {"keys": [1, 2, 3], "scan": [5, 2]}},
+         TBT + "parameter 'scan' must be [low, high]: integers between 0 and 99 with low <= high"),
+        ({"tree_btree": {"keys": [1, 2, 3], "scan": [5]}},
+         TBT + "parameter 'scan' must be [low, high]: integers between 0 and 99 with low <= high"),
+        ({"tree_btree": {"keys": list(range(12)), "order": 2}},
+         TBT + "12 keys with order 2 need 6 leaves; at most 5 fit"),
+        ({"tree_lsm": [1, 2]}, TL + WRITES),
+        ({"tree_lsm": list(range(13))}, TL + WRITES),
+        ({"tree_lsm": {"writes": [1, 2, 3], "memtable": 5}},
+         TL + "parameter 'memtable' must be an integer between 2 and 4"),
+        ({"tree_lsm": {"writes": [1, 2, 3], "read": -1}},
+         TL + "parameter 'read' must be an integer between 0 and 99"),
+        ({"tree_lsm": {"writes": [1, 2, 3], "memtable": 4}},
+         TL + "'writes' has 3 keys; at least 4 fill the memtable once"),
+    ],
+)
+def test_invalid_cs_tree_params(raw, message):
+    with pytest.raises(ScriptError) as exc:
+        normalize_scene(0, raw)
+    assert str(exc.value) == message
+
+
+def test_rejected_cs_tree_call_leaves_video_unchanged():
+    v = Video()
+    v.tree_bst([50, 30, 70], search=30)
+    with pytest.raises(ScriptError, match=r"^scene 2 \(tree_btree\): parameter 'keys'"):
+        v.tree_btree([1, 1, 2])
+    assert v.to_dict()["scenes"] == [{"tree_bst": {"values": [50, 30, 70], "search": 30}}]
+
+
+def test_cs_tree_round_trip():
+    script = {
+        "theme": "cyber",
+        "scenes": [
+            {"tree_bst": {"values": [50, 30, 70], "search": 45, "caption": "c"}},
+            {"tree_avl": {"values": [10, 20, 30]}},
+            {"tree_btree": {"keys": [5, 10, 15, 20], "order": 2, "scan": [6, 15]}},
+            {"tree_lsm": {"writes": [5, 3, 9, 1], "memtable": 2, "read": 3}},
+        ],
+    }
+    v = Video.from_dict(script)
+    assert v.to_dict() == script
+    assert Video.from_dict(v.to_dict()).to_dict() == script
+
+
+# -- manim-free structures -------------------------------------------------------------------------
+def test_bst_build_search_and_inserts():
+    from colabgram.tree.spec import bst_build, bst_inserts, bst_search
+
+    root, kids = bst_build([50, 30, 70, 20, 40, 60, 80])
+    assert root == 50
+    assert kids[50] == [30, 70] and kids[30] == [20, 40] and kids[20] == [None, None]
+    assert bst_search(root, kids, 60) == [(50, ">"), (70, "<"), (60, "=")]
+    assert bst_search(root, kids, 45) == [(50, "<"), (30, ">"), (40, ">")]
+    assert bst_inserts([50, 30, 40]) == [
+        (50, None, []), (30, 50, [(50, "<")]), (40, 30, [(50, "<"), (30, ">")]),
+    ]
+
+
+def test_bst_heights_and_balance_factors():
+    from colabgram.tree.spec import bst_balances, bst_build, bst_depths, bst_heights
+
+    root, kids = bst_build([10, 20, 30])
+    assert bst_heights(root, kids) == {10: 3, 20: 2, 30: 1}
+    assert bst_balances(root, kids) == {10: -2, 20: -1, 30: 0}
+    assert bst_depths(root, kids) == {10: 0, 20: 1, 30: 2}
+
+
+def test_avl_steps_rotate_left_right_and_double():
+    from colabgram.tree.spec import avl_steps
+
+    steps = avl_steps([10, 20, 30])
+    assert [s["unbalanced"] for s in steps] == [None, None, 10]
+    (direction, pivot, (root, kids)), = steps[2]["rotations"]
+    assert (direction, pivot, root) == ("left", 10, 20)
+    assert kids[20] == [10, 30]
+    (direction, pivot, (root, _)), = avl_steps([30, 20, 10])[2]["rotations"]
+    assert (direction, pivot, root) == ("right", 30, 20)
+    rotations = avl_steps([30, 10, 20])[2]["rotations"]
+    assert [(r[0], r[1]) for r in rotations] == [("left", 10), ("right", 30)]
+    assert rotations[-1][2][0] == 20
+    # deeper tree: the rotated subtree hangs from its old parent
+    last = avl_steps([10, 20, 30, 40, 50])[-1]
+    assert last["unbalanced"] == 30
+    root, kids = last["rotations"][-1][2]
+    assert root == 20 and kids[20] == [10, 40] and kids[40] == [30, 50]
+    assert all(abs(b) <= 1 for b in __import__("colabgram.tree.spec", fromlist=["x"])
+               .bst_balances(root, kids).values())
+
+
+def test_btree_levels_and_range_scan():
+    from colabgram.tree.spec import btree_levels, btree_scan
+
+    keys = list(range(5, 61, 5))
+    levels = btree_levels(keys, 3)
+    assert levels == [
+        [([20, 35, 50], [0, 1, 2, 3])],
+        [([5, 10, 15], []), ([20, 25, 30], []), ([35, 40, 45], []), ([50, 55, 60], [])],
+    ]
+    path, hits, stop = btree_scan(levels, 15, 35)
+    assert path == [0, 0]
+    assert hits == [(0, 2), (1, 0), (1, 1), (1, 2), (2, 0)]
+    assert stop == (2, 1)
+    assert btree_scan(levels, 61, 70) == ([0, 3], [], None)
+    small = btree_levels([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 2)  # 5 leaves, fan-out 3
+    assert [len(level) for level in small] == [1, 2, 5]
+    assert small[0] == [([7], [0, 1])]
+
+
+def test_lsm_steps_flush_compact_and_read_path():
+    from colabgram.tree.spec import lsm_read, lsm_steps
+
+    events = lsm_steps([42, 7, 19, 3, 88, 51, 26], 3)
+    kinds = [e[0] for e in events]
+    assert kinds == ["put", "put", "put", "flush", "put", "put", "put", "flush", "compact", "put"]
+    assert events[2][2] == ((7, 19, 42), (), ())
+    assert events[3][2] == ((), ((7, 19, 42),), ())
+    assert events[7][2] == ((), ((7, 19, 42), (3, 51, 88)), ())
+    final = events[-1][2]
+    assert final == ((26,), (), (3, 7, 19, 42, 51, 88))
+    assert lsm_read(final, 19) == [("mem", 0, False), ("L1", 0, True)]
+    assert lsm_read(final, 26) == [("mem", 0, True)]
+    assert lsm_read(events[7][2], 3) == [("mem", 0, False), ("L0", 1, True)]
+    assert lsm_read(final, 50) == [("mem", 0, False), ("L1", 0, False)]
+
+
+# -- handlers: they build, fit every frame and keep labels readable and apart ------------------------
+CS_CASES = [
+    ("tree_bst", {"values": [50, 30, 70, 20, 40, 60, 80], "search": 60, "caption": "Buscar 60"}),
+    ("tree_bst", {"values": [50, 30, 70, 20, 40], "search": 45}),
+    ("tree_bst", {"values": [1, 2, 3, 4, 5]}),
+    ("tree_avl", {"values": [10, 20, 30, 40, 50], "caption": "Rotación a la izquierda"}),
+    ("tree_avl", {"values": [30, 10, 20, 5, 1, 7, 8, 9, 2]}),
+    ("tree_btree", {"keys": list(range(5, 61, 5)), "scan": [15, 35], "caption": "Rango 15-35"}),
+    ("tree_btree", {"keys": list(range(10)), "order": 2, "scan": [0, 99]}),
+    ("tree_lsm", {"writes": [42, 7, 19, 3, 88, 51, 26], "read": 19, "caption": "Lectura de 19"}),
+    ("tree_lsm", {"writes": list(range(12)), "memtable": 4, "read": 50}),
+]
+
+
+def _cs_run(kind, params, fmt, make, theme="aurora"):
+    from manim import tempconfig
+
+    from colabgram.handlers import HANDLERS
+
+    w, h = CS_FRAMES[fmt]
+    with tempconfig({"frame_width": w, "frame_height": h}):
+        d = make({**normalize_script({"theme": theme, "scenes": [{"wait": 1}]}), "format": fmt})
+        HANDLERS[kind](d, **params)
+    return d
+
+
+@pytest.mark.parametrize("theme", ["aurora", "cyber", "ink", "candy"])
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+@pytest.mark.parametrize(("kind", "raw"), CS_CASES)
+def test_cs_tree_handlers_fit_every_frame(kind, raw, fmt, theme, layout_director):
+    params = normalize_scene(0, {kind: raw})["params"]
+    d = _cs_run(kind, params, fmt, layout_director, theme)
+    w, h = CS_FRAMES[fmt]
+    s = d.stage
+    assert s.get_left()[0] >= -w / 2 - 1e-6 and s.get_right()[0] <= w / 2 + 1e-6
+    assert s.get_bottom()[1] >= -h / 2 - 1e-6 and s.get_top()[1] <= h / 2 + 1e-6
+
+
+def _texts_of(stage):
+    from manim import Text
+
+    return [m for m in stage.get_family() if isinstance(m, Text) and m.get_fill_opacity() > 0.05]
+
+
+def _bbox(m):
+    return (m.get_left()[0], m.get_bottom()[1], m.get_right()[0], m.get_top()[1])
+
+
+def _overlap(a, b):
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def _named_parts(stage, name):
+    return [m for m in stage.get_family() if getattr(m, "name", "") == name]
+
+
+@pytest.mark.parametrize(("kind", "raw"), CS_CASES)
+def test_cs_tree_text_readable_at_480p(kind, raw, layout_director):
+    params = normalize_scene(0, {kind: raw})["params"]
+    d = _cs_run(kind, params, "landscape", layout_director)
+    texts = _texts_of(d.stage)
+    assert texts
+    assert not [(t.text, round(t.font_size, 1)) for t in texts if t.font_size < 23.9]
+    if params["caption"]:
+        cap = [t for t in texts if t.text.replace("\n", "") == "".join(params["caption"].split())]
+        assert cap and cap[0].font_size >= 27.9
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical"])
+@pytest.mark.parametrize(("kind", "raw"), CS_CASES)
+def test_cs_tree_labels_overlap_no_label_node_or_edge(kind, raw, fmt, layout_director):
+    params = normalize_scene(0, {kind: raw})["params"]
+    d = _cs_run(kind, params, fmt, layout_director)
+    texts = _texts_of(d.stage)
+    boxes = [_bbox(t) for t in texts]
+    clashes = [(texts[i].text, texts[j].text) for i in range(len(texts))
+               for j in range(i + 1, len(texts)) if _overlap(boxes[i], boxes[j])]
+    assert not clashes
+    nodes = _named_parts(d.stage, "tree_node")
+    for t, box in zip(texts, boxes):
+        for n in nodes:
+            if t not in n.get_family():
+                assert not _overlap(box, _bbox(n)), (t.text, "node")
+    for e in _named_parts(d.stage, "tree_edge"):
+        samples = [e.point_from_proportion(a) for a in np.linspace(0, 1, 60)]
+        for t, box in zip(texts, boxes):
+            assert not any(box[0] < p[0] < box[2] and box[1] < p[1] < box[3] for p in samples), \
+                (t.text, "edge")
+
+
+# -- live updates: nothing replaced stays drawn (v0.5.0 L22-L23) -------------------------------------
+class _ProbeScene:
+    """Every play is interpolated at alpha 0.5: the family the renderer captured at begin() may
+    only hold parts still live on stage or animating (and is recorded for the edge count)."""
+
+    def __init__(self):
+        self.mobjects = []
+        self.renderer = SimpleNamespace(time=0.0)
+        self.camera = SimpleNamespace(background_color=None)
+        self.ghosts = []
+        self.mid = []  # drawn family at alpha 0.5 of every play
+        self.texts = []  # visible Text containers at alpha 0.5 (a Text has no points itself)
+
+    def add(self, *mobs):
+        for m in mobs:
+            if m in self.mobjects:
+                self.mobjects.remove(m)
+            self.mobjects.append(m)
+
+    def remove(self, *mobs):
+        self.mobjects = [m for m in self.mobjects if m not in mobs]
+
+    def bring_to_front(self, *mobs):
+        self.add(*mobs)
+
+    def wait(self, *_a, **_k):
+        pass
+
+    def get_mobject_family_members(self):
+        return [p for m in self.mobjects for p in m.get_family()]
+
+    def play(self, *anims, run_time=None, **_):
+        from manim import Text
+        from manim.animation.animation import prepare_animation
+        from manim.utils.family import extract_mobject_family_members as family
+
+        prepared = [prepare_animation(a) for a in anims]
+        for anim in prepared:
+            anim._setup_scene(self)
+            anim.begin()
+            if anim.mobject not in self.get_mobject_family_members():
+                self.add(anim.mobject)
+        moving = family(self.mobjects)
+        for anim in prepared:
+            anim.interpolate(0.5)
+        drawn = family(moving, only_those_with_points=True)
+        live = {id(m) for m in family(self.mobjects + [a.mobject for a in prepared],
+                                      only_those_with_points=True)}
+        self.ghosts.extend(m for m in drawn if id(m) not in live)
+        self.mid.append([m for m in drawn if m.get_stroke_opacity() > 0.05 or m.get_fill_opacity() > 0.05])
+        self.texts.append([m for m in family(moving) if isinstance(m, Text)
+                           and any(g.get_fill_opacity() > 0.05 for g in m.submobjects)])
+        for anim in prepared:
+            anim.interpolate(1.0)
+            anim.finish()
+            anim.clean_up_from_scene(self)
+
+
+def _probe(kind, raw):
+    from manim import tempconfig
+
+    from colabgram.director import Director
+    from colabgram.fonts import register_fonts
+    from colabgram.handlers import HANDLERS
+
+    register_fonts()
+    params = normalize_scene(0, {kind: raw})["params"]
+    w, h = CS_FRAMES["landscape"]
+    with tempconfig({"frame_width": w, "frame_height": h}):
+        probe = _ProbeScene()
+        d = Director(probe, normalize_script({"theme": "aurora", "scenes": [{"wait": 1}]}))
+        HANDLERS[kind](d, **params)
+    return probe, d
+
+
+@pytest.mark.parametrize(("kind", "raw"), CS_CASES)
+def test_cs_tree_mid_animation_draws_only_live_parts(kind, raw):
+    probe, _ = _probe(kind, raw)
+    assert len(probe.mid) > 2
+    assert not probe.ghosts
+
+
+def test_avl_rotation_leaves_one_edge_per_child_on_screen():
+    """After a rotation re-hooks the edges, every later frame shows exactly n - 1 edges."""
+    from manim import Text
+
+    probe, d = _probe("tree_avl", {"values": [10, 20, 30, 40, 50]})
+    counts = []
+    for drawn in probe.mid:
+        nodes = {id(m) for m in drawn if getattr(m, "name", "") == "tree_ring"}  # drawn: leaves only
+        edges = [m for m in drawn if getattr(m, "name", "") == "tree_edge"]
+        counts.append((len(nodes), len(edges)))
+    assert counts[-1] == (5, 4)
+    assert all(e <= max(n - 1, 0) + 1 for n, e in counts)  # +1: an edge fading during a rotation
+    final = [m for m in d.stage.get_family() if getattr(m, "name", "") == "tree_edge"]
+    assert len(final) == 4
+    tags = [t.text for t in d.stage.get_family() if isinstance(t, Text) and t.get_fill_opacity() > 0.05]
+    assert sorted(tags).count("0") >= 3  # balance factors updated after the rotation, not stale
+
+
+def test_bst_search_shows_one_comparison_at_a_time():
+    from manim import Text
+
+    probe, d = _probe("tree_bst", {"values": [50, 30, 70, 20, 40, 60, 80], "search": 60})
+    assert any(probe.texts)
+    for texts in probe.texts:
+        shown = [m for m in texts if any(c in m.text for c in "<>=")]
+        assert len(shown) <= 2  # the old one dissolving while the new one arrives
+    shown = [t.text for t in d.stage.get_family() if isinstance(t, Text)
+             and any(c in t.text for c in "<>=") and t.get_fill_opacity() > 0.05]
+    assert shown == ["60=60"]  # Text.text drops spaces
+
+
+# -- templates (S1, S2, S3): AnimG content, Spanish narration on every scene ----------------------------
+CS_LEVELS = {"binary_trees": "software_engineer", "b_trees_lsm": "software_engineer"}
+
+
+@pytest.mark.parametrize("topic_id", CS_TOPICS)
+def test_cs_tree_template_is_narrated_and_checks(topic_id, tmp_path):
+    topic = get_topic(topic_id)
+    assert (topic.category, topic.level) == ("cs", CS_LEVELS[topic_id])
+    assert topic.source.startswith("cs_")
+    script = topic.script
+    assert script["theme"] in ("aurora", "cyber")
+    assert script["voice"]["engine"] == "edge"
+    assert script["music"] is not None
+    assert all(scene.get("say") for scene in script["scenes"])
+    path = tmp_path / f"{topic_id}.yaml"
+    assert runner.invoke(app, ["library", "new", topic_id, str(path)]).exit_code == 0
+    result = runner.invoke(app, ["check", str(path)])
+    assert result.exit_code == 0, result.output
+
+
+def test_cs_tree_templates_show_the_animg_content():
+    from colabgram.tree.spec import avl_steps, bst_build, bst_search
+
+    bst = _scenes("binary_trees", "tree_bst")
+    assert any(p["search"] is not None for p in bst)
+    p = next(p for p in bst if p["search"] is not None)
+    root, kids = bst_build(p["values"])
+    assert {">", "<"} <= {c for _, c in bst_search(root, kids, p["search"])}  # left and right turns
+    avl = _scenes("binary_trees", "tree_avl")
+    assert any(r[0] == "left" for p in avl for s in avl_steps(p["values"]) for r in s["rotations"])
+    assert any(p["scan"] for p in _scenes("b_trees_lsm", "tree_btree"))
+    lsm = _scenes("b_trees_lsm", "tree_lsm")
+    assert any(p["read"] is not None for p in lsm)
+
+
+def test_big_o_template_plots_six_classes_with_parseable_labels():
+    from matplotlib.mathtext import MathTextParser
+
+    topic = get_topic("big_o")
+    assert (topic.category, topic.level, topic.source) == (
+        "cs", "high_school", "cs_high_school_big_o_complexity_big_o_complexity")
+    assert topic.script["theme"] in ("aurora", "cyber")
+    plots = _scenes("big_o", "axes")
+    assert any(len(p["curves"]) == 6 for p in plots)
+    parser = MathTextParser("path")
+    for scene in topic.script["scenes"]:
+        p = scene["params"]
+        for tex in p.get("labels", []) if scene["type"] == "axes" else \
+                [p["tex"]] if scene["type"] == "equation" else []:
+            parser.parse(f"${tex}$")
+
+
+def test_cs_tree_template_equations_parse_with_mathtext():
+    from matplotlib.mathtext import MathTextParser
+
+    parser = MathTextParser("path")
+    texts = [s["params"]["tex"] for t in CS_TOPICS for s in get_topic(t).script["scenes"]
+             if s["type"] == "equation"]
+    for tex in texts:
+        parser.parse(f"${tex}$")
+
+
+def test_cs_tree_doc_covers_new_primitives_and_templates():
+    from pathlib import Path
+
+    doc = (Path(__file__).resolve().parents[1] / "docs/engines/tree.md").read_text(encoding="utf-8")
+    for name in (*CS_NAMES, *CS_TOPICS):
+        assert f"`{name}`" in doc, name
+    for name in CS_NAMES:
+        for param in PRIMITIVES[name].param_map:
+            assert f"| `{param}` |" in doc, (name, param)
+
+
+CS_TEMPLATE_SCENES = [
+    (s["type"], s["params"]) for t in CS_TOPICS for s in get_topic(t).script["scenes"] if s["type"] in CS_NAMES
+]
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+@pytest.mark.parametrize(("kind", "params"), CS_TEMPLATE_SCENES)
+def test_cs_template_tree_scenes_fit_and_stay_readable(kind, params, fmt, layout_director):
+    """The shipped captions (longer than the cases above) keep labels 24+ and captions 28+."""
+    d = _cs_run(kind, params, fmt, layout_director, "cyber")
+    w, h = CS_FRAMES[fmt]
+    s = d.stage
+    assert s.get_left()[0] >= -w / 2 - 1e-6 and s.get_right()[0] <= w / 2 + 1e-6
+    assert s.get_bottom()[1] >= -h / 2 - 1e-6 and s.get_top()[1] <= h / 2 + 1e-6
+    if fmt == "landscape":
+        texts = _texts_of(s)
+        assert not [(t.text, round(t.font_size, 1)) for t in texts if t.font_size < 23.9]
+        cap = [t for t in texts if t.text.replace("\n", "") == "".join(params["caption"].split())]
+        assert cap and cap[0].font_size >= 27.9

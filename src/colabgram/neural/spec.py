@@ -6,6 +6,7 @@ convolution values), so they can be tested without rendering.
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Any
 
@@ -49,6 +50,26 @@ def _labels_match_layers(params: dict[str, Any]) -> None:
         raise ValueError(
             f"'labels' has {len(labels)} names but 'layers' has {len(layers)} layers"
         )
+
+
+MAX_TOKENS, MAX_TOKEN_LEN = 5, 8
+ATTENTION_DIM = 3  # columns of Q, K and V (d_k)
+ATTENTION_FORMULA = (
+    "\\mathrm{Attention}(Q,K,V) = "
+    "\\mathrm{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V"
+)
+
+
+def _tokens(value: Any) -> list[str]:
+    if (
+        not isinstance(value, (list, tuple))
+        or not 2 <= len(value) <= MAX_TOKENS
+        or not all(isinstance(t, str) and t.strip() and len(t) <= MAX_TOKEN_LEN for t in value)
+    ):
+        raise ValueError(
+            f"must be a list of 2 to {MAX_TOKENS} tokens of at most {MAX_TOKEN_LEN} characters"
+        )
+    return list(value)
 
 
 _LAYERS_DOC = (
@@ -104,6 +125,19 @@ PRIMITIVES: tuple[Primitive, ...] = (
         ),
         "A glowing kernel slides over an input grid, producing the feature map cell by cell.",
     ),
+    Primitive(
+        "attention",
+        "tokens",
+        (
+            Param("tokens", "custom", required=True, check=_tokens,
+                  doc=f"2-{MAX_TOKENS} tokens (words) of at most {MAX_TOKEN_LEN} characters."),
+            Param("formula", "bool", default=True, doc="End with the full attention formula."),
+            Param("caption", "str", doc="Short line under the matrices."),
+            _SEED,
+        ),
+        "Scaled dot-product self-attention: tokens -> Q, K, V -> score heatmap -> softmax -> "
+        "weighted sum of V.",
+    ),
 )
 
 
@@ -141,3 +175,38 @@ def conv_values(
         for r in range(side)
     ]
     return grid, weights, out
+
+
+def attention_values(n: int, seed: int = 0) -> tuple[list[list[float]], ...]:
+    """(Q, K, V, scores, weights, output) for ``n`` tokens as plain floats.
+
+    Q, K, V hold one decimal; scores = Q K^T / sqrt(d) (one decimal); weights are the row-wise
+    softmax of the shown scores (two decimals); output = weights V (two decimals).
+    """
+    rng = random.Random(seed)
+
+    def matrix() -> list[list[float]]:
+        return [[round(rng.uniform(-1.5, 1.5), 1) for _ in range(ATTENTION_DIM)] for _ in range(n)]
+
+    q, k, v = matrix(), matrix(), matrix()
+    root = ATTENTION_DIM ** 0.5
+    scores = [[round(sum(a * b for a, b in zip(qi, kj)) / root, 1) + 0.0 for kj in k] for qi in q]
+    weights = []
+    for row in scores:
+        top = max(row)
+        exps = [math.exp(x - top) for x in row]
+        total = sum(exps)
+        weights.append([round(e / total, 2) for e in exps])
+    out = [
+        [round(sum(w[j] * v[j][c] for j in range(n)), 2) + 0.0 for c in range(ATTENTION_DIM)]
+        for w in weights
+    ]
+    return q, k, v, scores, weights, out
+
+
+def fmt_score(x: float) -> str:
+    return f"{x + 0.0:.1f}".replace("-", "\u2212")
+
+
+def fmt_weight(x: float) -> str:
+    return "1.0" if x >= 0.995 else f"{x:.2f}".lstrip("0")
