@@ -1,0 +1,38 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Movimiento circular"
+  description: "Una bola atada a una cuerda gira en círculo: su velocidad es tangente y la fuerza centrípeta apunta al centro, ambas cambiando de dirección sin parar. Cuando la cuerda se rompe, la bola sale por la tangente."
+  source: physics_high_school_circular_motion_circular_motion_centripetal_force
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Movimiento circular", subtitle: "La fuerza centrípeta" }
+    say: "Si haces girar una bola atada a una cuerda, ¿qué la mantiene en el círculo? Y si la cuerda se rompe, ¿hacia dónde sale?"
+  - text: "Aunque la rapidez sea constante, en un círculo la dirección de la velocidad cambia todo el tiempo. Cambiar la velocidad exige una fuerza."
+    say: "Aunque la bola gire con rapidez constante, la dirección de su velocidad cambia en todo momento. Y para cambiar la velocidad hace falta una fuerza."
+  - motion_orbit:
+      radius: 1
+      speed: 3
+      mass: 0.5
+      turns: 1.5
+      caption: "v es tangente; la fuerza apunta al centro"
+    say: "La flecha de la velocidad es siempre tangente al círculo. La cuerda tira de la bola hacia el centro: esa es la fuerza centrípeta. Con medio kilo, a tres metros por segundo y un metro de radio, la cuerda tira con cuatro coma cinco newtons."
+  - equation:
+      tex: "F_c = \\frac{m\\,v^2}{r}"
+      caption: "Más rapidez o menos radio: más fuerza"
+    say: "La fuerza centrípeta es la masa por la velocidad al cuadrado entre el radio. Si giras el doble de rápido, la cuerda tiene que tirar cuatro veces más."
+  - motion_orbit:
+      radius: 1
+      speed: 3
+      mass: 0.5
+      turns: 1
+      release: true
+      caption: "Sin cuerda, la bola sale por la tangente"
+    say: "Ahora la cuerda se rompe. Sin fuerza centrípeta, la bola deja de girar y sigue en línea recta, en la dirección de la tangente, con la velocidad que tenía. No sale hacia fuera."
+  - bullets:
+      - "La velocidad es tangente al círculo"
+      - "La fuerza centrípeta apunta al centro"
+      - "Sin ella, el cuerpo sigue en línea recta"
+    say: "En resumen: en un círculo la velocidad es tangente, la fuerza centrípeta apunta al centro, y sin esa fuerza el cuerpo sigue en línea recta, por inercia."
