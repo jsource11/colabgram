@@ -471,6 +471,25 @@ def test_live_text_updates_leave_no_ghost_mid_animation(kind, layout_director):
     assert all(n <= 1 for _, n in drawn_counts), drawn_counts
 
 
+@pytest.mark.parametrize("fmt", list(FRAMES))
+def test_binary_search_bracket_stays_above_the_counter_row(fmt, layout_director):
+    """The shrinking range bracket lies under the indices, never on the step counters."""
+    from manim import Line
+
+    params = next(s["params"] for s in get_topic("binary_search").script["scenes"]
+                  if s["type"] == "array_binary_search")
+    d, _ = _run("array_binary_search", params, fmt, "aurora", layout_director)
+    family = d.stage.get_family()
+    brackets = [m for m in family if isinstance(m, Line) and m.get_stroke_width() == 4]
+    assert len(brackets) == 1
+    bracket = _box(brackets[0])
+    counters = [t for t in _texts(family) if t.text.startswith(("pasos:", "lineal:"))]
+    assert sorted(t.text[:6] for t in counters) == ["lineal", "pasos:"]  # the counter morphs in place
+    assert bracket[1] > max(_box(t)[3] for t in counters)
+    lineal = next(_box(t) for t in counters if t.text.startswith("lineal"))
+    assert not _overlap(bracket, lineal, tol=0)
+
+
 @pytest.mark.parametrize("topic_id", sorted(TOPICS))
 def test_template_array_scenes_build_in_vertical(topic_id, layout_director):
     scenes = [s for s in get_topic(topic_id).script["scenes"] if s["type"] in NAMES]

@@ -358,6 +358,7 @@ def array_binary_search(d: Any, values: list[int], target: int, caption: str | N
     counter_row.next_to(bracket, DOWN, buff=0.35)
     body = VGroup(row, pointer, readout_slot, bracket, counter_row)
     board = _Board(d, body, caption)
+    bracket_y = bracket.get_y()  # span() draws the shrinking ranges where the fit put the bracket
 
     _trace(d, [c[0] for c in cells], theme.primary)
     _show(d, VGroup(*[c[1] for c in cells], *indices), 0.8)
