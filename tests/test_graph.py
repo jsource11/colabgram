@@ -589,6 +589,89 @@ def test_mid_animation_draws_only_live_parts(topic, scene):
     assert not probe.ghosts
 
 
+class _FrameProbe(_ProbeScene):
+    """Like _ProbeScene, but calls ``check(family)`` at a quarter, half and three quarters of
+    every play: what a viewer sees mid-animation."""
+
+    def __init__(self, check):
+        super().__init__()
+        self.check = check
+
+    def play(self, *anims, run_time=None, **_):
+        from manim.animation.animation import prepare_animation
+
+        prepared = [prepare_animation(a) for a in anims]
+        for anim in prepared:
+            anim._setup_scene(self)
+            anim.begin()
+            if anim.mobject not in self.get_mobject_family_members():
+                self.add(anim.mobject)
+        for alpha in (0.25, 0.5, 0.75):
+            for anim in prepared:
+                anim.interpolate(alpha)
+            self.check(self.get_mobject_family_members())
+        for anim in prepared:
+            anim.interpolate(1.0)
+            anim.finish()
+            anim.clean_up_from_scene(self)
+        self.plays += 1
+
+
+def _git_frames(check):
+    from manim import tempconfig
+
+    from colabgram.director import Director
+    from colabgram.fonts import register_fonts
+    from colabgram.handlers import HANDLERS
+
+    register_fonts()
+    w, h = FRAMES["landscape"]
+    scenes = [s for t, s in TEMPLATE_SCENES if s["type"] == "graph_git"]
+    assert any("rebase" in " ".join(s["params"]["steps"]) for s in scenes)
+    for scene in scenes:
+        with tempconfig({"frame_width": w, "frame_height": h}):
+            probe = _FrameProbe(check)
+            d = Director(probe, normalize_script({"theme": "cyber", "scenes": [{"wait": 1}]}))
+            HANDLERS["graph_git"](d, **scene["params"])
+
+
+def _shown(m):
+    return any(p.has_points() and (p.get_fill_opacity() > 0.05 or p.get_stroke_opacity() > 0.05)
+               for p in m.get_family())
+
+
+def test_git_commits_never_draw_on_top_of_each_other_mid_animation():
+    """A rebase copy never slides over the original commits: at every moment two visible
+    commit circles stay apart."""
+    clashes = []
+
+    def check(family):
+        circles = [m for m in family if getattr(m, "name", "") == "graph_node" and _shown(m)]
+        for i, a in enumerate(circles):
+            for b in circles[i + 1:]:
+                gap = np.linalg.norm(a.get_center()[:2] - b.get_center()[:2])
+                if gap < (a.width + b.width) / 2 - 0.02:
+                    clashes.append(round(float(gap), 2))
+
+    _git_frames(check)
+    assert not clashes
+
+
+def test_git_command_label_never_shows_two_commands_at_once():
+    """The label swaps cleanly: the previous `git ...` is gone before the next one shows."""
+    from manim import Text
+
+    doubles = []
+
+    def check(family):
+        seen = [t.text for t in family if isinstance(t, Text) and t.text.startswith("git") and _shown(t)]
+        if len(seen) > 1:
+            doubles.append(seen)
+
+    _git_frames(check)
+    assert not doubles
+
+
 @pytest.mark.parametrize("kind", ["graph_dijkstra", "graph_ring"])
 def test_replaced_values_leave_the_scene(kind, layout_director):
     """An updated distance / load leaves no old copy on screen after its step."""

@@ -32,9 +32,9 @@ from manim import (
     Restore,
     RoundedRectangle,
     Square,
-    TransformFromCopy,
     VGroup,
     VMobject,
+    there_and_back,
 )
 
 from .. import style
@@ -758,28 +758,23 @@ def graph_git(d: Any, steps: list[str], caption: str | None) -> None:
     d.play(*chip_moves(0), run_time=0.6)
     cmd = None
     for k, step in enumerate(steps, 1):
-        anims = []
-        if cmd is not None:
-            anims.append(style.dissolve(cmd, run_time=d.t(0.5)))
+        if cmd is not None:  # the previous command leaves before the next one shows
+            d.play(style.dissolve(cmd, run_time=d.t(0.3)), run_time=0.3)
             live.remove(cmd)
-        gone = cmd
+            _gone(d, cmd)
         cmd = cmds[k - 1]
-        anims += _show(d, cmd, run_time=0.6)
+        d.play(*_show(d, cmd, run_time=0.4), run_time=0.4)
         live.append(cmd)
-        d.play(*anims, run_time=0.6)
-        if gone is not None:
-            _gone(d, gone)
         frame = frames[k]
         new = frame["new"]
         if new:
             anims = []
             for i in new:
                 old = commits[i]["replays"]
-                if old is not None:
-                    anims.append(TransformFromCopy(nodes[old], nodes[i]))
-                    d.scene.add(nodes[i])
-                else:
-                    anims += _show(d, nodes[i], run_time=0.7, seed=i)
+                if old is not None:  # a rebase copy materializes in its place, its original flashes
+                    flash = nodes[old][0].animate(rate_func=there_and_back).set_stroke(theme.accent, width=6)
+                    anims.append(flash)
+                anims += _show(d, nodes[i], run_time=0.7, seed=i)
                 live.append(nodes[i])
             d.play(*anims, run_time=0.8)
             traces = [edges[(p, i)] for i in new for p in commits[i]["parents"]]
