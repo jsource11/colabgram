@@ -282,27 +282,77 @@ def test_magnets_stack_vertically_on_tall_stages():
 
 
 def test_magnet_poles_and_lines_run_from_north_to_south():
-    from colabgram.field.spec import POLE, magnet_box, magnet_lines, magnet_poles, magnets
+    from colabgram.field.spec import POLE, STEP, magnet_box, magnet_lines, magnet_poles, magnets
 
     assert magnet_poles([(0.0, 0.0, 1.0, 0.0)]) == [[POLE, 0.0, 1], [-POLE, 0.0, -1]]
     bars = magnets("single")
     box = magnet_box([bars], aspect=16 / 9)
     lines = magnet_lines(bars, 12, box)
     assert lines and lines == magnet_lines(bars, 12, box)
-    north, south = (POLE, 0.0), (-POLE, 0.0)
-    for line in lines:
-        assert _dist(line[0], north) < 0.2  # leaves the N pole
-        assert _dist(line[-1], south) < 0.2 or not (box[0] < line[-1][0] < box[1] and box[2] < line[-1][1] < box[3])
-        assert any(not _inside_bar(p, bars) for p in line)  # nothing hidden under the bar alone
-    curved = [line for line in lines if max(abs(y) for _, y in line) > 0.5]
-    assert curved and any(_dist(line[-1], south) < 0.2 for line in curved)  # N curves round to S
+    for line in lines:  # from the N half (or from far away) to the S half (or far away)
+        assert line[0][0] > 0 if _bar_gap(line[0], bars) <= STEP + 1e-9 else _on_edge(line[0], box)
+        assert line[-1][0] < 0 if _bar_gap(line[-1], bars) <= STEP + 1e-9 else _on_edge(line[-1], box)
+    loops = [line for line in lines if _bar_gap(line[0], bars) <= STEP + 1e-9 and _bar_gap(line[-1], bars) <= STEP + 1e-9]
+    assert loops and all(max(abs(y) for _, y in line) > 0.5 for line in loops)  # N curves round to S
+    assert [line for line in lines if not _bar_gap(line[0], bars) <= STEP + 1e-9]  # S also takes lines from far away
 
 
-def _inside_bar(p, bars):
+def _bar_gap(p, bars):
+    """Distance from ``p`` to the nearest bar (0 inside one)."""
     from colabgram.field.spec import BAR
 
-    return any(abs(p[0] - cx) <= (BAR[0] if nx else BAR[1]) / 2 and abs(p[1] - cy) <= (BAR[1] if nx else BAR[0]) / 2
-               for cx, cy, nx, _ in bars)
+    gaps = []
+    for cx, cy, nx, _ in bars:
+        half_w, half_h = (BAR[0] / 2, BAR[1] / 2) if nx else (BAR[1] / 2, BAR[0] / 2)
+        gaps.append(math.hypot(max(abs(p[0] - cx) - half_w, 0.0), max(abs(p[1] - cy) - half_h, 0.0)))
+    return min(gaps)
+
+
+def _on_edge(p, box):
+    return min(abs(p[0] - box[0]), abs(p[0] - box[1]), abs(p[1] - box[2]), abs(p[1] - box[3])) < 1e-9
+
+
+def _length(line):
+    return sum(_dist(a, b) for a, b in zip(line, line[1:]))
+
+
+STATES = [(f, moved) for f in ("single", "ns", "nn", "ss") for moved in (False, True) if f != "single" or not moved]
+
+
+@pytest.mark.parametrize(("facing", "moved"), STATES)
+def test_magnet_lines_show_only_their_visible_part_and_no_fragments(facing, moved):
+    """A line starts and ends at a bar's edge (or the box edge): the part under a bar is not
+    drawn, and what is left is never a tick-like fragment (e.g. in the gap of touching bars)."""
+    from colabgram.field.spec import MIN_LINE, STEP, magnet_box, magnet_lines, magnets
+
+    bars = magnets(facing, moved=moved)
+    box = magnet_box([bars], aspect=16 / 9)
+    lines = magnet_lines(bars, 12, box)
+    assert lines
+    for line in lines:
+        assert _length(line) >= MIN_LINE
+        for end in (line[0], line[-1]):
+            balance = facing in ("nn", "ss") and abs(end[0]) < 2 * STEP and abs(end[1]) < 1e-9  # field is 0 midway
+            assert 0 < _bar_gap(end, bars) <= STEP + 1e-9 or _on_edge(end, box) or balance
+
+
+def _mirror_gap(a, b):
+    """Largest distance from a point of ``a`` mirrored (x -> -x) to the polyline ``b``'s points."""
+    return max(min(_dist((-x, y), q) for q in b) for x, y in a)
+
+
+@pytest.mark.parametrize(("facing", "moved"), [s for s in STATES if s[0] != "ns"])
+def test_magnet_field_is_mirror_symmetric(facing, moved):
+    """single, nn and ss map onto themselves under x -> -x, and so must their lines."""
+    from colabgram.field.spec import magnet_box, magnet_lines, magnets
+
+    bars = magnets(facing, moved=moved)
+    box = magnet_box([bars], aspect=16 / 9)
+    lines = magnet_lines(bars, 12, box)
+    for line in lines:
+        assert min(_mirror_gap(line, other) for other in lines) < 0.1, line[0]
+    xs = [p[0] for line in lines for p in line]
+    assert min(xs) == pytest.approx(-max(xs), abs=0.05)
 
 
 def test_magnet_box_holds_every_position():
@@ -443,6 +493,23 @@ def test_magnets_show_n_and_s_and_end_where_their_poles_take_them(layout_directo
         left, right = sorted(magnets, key=lambda m: m.get_center()[0])
         gaps.append((right.get_left()[0] - left.get_right()[0]) / left.width)
     assert gaps[0] < 0.2 < gaps[1]  # N-S ended close together, N-N far apart
+
+
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_single_magnet_is_centered_with_lines_on_both_sides(fmt, layout_director):
+    d, (stage,), _ = _run(layout_director, fmt, [{"field_magnets": "single"}])
+    card = stage[0]
+    bar = next(m for m in stage.get_family() if getattr(m, "field_role", None) == "magnet")
+    assert bar.get_center()[0] == pytest.approx(card.get_center()[0], abs=0.02)
+    assert bar.get_center()[0] == pytest.approx(d.stage_center[0], abs=0.02)
+    lines = [m for m in stage.get_family() if getattr(m, "field_role", None) == "line"]
+    left = bar.get_center()[0] - min(m.get_left()[0] for m in lines)
+    right = max(m.get_right()[0] for m in lines) - bar.get_center()[0]
+    assert left == pytest.approx(right, rel=0.03)
+    heads = [m for m in stage.get_family() if getattr(m, "field_role", None) == "head"]
+    assert len(heads) == len(lines)
+    mid = bar.get_center()[0]
+    assert sum(h.get_center()[0] < mid - 0.05 for h in heads) == sum(h.get_center()[0] > mid + 0.05 for h in heads)
 
 
 @pytest.mark.parametrize("raw", SAMPLES, ids=lambda raw: next(iter(raw)))

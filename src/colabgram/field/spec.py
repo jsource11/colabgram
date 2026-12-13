@@ -28,6 +28,7 @@ MARGIN = 2.5  # room around the charges inside the drawn box
 STEP = 0.05  # field line integration step
 MAX_STEPS = 600
 NULL = 1e-6  # a field weaker than this counts as zero
+MIN_LINE = 0.5  # a drawn line shorter than this is a fragment, not a field line
 
 FACINGS = ("single", "ns", "nn", "ss")
 BAR = (2.0, 0.7)  # bar magnet length and thickness
@@ -209,9 +210,13 @@ def field_lines(sources: list, lines: int, box: tuple, radius: float | None = No
                 if hit and sources[hit[0]][2] > 0:
                     continue  # already drawn from the positive source
                 points.reverse()
-            if len(points) > 1:  # a seed right on a balance point draws nothing
+            if _length(points) >= MIN_LINE:  # no fragments (e.g. a seed on a balance point)
                 out.append(points)
     return out
+
+
+def _length(points: list[Point]) -> float:
+    return sum(math.dist(a, b) for a, b in zip(points, points[1:]))
 
 
 def line_through(sources: list, point: Point, box: tuple, radius: float | None = None) -> list[Point]:
@@ -285,10 +290,21 @@ def _in_bar(x: float, y: float, bars: list) -> bool:
 
 
 def magnet_lines(bars: list, lines: int, box: tuple) -> list[list[Point]]:
-    """Field lines leaving every N pole (``lines`` each) toward an S pole or the box edge;
-    lines that never leave a bar (hidden under it) are dropped."""
-    traced = field_lines(magnet_poles(bars), lines, box, radius=POLE_R, inflow=False)
-    return [line for line in traced if not all(_in_bar(x, y, bars) for x, y in line)]
+    """The visible field lines of the bars, from N to S: ``lines`` leave every N pole toward
+    an S pole or the box edge, and every S pole also gets lines arriving from the box edge,
+    so a lone bar's field is the same on both sides. Each line is cut to the part outside
+    the bars (it starts and ends at a bar's edge, within one step); what is left shorter than
+    ``MIN_LINE`` (e.g. in the gap of touching bars) is dropped."""
+    visible = []
+    for line in field_lines(magnet_poles(bars), lines, box, radius=POLE_R):
+        start, end = 0, len(line)
+        while start < end and _in_bar(*line[start], bars):
+            start += 1
+        while end > start and _in_bar(*line[end - 1], bars):
+            end -= 1
+        if _length(line[start:end]) >= MIN_LINE:
+            visible.append(line[start:end])
+    return visible
 
 
 def magnet_box(states: list, aspect: float) -> tuple[float, float, float, float]:

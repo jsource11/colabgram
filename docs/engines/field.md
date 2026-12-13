@@ -42,8 +42,11 @@ field's direction.
 | `caption` | none | short line under the magnets |
 
 Each bar is half N, half S, lettered. Its field lines leave the N pole, curve around and
-reach an S pole (or leave the box). Facing N and S, the lines jump straight across the gap;
-facing like poles, they bend away from each other. Side by side on wide and square stages,
+reach an S pole (or leave the box), and every S pole also takes lines arriving from the
+box edge, so a lone bar's field is the same on both sides. Only the part of a line outside
+the bars is drawn, and a piece shorter than 0.5 (such as the gap between touching bars)
+is dropped. Facing N and S, the lines jump straight across the gap; facing like poles,
+they bend away from each other and meet at the balance point between them. Side by side on wide and square stages,
 stacked on tall (vertical) ones. No numbers or formulas are shown.
 
 ## Example
