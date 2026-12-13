@@ -998,6 +998,56 @@ def test_big_o_curve_labels_stay_out_of_the_x_tick_numbers(fmt, layout_director)
         assert not on_band, (p["x_range"], on_band)
 
 
+# names of the curves that stay within one name height of the x tick numbers, per plot (L14, L16 c)
+FLAT = {
+    "landscape": [["O(1)", "O(\\log n)"], ["O(1)", "O(\\log n)", "O(n)"]],
+    "vertical": [["O(1)"], ["O(1)", "O(\\log n)"]],
+    "square": [["O(1)", "O(\\log n)"], ["O(1)", "O(\\log n)", "O(n)"]],
+}
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_big_o_flat_curve_names_stack_at_the_right_end(fmt, layout_director):
+    """L14/L16 c: names of flat curves stand in a column above the x axis, first curve lowest, in
+    their curve's color, on no other curve (2 points of slack), as far right as that allows: at
+    the plot's right end unless curves cross it there (square), then slid left until free."""
+    from manim import ManimColor, Text, VMobject
+
+    for p, flat in zip(_scenes("big_o", "axes"), FLAT[fmt]):
+        d = _cs_run("axes", p, fmt, layout_director, "cyber")
+        names = dict(zip(p["labels"], _curve_names(d.stage)))
+        curves = dict(zip(p["labels"], [m for m in d.stage.get_family() if isinstance(m, VMobject)
+                                        and m.get_stroke_width() == 4.0 and len(m.points) > 40]))
+        x_axis, y_axis = d.stage[1]
+        stack = [names[label] for label in flat]
+        right = stack[0].get_right()[0]
+        assert all(abs(m.get_right()[0] - right) < 0.02 for m in stack), p["x_range"]
+        assert stack[0].get_bottom()[1] > x_axis.get_center()[1]
+        # every column spot further right (any height above the axis) lies on a curve or a scenery
+        # label, with the clearance the layout keeps (0.05 from curve points, 0.06 from labels)
+        width = max(m.get_right()[0] for m in stack) - min(m.get_left()[0] for m in stack)
+        height = stack[-1].get_top()[1] - stack[0].get_bottom()[1]
+        points = np.vstack([c.points for c in curves.values()])
+        texts = [_bbox(m) for m in d.stage[0].get_family() if isinstance(m, Text)] + [_bbox(m) for m in d.stage[0][-2:]]
+        for r in np.arange(right + 0.05, x_axis.get_right()[0] + 1e-6, 0.05):
+            for b in np.arange(x_axis.get_center()[1] + 0.15, y_axis.get_top()[1] - height, 0.05):
+                spot = (r - width, b, r, b + height)
+                on_curve = np.any((points[:, 0] > spot[0] - 0.05) & (points[:, 0] < spot[2] + 0.05)
+                                  & (points[:, 1] > spot[1] - 0.05) & (points[:, 1] < spot[3] + 0.05))
+                padded = (spot[0] - 0.06, spot[1] - 0.06, spot[2] + 0.06, spot[3] + 0.06)
+                assert on_curve or any(_overlap(padded, t) for t in texts), (p["x_range"], round(r, 2), round(b, 2))
+        assert all(a.get_top()[1] <= b.get_bottom()[1] for a, b in zip(stack, stack[1:])), p["x_range"]
+        for label in flat:
+            m = names[label]
+            colors = {ManimColor(g.get_fill_color()).to_hex() for g in m.family_members_with_points()}
+            assert colors == {ManimColor(curves[label].get_stroke_color()).to_hex()}
+            lo, hi = m.get_corner(np.array([-1, -1, 0])), m.get_corner(np.array([1, 1, 0]))
+            on = {other: int(np.count_nonzero((c.points[:, 0] > lo[0]) & (c.points[:, 0] < hi[0])
+                                              & (c.points[:, 1] > lo[1]) & (c.points[:, 1] < hi[1])))
+                  for other, c in curves.items() if other != label}
+            assert all(n <= 2 for n in on.values()), (p["x_range"], label, on)
+
+
 # centers of y = 2^x, y = x and y = log_2 x before L14 (labels clear of the tick band stay put)
 LOG_LABELS = {
     "landscape": [(-1.927, -0.409), (3.742, 2.444), (4.157, -0.14)],
@@ -1014,6 +1064,40 @@ def test_math_axes_curve_labels_off_the_tick_band_keep_their_place(fmt, layout_d
     assert np.allclose(centers, LOG_LABELS[fmt], atol=2e-3), centers
 
 
+# curve-name centers before eda5efb of a plot whose x axis shows no numbers (L16 a); h(x)
+# lies over the middle of the frame, where a zero-sized "band" used to push it away
+BARE_AXIS_LABELS = {
+    "landscape": [(3.105, 2.392), (3.329, -2.107), (-0.433, 0.057)],
+    "vertical": [(1.932, 5.363), (2.056, -5.781), (-0.232, 0.471)],
+    "square": [(1.93, 2.414), (2.056, -2.857), (-0.232, 0.125)],
+}
+
+
+@pytest.mark.parametrize("fmt", list(CS_FRAMES))
+def test_axes_without_x_tick_numbers_place_curve_names_as_before(fmt, layout_director, monkeypatch):
+    from manim import Text
+
+    import colabgram.axes.handlers as axes_handlers
+
+    frame = axes_handlers._frame
+
+    def bare(d, plane, grid=True, names=True):  # the same frame without its x axis numbers
+        scenery, lines = frame(d, plane, grid, names)
+        y = plane.p(plane.ax, plane.ay)[1]
+        for t in [m for m in scenery.get_family() if isinstance(m, Text) and y - 0.15 < m.get_top()[1] < y - 0.05]:
+            for group in scenery.get_family():
+                if t in group.submobjects:
+                    group.remove(t)
+        return scenery, lines
+
+    monkeypatch.setattr(axes_handlers, "_frame", bare)
+    params = normalize_scene(0, {"axes": {"curves": ["x**2", "-x", "x"], "labels": ["f(x)", "g(x)", "h(x)"],
+                                           "x_range": [-3, 2.6], "y_range": [-1, 0.8]}})["params"]
+    d = _cs_run("axes", params, fmt, layout_director)
+    centers = [tuple(m.get_center()[:2]) for m in _curve_names(d.stage)]
+    assert np.allclose(centers, BARE_AXIS_LABELS[fmt], atol=2e-3), centers
+
+
 def test_first_three_curves_keep_the_theme_colors(layout_director):
     from manim import ManimColor, VMobject
 
@@ -1025,6 +1109,25 @@ def test_first_three_curves_keep_the_theme_colors(layout_director):
               if isinstance(m, VMobject) and m.get_stroke_width() == 4.0 and len(m.points) > 40]
     theme = THEMES["aurora"]
     assert curves == [theme.primary, theme.secondary, theme.accent]
+
+
+# harmonics 4-6 of fourier_series before caa6610 (L16 d: big_o's distinct colors stay in axes)
+FOURIER_COLORS = {"aurora": ["#4bc1cd", "#bc98c4", "#c7c44a"], "cyber": ["#3fe7c1", "#fcb216", "#bf396c"]}
+
+
+@pytest.mark.parametrize("theme", list(FOURIER_COLORS))
+def test_fourier_series_harmonics_keep_their_colors(theme, layout_director):
+    from manim import ManimColor, VMobject
+
+    (p,) = [s["params"] for s in get_topic("fourier_series").script["scenes"] if s["type"] == "axes_series"]
+    d = _cs_run("axes_series", p, "landscape", layout_director, theme)
+    formula = d.stage[3]  # scenery, axes, target, formula: the newest three terms in their colors
+    terms = [{ManimColor(m.get_fill_color()).to_hex().lower() for m in t.family_members_with_points()}
+             for t in formula[-3:]]
+    assert terms == [{c} for c in FOURIER_COLORS[theme]]
+    (total,) = [m for m in d.stage.get_family() if isinstance(m, VMobject) and m.get_stroke_width() == 4.0
+                and len(m.points) > 40]
+    assert ManimColor(total.get_stroke_color()).to_hex().lower() == FOURIER_COLORS[theme][-1]
 
 
 def test_cs_tree_template_equations_parse_with_mathtext():

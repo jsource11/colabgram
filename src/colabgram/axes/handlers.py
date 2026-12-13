@@ -143,13 +143,14 @@ class _Plane:
         return min(max(y, self.y0), self.y1)
 
 
-def _palette(theme: Any, count: int) -> list[str]:
+def _palette(theme: Any, count: int, distinct: bool = False) -> list[str]:
+    """Theme colors, then tints between two of them. ``distinct``: the 4th-6th are halfway
+    between two theme colors (curves told apart by color; a tint would read as the same curve)."""
     base = [theme.primary, theme.secondary, theme.accent]
     colors = []
     for i in range(count):
         a, b = base[i % 3], base[(i + 1) % 3]
-        # 4th-6th: halfway between two theme colors (a lighter tint would read as the same curve)
-        t = 0.0 if i < 3 else 0.5 if i < 6 else 0.5 / (1 + i // 3)
+        t = 0.0 if i < 3 else 0.5 if distinct and i < 6 else 0.5 / (1 + i // 3)
         colors.append(interpolate_color(ManimColor(a), ManimColor(b), t).to_hex())
     return colors
 
@@ -370,14 +371,25 @@ def _clash(a: Any, b: Any, pad: float = 0.06) -> bool:
 
 
 CORNERS = (UP + LEFT, DOWN + RIGHT, UP + RIGHT, DOWN + LEFT, LEFT, RIGHT, UP, DOWN)
+# tops of the x tick numbers lie this far under the x axis (_frame: 0.12 below, the origin 0 0.08)
+X_NUMBER_TOP = (0.05, 0.15)
+# _place cost of a candidate spot; a label never enters the keep-out strip while another spot
+# stays out, overlapping a label/tick/name is worse than leaving the plot by up to ten units, and
+# covering curve points is the mildest fault (counted per point)
+KEEP_OUT_COST = 1e6  # the keep-out strip (x tick numbers), once
+CLASH_COST = 10000  # each mobject of ``avoid`` it overlaps
+OUTSIDE_COST = 1000  # per scene unit it pokes out of the plot box
+COVERED_COST = 1  # per curve or axis point under it
 
 
-def _x_tick_band(scenery: VGroup, plane: _Plane) -> np.ndarray:
-    """(left, bottom, right, top) of the strip holding the x tick numbers, across the plot."""
+def _x_tick_band(scenery: VGroup, plane: _Plane) -> np.ndarray | None:
+    """(left, bottom, right, top) of the strip holding the x tick numbers, across the plot;
+    None when the x axis shows no numbers."""
     y = plane.p(plane.ax, plane.ay)[1]
-    ticks = [t for t in scenery.get_family() if isinstance(t, Text) and y - 0.15 < t.get_top()[1] < y - 0.05]
+    near, far = X_NUMBER_TOP
+    ticks = [t for t in scenery.get_family() if isinstance(t, Text) and y - far < t.get_top()[1] < y - near]
     if not ticks:
-        return np.zeros(4)
+        return None
     return np.array([min(plane.p(plane.x0, 0)[0], *[t.get_left()[0] for t in ticks]),
                      min(t.get_bottom()[1] for t in ticks),
                      max(plane.p(plane.x1, 0)[0], *[t.get_right()[0] for t in ticks]),
@@ -402,10 +414,11 @@ def _place(label: Any, anchors: list[np.ndarray], box: _Box, avoid: list[Any],
                 (points[:, 0] > lo[0] - 0.05) & (points[:, 0] < hi[0] + 0.05)
                 & (points[:, 1] > lo[1] - 0.05) & (points[:, 1] < hi[1] + 0.05)
             )
-            cost = 1000 * outside + 10000 * sum(_clash(label, m) for m in avoid) + covered
+            cost = (OUTSIDE_COST * outside + CLASH_COST * sum(_clash(label, m) for m in avoid)
+                    + COVERED_COST * covered)
             if keep_out is not None and not (hi[0] <= keep_out[0] or keep_out[2] <= lo[0]
                                              or hi[1] <= keep_out[1] or keep_out[3] <= lo[1]):
-                cost += 1e6
+                cost += KEEP_OUT_COST
             if cost == 0:
                 return label
             if best is None or cost < best[0]:
@@ -468,7 +481,7 @@ def axes(
 
     # Lay out every label first (points, curve names, y = x, the inverse) so none overlaps
     # another, a tick, an axis name or a curve; then animate them in story order.
-    colors = _palette(theme, len(curves) + 1)
+    colors = _palette(theme, len(curves) + 1, distinct=True)
     drawn = [_curve(plane, _evaluator(fn), color=colors[i]) for i, fn in enumerate(curves)]
     lo, hi = plane.x0, plane.x1
     diagonal = _dash(plane.p(lo, lo), plane.p(hi, hi), theme.muted) if mirror else None
@@ -489,11 +502,24 @@ def axes(
         _place(label, [at], box, avoid, paths, (away, *[c for c in CORNERS if not np.array_equal(c, away)]))
         avoid += [dot[1], label]
         tags.append(VGroup(dot, label))
-    curve_names = []
-    for i, graph in enumerate(drawn if labels else []):
-        curve_names.append(_place(_math(d, labels[i], colors[i], 0.45), _along(graph), box, avoid, paths,
-                                  keep_out=band))
-        avoid.append(curve_names[-1])
+    curve_names = [_math(d, labels[i], colors[i], 0.45) for i in range(len(drawn) if labels else 0)]
+    # a curve that never rises a name's height above the x axis numbers has no room for its name
+    # beside it: those names stand in a column at the right end, first curve lowest, as low as
+    # no curve passes; where curves cross the right end it slides left until free (L14, L16 c).
+    # The other names are placed around that column.
+    flat = [i for i, graph in enumerate(drawn[:len(curve_names)]) if band is not None and graph.has_points()
+            and graph.get_top()[1] < band[3] + curve_names[i].height + 0.15]
+    if flat:
+        stack = VGroup(*[curve_names[i] for i in flat]).arrange(UP, aligned_edge=RIGHT, buff=0.1)
+        # next_to(UP + LEFT) keeps 0.15 off the anchor; 1e-6 inside so rounding never counts as outside
+        end = plane.p(plane.x1, plane.ay) + RIGHT * (0.15 - 1e-6)
+        _place(stack, [end + LEFT * dx + UP * h for dx in np.arange(0.0, box.width - stack.width, 0.05)
+                       for h in np.arange(0.0, box.height, 0.05)], box, avoid, paths, (UP + LEFT,), keep_out=band)
+        avoid += [curve_names[i] for i in flat]
+    for i, graph in enumerate(drawn[:len(curve_names)]):
+        if i not in flat:
+            _place(curve_names[i], _along(graph), box, avoid, paths, keep_out=band)
+            avoid.append(curve_names[i])
     if mirror:
         diagonal_name = _place(_math(d, "y = x", theme.muted, 0.4), _along(diagonal), box, avoid, paths,
                                keep_out=band)
