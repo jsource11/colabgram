@@ -27,8 +27,8 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — done (7e9da78)
 - T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — pending
 - T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
-- T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — pending
-- T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — pending
+- T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — done (8edb7f6), render check in T7
+- T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656), render check in T7
 - T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — pending
 - T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — pending
 - T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — pending
@@ -43,3 +43,5 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L2 (user choices) 3D topics: first "Pasarlos a 0.8.0 (recomendado)" on the premise that both need 3D; the fetched descriptions showed both are 2D in AnimG, the question was reopened and the user chose "Igual pasarlos a 0.8.0" -> S2. Private repo: "Al cerrar v0.5.2". Advisories: "No, quedan en backlog" -> S5.
 - L3 evidence: odd/evidence/animg-physics.tsv built from animg-library-urls.txt:54-75 (longest description string per page, HTML entities decoded).
 - L4 T0 7e9da78: fast suite 2193 passed + 2 docs tests fixed (docs/library.md physics, README this-release marker stays on 0.5.1 until T9); test_library + test_library_docs 95 passed.
+- L5 T4 204a656: field engine, 71 tests (focused 235 passed). One engine per commit, ~1.3k lines each (engine + tests + docs + templates are one unit); slice boundary: one engine commit = one review slice. Skeleton registration ab69a60. T7 to check: magnet lines cut at box edge in landscape, square repel pair scaled ~0.6.
+- L6 T3 8edb7f6: wave engine (wave, wave_sound, wave_sources, wave_slits), 120 tests (focused 287 passed). T7 to check: vertical/square labels ~17-21 pt; slit envelope a = d/4. T4 render: electric_fields ok; magnets single off-center and asymmetric, stray marks in ns -> fix worker.
