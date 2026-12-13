@@ -462,6 +462,16 @@ def test_function_machine_keeps_one_input_and_one_output_chip(layout_director):
     assert not any("np." in t.original_text or "float" in t.original_text for t in final)
 
 
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_function_calls_line_up_on_their_column_edge(fmt, layout_director):
+    """Calls of different widths in one column share their left edge, like rows of a table."""
+    d, _ = _run(layout_director, fmt, "flow_function", {"rule": "2*x", "name": "doble", "inputs": [0, 7, 25]})
+    calls = [t for t in _texts(d.stage) if t.original_text.startswith("doble(") and " = " in t.original_text]
+    assert [t.original_text for t in calls] == ["doble(0) = 0", "doble(7) = 14", "doble(25) = 50"]
+    assert calls[0].get_left()[0] == pytest.approx(calls[2].get_left()[0], abs=1e-3)  # first column
+    assert calls[1].get_left()[0] > calls[0].get_right()[0]  # second column, beside it
+
+
 @pytest.mark.parametrize("answer", [True, False])
 def test_dimmed_branch_connector_stays_a_line(answer, layout_director):
     """The branch not taken dims to a faint line, never a filled wedge at its corner."""

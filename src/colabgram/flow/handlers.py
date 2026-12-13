@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 from manim import (
     DOWN,
+    LEFT,
     UP,
     DashedLine,
     Mobject,
@@ -407,7 +408,7 @@ def flow_function(d: Any, rule: str, name: str, inputs: list[float], caption: st
         d.text(f"{name}({number_text(x)}) = {number_text(y)}", EDGE_SIZE, theme.text, width=200)
         for x, y in zip(inputs, outputs)
     ])
-    calls.arrange_in_grid(cols=min(len(calls), 2), buff=(0.9, 0.25))
+    calls.arrange_in_grid(cols=min(len(calls), 2), buff=(0.9, 0.25), cell_alignment=LEFT)  # table rows
     calls.next_to(machine, DOWN, buff=0.7)
     chips = VGroup(*ins, *outs)
     diagram = VGroup(VGroup(machine, *in_link, *out_link, calls), chips)
