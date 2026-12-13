@@ -1,0 +1,20 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Merge sort"
+  description: "Merge sort sobre [5, 3, 8, 1, 9, 2, 7, 4]: el árbol que divide hasta elementos sueltos y la mezcla que reconstruye subarreglos ordenados de abajo hacia arriba; complejidad O(n log n)."
+  source: cs_software_engineer_merge_sort_merge_sort_divide_conquer_merge
+theme: aurora
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Merge sort", subtitle: "Divide y vencerás" }
+    say: "Merge sort ordena con una estrategia clásica: divide y vencerás."
+  - text: "Dividir: partimos el arreglo por la mitad una y otra vez hasta tener elementos sueltos. Mezclar: unimos mitades ordenadas tomando siempre el menor de los dos frentes."
+    say: "Primero dividimos el arreglo por la mitad, una y otra vez, hasta quedarnos con elementos sueltos, que ya están ordenados. Luego mezclamos: unimos dos mitades ordenadas tomando siempre el menor de los dos frentes."
+  - array_merge_sort: { values: [5, 3, 8, 1, 9, 2, 7, 4], caption: "3 niveles de división; cada nivel mezcla los 8 elementos" }
+    say: "Con cinco, tres, ocho, uno, nueve, dos, siete y cuatro, el árbol se divide en tres niveles hasta llegar a cajas sueltas. Después, de abajo hacia arriba, cada par se mezcla en orden, y los valores suben hasta formar el arreglo ordenado."
+  - equation:
+      tex: "\\log_{2} 8 \\times 8 = 3 \\times 8 = 24"
+      caption: "log n niveles × n elementos por nivel: O(n log n), también en el peor caso"
+    say: "Hay logaritmo de n niveles, y en cada uno se mezclan los n elementos: con ocho, tres niveles por ocho. Por eso merge sort es o de n por logaritmo de n, incluso en el peor caso."

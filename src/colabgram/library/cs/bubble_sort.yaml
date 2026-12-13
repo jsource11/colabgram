@@ -1,0 +1,20 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Ordenamiento burbuja"
+  description: "Ocho barras de distintas alturas se ordenan comparando vecinas e intercambiándolas, con contadores de pasadas e intercambios; al final, su complejidad O(n²)."
+  source: cs_high_school_bubble_sort_bubble_sort
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Ordenamiento burbuja", subtitle: "Comparar e intercambiar vecinos" }
+    say: "El ordenamiento burbuja es uno de los algoritmos de ordenamiento más sencillos. Veamos cómo funciona."
+  - text: "Recorremos la lista comparando cada par de vecinos. Si el de la izquierda es mayor, se intercambian. En cada pasada, el mayor que queda sube hasta su lugar final."
+    say: "La idea es simple: recorremos la lista comparando cada par de vecinos, y si el de la izquierda es mayor, los intercambiamos. Así, en cada pasada el valor más grande que queda sube hasta el final, como una burbuja."
+  - array_bubble: { values: [5, 2, 8, 1, 9, 3, 7, 4], caption: "Los valores grandes suben hacia el final" }
+    say: "Ocho barras de distintas alturas. Comparamos vecinas, y cuando están en el orden equivocado se intercambian, en naranja. Los contadores llevan la cuenta de pasadas e intercambios. Cuando una barra llega a su lugar final se vuelve sólida."
+  - equation:
+      tex: "\\frac{n(n-1)}{2} = \\frac{8 \\cdot 7}{2} = 28"
+      caption: "Comparaciones en el peor caso: crecen como n², por eso es O(n²)"
+    say: "En el peor caso hace n por n menos uno, entre dos comparaciones: con ocho barras son veintiocho. Ese número crece como n al cuadrado, por eso decimos que el ordenamiento burbuja es o de n al cuadrado."

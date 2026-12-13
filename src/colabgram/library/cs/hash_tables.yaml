@@ -1,0 +1,29 @@
+topic:
+  category: cs
+  level: high_school
+  title: "Tablas hash"
+  description: "La función hash lleva cada clave a una cubeta: se insertan varios pares clave-valor, una colisión se resuelve encadenando y una búsqueda recorre la cadena hasta su clave."
+  source: cs_high_school_hash_tables_hash_tables
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Tablas hash", subtitle: "De la clave a la cubeta" }
+    say: "¿Cómo encuentra un programa un dato al instante, entre millones? Con una tabla hash."
+  - text: "Una función hash convierte cada clave en un número de cubeta. La nuestra suma los códigos de las letras y toma el resto al dividir entre 5."
+    say: "Una función hash convierte cada clave en el número de una cubeta. La nuestra suma los códigos de las letras de la clave y se queda con el resto de dividir entre cinco, el número de cubetas."
+  - equation:
+      tex: "h(\\mathrm{ana}) = 97 + 110 + 97 = 304"
+      caption: "304 mod 5 = 4: la clave ana va a la cubeta 4"
+    say: "Por ejemplo, ana: noventa y siete, más ciento diez, más noventa y siete, da trescientos cuatro. El resto de dividir entre cinco es cuatro, así que ana va a la cubeta cuatro."
+  - array_hash:
+      items: { ana: 25, luis: 31, eva: 28, sol: 19 }
+      lookup: sol
+      caption: "ana y sol caen en la cubeta 4: la colisión se resuelve encadenando"
+    say: "Insertamos cuatro pares de nombre y edad. Luis va a la cubeta cero y eva a la uno. Sol también da cuatro: es una colisión, y la resolvemos encadenando sol detrás de ana. Para buscar sol calculamos su hash, vamos a la cubeta cuatro y recorremos la cadena hasta encontrarla: diecinueve."
+  - bullets:
+      - "La función hash elige la cubeta"
+      - "Colisión: dos claves, misma cubeta"
+      - "Encadenar: una lista por cubeta"
+      - "Insertar y buscar: O(1) en promedio"
+    say: "En resumen: la función hash elige la cubeta, una colisión ocurre cuando dos claves caen en la misma, el encadenamiento guarda una lista por cubeta, y así insertar y buscar cuestan, en promedio, tiempo constante."

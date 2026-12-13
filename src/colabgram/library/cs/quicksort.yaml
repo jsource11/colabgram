@@ -1,0 +1,24 @@
+topic:
+  category: cs
+  level: software_engineer
+  title: "Quicksort"
+  description: "Quicksort en el lugar: el pivote, el barrido con dos punteros que clasifica cada elemento, el pivote en su posición final y la recursión sobre cada lado; complejidad promedio y peor caso."
+  source: cs_software_engineer_quicksort_quicksort_pivot_partitioning
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Quicksort", subtitle: "Partición con pivote" }
+    say: "Quicksort es uno de los algoritmos de ordenamiento más rápidos en la práctica. Su secreto es la partición."
+  - bullets:
+      - "Elegir un pivote: aquí, el último del tramo"
+      - "El puntero i busca un mayor; j, un menor"
+      - "Se intercambian y siguen hasta cruzarse"
+      - "El pivote cae en su lugar final"
+    say: "Elegimos un pivote, aquí el último elemento. El puntero i avanza desde la izquierda buscando un valor mayor que el pivote, y el puntero j retrocede desde la derecha buscando uno menor. Los intercambiamos y seguimos hasta que se cruzan. Entonces el pivote cae en su lugar definitivo."
+  - array_quicksort: { values: [5, 3, 8, 1, 9, 2, 7, 4], caption: "Menores al pivote a la izquierda, mayores a la derecha" }
+    say: "El pivote es cuatro. Los menores se pintan de un color y los mayores de otro. Cuando los punteros se cruzan, el cuatro cae en el índice tres, su lugar final. Después repetimos lo mismo en cada lado, hasta que todo queda ordenado."
+  - equation:
+      tex: "T(n) = 2\\,T(n/2) + O(n)"
+      caption: "Particiones equilibradas: O(n log n). Un pivote siempre extremo: O(n²)"
+    say: "Si el pivote parte el arreglo por la mitad, cada nivel cuesta n y hay logaritmo de n niveles: o de n por logaritmo de n en promedio. Si el pivote es siempre el mayor o el menor, el peor caso es o de n al cuadrado."
