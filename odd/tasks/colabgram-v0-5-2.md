@@ -28,7 +28,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — done (debf98e), render check in T7
 - T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
 - T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — done (49e49c7), render check in T7
-- T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656), render check in T7
+- T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — done (204a656, fix 461f25d), renders checked
 - T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — pending
 - T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — pending
 - T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — pending
@@ -46,3 +46,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L5 T4 204a656: field engine, 71 tests (focused 235 passed). One engine per commit, ~1.3k lines each (engine + tests + docs + templates are one unit); slice boundary: one engine commit = one review slice. Skeleton registration ab69a60. T7 to check: magnet lines cut at box edge in landscape, square repel pair scaled ~0.6.
 - L6 T3 49e49c7: wave engine (wave, wave_sound, wave_sources, wave_slits), 120 tests (focused 287 passed). T7 to check: vertical/square labels ~17-21 pt; slit envelope a = d/4. T4 render: electric_fields ok; magnets single off-center and asymmetric, stray marks in ns -> fix worker.
 - L7 T4 fix 461f25d (magnet lines into S, visible part only, MIN_LINE 0.5). T1 debf98e: motion engine (drop, track, path, collide, projectile, orbit), 182 tests. History rebuilt from 204a656 (soft reset, unpushed) after two commit -a sweeps took workers' in-progress files; commit by explicit paths only while workers run. Wave tests 120 passed; wave renders 3/3 pass.
+- L8 T7 renders (landscape draft, tile sheets): magnets after 461f25d symmetric, no gap fragments -> T4 done. gravity, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion pass and match their AnimG descriptions; newtons_first_law failed on an edge-tts connection timeout (external), rerun. Cosmetic for T8: motion cards keep equations and readouts small inside a large card (collide, orbit, track); wave_interference 'dsinθ' needs a space.
