@@ -24,14 +24,14 @@ theme: a solid's particles in `secondary`, a liquid's in `primary`, a gas's in `
 | `particles` | `24` | how many particles (8-40) |
 | `seconds` | `3` | seconds each state moves (1-10) |
 | `seed` | `0` | another whole number (0-1000000) gives another, repeatable, random motion |
-| `thermometer` | `true` | a thermometer beside the container whose level rises with the heat |
 | `caption` | none | short line under the container |
 
 A solid's particles sit on a square lattice resting on the floor and only vibrate around
 their sites. A liquid's particles stay close together at the bottom, in rows that slide back
 and forth past each other while every particle jiggles: the liquid flows but keeps its
 volume. A gas's particles fly straight and fast in random directions and bounce off the
-walls, filling the whole container. With more than one state, a 2-second heating change
+walls, filling the whole container. A thermometer beside the container shows each state's
+heat. With more than one state, a 2-second heating change
 plays between each pair: small flames light under the container, the thermometer rises,
 the particles blend from the old motion into the new one (already moving) and change color,
 and the name under the container reads the change (`Fusión`, `Vaporización`,
@@ -44,14 +44,14 @@ and the name under the container reads the change (`Fusión`, `Vaporización`,
 | `particles` | `12` | how many particles (4-30) |
 | `seconds` | `8` | seconds they spread after the partition lifts (2-20) |
 | `seed` | `0` | another whole number (0-1000000) gives another, repeatable, random motion |
-| `chart` | `true` | bars of Ω for every macrostate (0 to N particles on the left), the current one lit |
-| `formula` | `true` | live `Ω = C(N, n)` with its value and `S = k_B ln Ω` in units of k_B |
 | `caption` | none | short line under the box |
 
 All particles start in the left half, behind a partition. The partition lifts and they fly
 in random directions, bouncing off the walls of the whole box; a dashed line marks the
 middle. Under each half, a count shows how many particles are there (`izquierda: 9`,
-`derecha: 3`): that pair is the macrostate. Each time it changes, the lit bar moves and the
+`derecha: 3`): that pair is the macrostate. A chart shows a bar of Ω for every macrostate
+(0 to N particles on the left), the current one lit, and two lines give live
+`Ω = C(N, n)` with its value and `S = k_B ln Ω` in units of k_B. Each time it changes, the lit bar moves and the
 lines are rewritten, e.g. `Ω = C(12, 9) = 220` and `S = k_B ln Ω = 5.39 k_B`; all on one
 side gives Ω = 1 and S = 0, the even split the tallest bar and the largest entropy. Large
 Ω values are grouped in thousands (`155 117 520`). The chart sits beside the box, under it,
@@ -64,7 +64,7 @@ theme: aurora
 scenes:
   - box_states: solid
   - box_states: { states: [solid, liquid, gas], caption: "Al calentar: fusión y vaporización" }
-  - box_states: { states: gas, particles: 16, seed: 3, thermometer: false }
+  - box_states: { states: gas, particles: 16, seed: 3 }
   - box_entropy: 4
   - box_entropy: { particles: 20, seconds: 10, caption: "El orden se pierde solo" }
 ```

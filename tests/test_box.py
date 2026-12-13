@@ -51,8 +51,7 @@ def test_box_primitives_are_registered_listed_and_prefixed():
 def test_box_states_shorthand_and_defaults():
     assert normalize_scene(0, {"box_states": "solid"}) == {
         "type": "box_states",
-        "params": {"states": ["solid"], "particles": 24, "seconds": 3.0, "seed": 0, "thermometer": True,
-                   "caption": None},
+        "params": {"states": ["solid"], "particles": 24, "seconds": 3.0, "seed": 0, "caption": None},
     }
     assert normalize_scene(0, {"box_states": ALL})["params"]["states"] == ALL
 
@@ -60,7 +59,7 @@ def test_box_states_shorthand_and_defaults():
 def test_box_entropy_shorthand_and_defaults():
     assert normalize_scene(0, {"box_entropy": 12}) == {
         "type": "box_entropy",
-        "params": {"particles": 12, "seconds": 8.0, "seed": 0, "chart": True, "formula": True, "caption": None},
+        "params": {"particles": 12, "seconds": 8.0, "seed": 0, "caption": None},
     }
 
 
@@ -78,9 +77,9 @@ def test_box_accepts_bounds():
 
 @pytest.mark.parametrize("raw", [
     {"box_states": {"states": ALL, "particles": 30, "caption": "Al calentar cambia el estado"}},
-    {"box_states": {"states": "liquid", "seed": 7, "thermometer": False}},
-    {"box_entropy": {"particles": 4, "seconds": 5, "chart": False}},
-    {"box_entropy": {"particles": 20, "seed": 3, "formula": False, "caption": "El gas se reparte"}},
+    {"box_states": {"states": "liquid", "seed": 7}},
+    {"box_entropy": {"particles": 4, "seconds": 5}},
+    {"box_entropy": {"particles": 20, "seed": 3, "caption": "El gas se reparte"}},
 ])
 def test_box_scenes_round_trip(raw):
     script = normalize_script({"scenes": [raw]})
@@ -120,8 +119,6 @@ STATES = ("parameter 'states' must be a list of 1 to 3 states from: solid, liqui
      "scene 1 (box_states): parameter 'seed' must be an integer between 0 and 1000000"),
     ({"box_states": {"states": "gas", "seed": 1.5}},
      "scene 1 (box_states): parameter 'seed' must be an integer between 0 and 1000000"),
-    ({"box_states": {"states": "gas", "thermometer": "sí"}},
-     "scene 1 (box_states): parameter 'thermometer' must be true or false"),
     ({"box_entropy": 3}, "scene 1 (box_entropy): parameter 'particles' must be an integer between 4 and 30"),
     ({"box_entropy": 31}, "scene 1 (box_entropy): parameter 'particles' must be an integer between 4 and 30"),
     ({"box_entropy": "doce"}, "scene 1 (box_entropy): parameter 'particles' must be an integer between 4 and 30"),
@@ -131,10 +128,6 @@ STATES = ("parameter 'states' must be a list of 1 to 3 states from: solid, liqui
      "scene 1 (box_entropy): parameter 'seconds' must be a number between 2 and 20"),
     ({"box_entropy": {"particles": 12, "seed": -3}},
      "scene 1 (box_entropy): parameter 'seed' must be an integer between 0 and 1000000"),
-    ({"box_entropy": {"particles": 12, "chart": "x"}},
-     "scene 1 (box_entropy): parameter 'chart' must be true or false"),
-    ({"box_entropy": {"particles": 12, "formula": 1}},
-     "scene 1 (box_entropy): parameter 'formula' must be true or false"),
 ])
 def test_invalid_parameters_name_the_scene(raw, message):
     with pytest.raises(ScriptError) as exc:
@@ -315,11 +308,11 @@ def test_entropy_lines_with_their_numbers():
 SAMPLES = [
     {"box_states": {"states": "solid", "caption": "Sólido: vibran en su sitio"}},
     {"box_states": {"states": "liquid", "particles": 40}},
-    {"box_states": {"states": "gas", "particles": 8, "thermometer": False}},
+    {"box_states": {"states": "gas", "particles": 8}},
     {"box_states": {"states": ALL, "seconds": 1, "caption": "Al calentar cambia el estado"}},
     {"box_entropy": {"particles": 4, "caption": "Cuatro partículas"}},
     {"box_entropy": {"particles": 12}},
-    {"box_entropy": {"particles": 30, "chart": False, "formula": False}},
+    {"box_entropy": {"particles": 30}},
     {"box_entropy": {"particles": 24, "seconds": 2, "caption": "El orden se pierde solo"}},
 ]
 
@@ -505,12 +498,6 @@ def test_entropy_ends_with_the_spec_counts_and_lit_macrostate(layout_director):
     assert not _role(stage, "wall")  # the partition was lifted
 
 
-def test_entropy_without_chart_or_formula(layout_director):
-    _, (stage,), _ = _run(layout_director, "landscape", [SAMPLES[6]])
-    assert not _role(stage, "bar") and not [m for m in stage.get_family() if hasattr(m, "box_tex")]
-    assert len(_role(stage, "particle")) == 30
-
-
 # -- templates -------------------------------------------------------------------------------
 def test_physics_library_ships_the_box_topics():
     assert set(TOPICS) <= set(topics(category="physics"))
@@ -556,7 +543,6 @@ def test_states_of_matter_shows_each_state_and_the_heating_changes():
 
 def test_entropy_shows_spreading_microstates_and_boltzmann():
     shown = _scenes("entropy", "box_entropy")
-    assert any(p["chart"] and p["formula"] for p in shown)
     assert any(p["particles"] <= 4 for p in shown)  # a case small enough to count by hand
     eqs = [p["tex"] for p in _scenes("entropy", "equation")]
     assert any("k_B" in tex and "\\ln" in tex and "\\Omega" in tex for tex in eqs)

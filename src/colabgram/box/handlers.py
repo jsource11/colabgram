@@ -131,7 +131,7 @@ def _thermometer(x: float, h: float, theme: Any) -> tuple[VGroup, Rectangle, tup
 
 
 @handler("box_states")
-def box_states(d: Any, states: list[str], particles: int, seconds: float, seed: int, thermometer: bool,
+def box_states(d: Any, states: list[str], particles: int, seconds: float, seed: int,
                caption: str | None) -> None:
     d.clear_stage()
     theme = d.theme
@@ -145,12 +145,8 @@ def box_states(d: Any, states: list[str], particles: int, seconds: float, seed: 
     flames = _flames(w, theme.accent) if heating else None
     name = _text(d, start["label"], theme.text)
     name.next_to([w / 2, -0.55 if heating else -0.2, 0], DOWN, buff=0)
-    parts = [container, *dots, *([flames] if flames else []), name]
-    gauge = None
-    if thermometer:
-        gauge, fill, (base, span) = _thermometer(w + 0.5, h, theme)
-        parts.append(gauge)
-    figure = VGroup(*parts)
+    gauge, fill, (base, span) = _thermometer(w + 0.5, h, theme)
+    figure = VGroup(container, *dots, *([flames] if flames else []), name, gauge)
     cap = _caption(d, caption)
     if cap:
         cap.next_to(figure, DOWN, buff=0.45)
@@ -158,11 +154,11 @@ def box_states(d: Any, states: list[str], particles: int, seconds: float, seed: 
     card, to, scale = _card(d, layout)
 
     d.play(style.light_trace(container, theme, theme.text, run_time=d.t(0.8)))
-    _show(d, name, *([gauge] if gauge else []), run_time=0.6)
+    _show(d, name, gauge, run_time=0.6)
     _show(d, *dots, run_time=0.7, seed=4)
     if flames:
         d.scene.add(flames)
-    moving = VGroup(*dots, name, *([gauge] if gauge else []), *([flames] if flames else []))
+    moving = VGroup(*dots, name, gauge, *([flames] if flames else []))
 
     def step(t: float) -> None:
         now = box_state_at(states, particles, seed, seconds, t)
@@ -174,14 +170,13 @@ def box_states(d: Any, states: list[str], particles: int, seconds: float, seed: 
         _relabel(d, name, now["label"], theme.text, scale)
         if flames:
             flames.set_fill(opacity=0.9 * math.sin(math.pi * blend))
-        if gauge:
-            level = max(now["heat"] * span, 0.01)
-            new = Rectangle(width=TUBE[0] * 0.5 * scale, height=level * scale, stroke_width=0)
-            new.set_fill(theme.accent, opacity=0.95).move_to(to((w + 0.5, base + level / 2)))
-            fill.become(new)
+        level = max(now["heat"] * span, 0.01)
+        new = Rectangle(width=TUBE[0] * 0.5 * scale, height=level * scale, stroke_width=0)
+        new.set_fill(theme.accent, opacity=0.95).move_to(to((w + 0.5, base + level / 2)))
+        fill.become(new)
 
     _run_clock(d, moving, states_duration(states, seconds), step, seconds=states_duration(states, seconds))
-    shown = [card, container, *dots, name, *([gauge] if gauge else []), *([flames] if flames else [])]
+    shown = [card, container, *dots, name, gauge, *([flames] if flames else [])]
     _finish(d, shown, caption, cap)
 
 
@@ -209,31 +204,23 @@ def _chart(d: Any, n: int) -> tuple[VGroup, list[Rectangle]]:
     return VGroup(base, *bars, head, *ends, axis), bars
 
 
-def _arrange(d: Any, box: Mobject, lines: Mobject | None, graph: Mobject | None) -> None:
+def _arrange(d: Any, box: Mobject, lines: Mobject, graph: Mobject) -> None:
     """Place the Ω/S lines and the chart around the box, whichever way the stage shows them
     biggest: chart beside (box over lines), all stacked, or chart and lines side by side
     under the box."""
-    lw, lh = (lines.width, lines.height + 0.4) if lines else (0.0, 0.0)
-    if graph is None:
-        if lines:
-            lines.next_to(box, DOWN, buff=0.4)
-        return
+    lw, lh = lines.width, lines.height + 0.4
     gw, gh = graph.width, graph.height
     sizes = {
         "beside": (max(box.width, lw) + 0.8 + gw, max(box.height + lh, gh)),
         "stacked": (max(box.width, lw, gw), box.height + lh + 0.5 + gh),
-        "paired": (max(box.width, gw + (lw + 0.6 if lines else 0.0)), box.height + 0.5 + max(gh, lh)),
+        "paired": (max(box.width, gw + lw + 0.6), box.height + 0.5 + max(gh, lh)),
     }
     way = max(sizes, key=lambda k: min(d.max_w / sizes[k][0], d.max_h / sizes[k][1]))
     if way == "paired":
-        graph.next_to(box, DOWN, buff=0.5)
-        if lines:
-            VGroup(graph, lines).arrange(RIGHT, buff=0.6).next_to(box, DOWN, buff=0.5)
+        VGroup(graph, lines).arrange(RIGHT, buff=0.6).next_to(box, DOWN, buff=0.5)
         return
-    if lines:
-        lines.next_to(box, DOWN, buff=0.4)
-    rest = VGroup(box, *([lines] if lines else []))
-    graph.next_to(rest, RIGHT if way == "beside" else DOWN, buff=0.8 if way == "beside" else 0.5)
+    lines.next_to(box, DOWN, buff=0.4)
+    graph.next_to(VGroup(box, lines), RIGHT if way == "beside" else DOWN, buff=0.8 if way == "beside" else 0.5)
 
 
 def _light(bars: list[Rectangle], k: int, theme: Any) -> None:
@@ -243,8 +230,7 @@ def _light(bars: list[Rectangle], k: int, theme: Any) -> None:
 
 
 @handler("box_entropy")
-def box_entropy(d: Any, particles: int, seconds: float, seed: int, chart: bool, formula: bool,
-                caption: str | None) -> None:
+def box_entropy(d: Any, particles: int, seconds: float, seed: int, caption: str | None) -> None:
     d.clear_stage()
     theme = d.theme
     w, h = ENTROPY_BOX
@@ -259,16 +245,11 @@ def box_entropy(d: Any, particles: int, seconds: float, seed: int, chart: bool, 
         count.next_to([x, -0.2, 0], DOWN, buff=0)
     left = VGroup(container, midline, wall, *dots, *counts)
     widest = entropy_lines(particles, particles // 2)  # the layout keeps room for the largest Ω and S
-    lines = [_math(d, tex, 1.0) for tex in widest] if formula else []
-    side = []
-    bars: list[Rectangle] = []
-    if chart:
-        graph, bars = _chart(d, particles)
-        _light(bars, k, theme)
-        side.append(graph)
-    stack = VGroup(*lines).arrange(DOWN, buff=0.22, aligned_edge=LEFT) if lines else None
-    _arrange(d, left, stack, side[0] if side else None)
-    figure = VGroup(left, *lines, *side)
+    lines = [_math(d, tex, 1.0) for tex in widest]
+    graph, bars = _chart(d, particles)
+    _light(bars, k, theme)
+    _arrange(d, left, VGroup(*lines).arrange(DOWN, buff=0.22, aligned_edge=LEFT), graph)
+    figure = VGroup(left, *lines, graph)
     cap = _caption(d, caption)
     if cap:
         cap.next_to(figure, DOWN, buff=0.45)
@@ -283,7 +264,7 @@ def box_entropy(d: Any, particles: int, seconds: float, seed: int, chart: bool, 
 
     rewrite(entropy_lines(particles, k))
     d.play(style.light_trace(container, theme, theme.text, run_time=d.t(0.8)))
-    _show(d, midline, *counts, *lines, *side, run_time=0.7)
+    _show(d, midline, *counts, *lines, graph, run_time=0.7)
     entrance = style.materialize(wall, run_time=d.t(0.5), seed=2)
     d.scene.add(wall)  # on its own, so lifting it takes it off the scene
     d.play(entrance)
@@ -304,10 +285,9 @@ def box_entropy(d: Any, particles: int, seconds: float, seed: int, chart: bool, 
         shown_k[0] = now
         for count, value in zip(counts, side_counts(particles, now)):
             _relabel(d, count, value, theme.text, scale)
-        if bars:
-            _light(bars, now, theme)
+        _light(bars, now, theme)
         rewrite(entropy_lines(particles, now))
 
     _run_clock(d, moving, seconds, step, seconds=seconds)
-    shown = [card, container, midline, *dots, *counts, *lines, *side]
+    shown = [card, container, midline, *dots, *counts, *lines, graph]
     _finish(d, shown, caption, cap)
