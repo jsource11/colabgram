@@ -1,0 +1,44 @@
+# colabgram v0.5.2 — topic library: Physics (2D)
+
+Builds on v0.5.1 (odd/tasks/colabgram-v0-5-1.md, merged in main a60390a, tag v0.5.1 local). Branch feat/colabgram-v0.5.2-physics.
+Same template format, `clg library`, Spanish narration (default edge voice es-MX-JorgeNeural), title intro-only and exit transitions from v0.5.1. Renders only one by one via the capped systemd scope (render-jobs skill).
+
+## Specs
+
+- S1 Source: the AnimG Physics topics; their descriptions are in odd/evidence/animg-physics.tsv (fetched 22/22, none truncated) and define what each topic must show (same concept and worked example unless ours is clearly better). Category `physics`; levels primary, middle, high_school, university (all already in LEVELS).
+- S2 Scope (user choice, verbatim label): "Igual pasarlos a 0.8.0" — quantum_superposition and maxwells_equations move to 0.8.0 even though their AnimG descriptions are 2D; v0.5.2 delivers the other 20 topics.
+- S3 Architecture as v0.5.0 S3: reusable parametric engines + YAML templates, narration in Spanish on every scene (v0.5.0 S4).
+- S4 Backgrounds as v0.5.1 S3: templates alternate `aurora` and `cyber`; other themes stay available.
+- S5 Out of scope (user choices, verbatim labels): v0.5.1 advisories "No, quedan en backlog"; moving odd/, .agents/, design/ to a private repo "Al cerrar v0.5.2".
+
+## Topics by engine (proposed)
+
+| Engine | Topics | Draws |
+|---|---|---|
+| `motion` (new) | gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion | bodies moving over time with attached vectors (v, F, p), traces, friction/no-friction, collisions, tangential release |
+| `motion` + `axes` | work_and_energy, simple_harmonic_oscillator, special_relativity | ramp with synced PE/KE bars; mass-spring with synced x(t), v(t) and phase ellipse; moving clock (geometry clock) + ruler contraction + gamma plot |
+| `wave` (new) | waves, sound_as_waves, wave_interference | transverse rope wave with labels, compressions/rarefactions arcs, two circular sources + double-slit screen pattern |
+| `field` (new) | electric_fields, magnets | field lines of charges/dipole and bar magnets, test charge force, attraction/repulsion |
+| `box` (new) | states_of_matter, entropy | particles in a container: vibrate/flow/random by state, heating transitions; spread from one side with microstate counter |
+| `apparatus` (new) | light_reflection, simple_machines, ohms_law | ray + mirror with normal and equal angles, curved mirror focus; lever, pulley, incline trade-off; water-pipe analogy, circuit, V-I line (axes) |
+
+## Tasks
+
+- T0 [S1, S3] core: `physics` category in library CATEGORIES + tests; README roadmap (0.5.2 = 20 topics, 3D and the 2 deferred topics in 0.8.0) — parent — pending
+- T1 [S1, S3, S4] `motion` engine + gravity, newtons_first_law, newtons_second_law, speed_vs_velocity, conservation_of_momentum, projectile_motion, circular_motion — worker — pending
+- T2 [S1, S3, S4] `motion` synced displays + work_and_energy, simple_harmonic_oscillator, special_relativity (depends on T1) — worker — pending
+- T3 [S1, S3, S4] `wave` engine + waves, sound_as_waves, wave_interference — worker — pending
+- T4 [S1, S3, S4] `field` engine + electric_fields, magnets — worker — pending
+- T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — pending
+- T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — pending
+- T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — pending
+- T8 [S1, S4] render all 20 one by one + visual review + fixes — parent + verify — pending
+- T9 docs (docs/library.md, README), version 0.5.2, native review; then S5 private-repo move — parent — pending
+
+Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the full suite): wave A T1, T3, T4; wave B T2, T5, T6.
+
+## Log
+
+- L1 (user, verbatim): "sigamos con el v0.5.2"
+- L2 (user choices) 3D topics: first "Pasarlos a 0.8.0 (recomendado)" on the premise that both need 3D; the fetched descriptions showed both are 2D in AnimG, the question was reopened and the user chose "Igual pasarlos a 0.8.0" -> S2. Private repo: "Al cerrar v0.5.2". Advisories: "No, quedan en backlog" -> S5.
+- L3 evidence: odd/evidence/animg-physics.tsv built from animg-library-urls.txt:54-75 (longest description string per page, HTML entities decoded).

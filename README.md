@@ -240,13 +240,14 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.5** topic library: narrated, editable topics, one category per release ([docs/library.md](docs/library.md))
   - **0.5.0** Math: engines + 34 topics
   - **0.5.1** Computer Science: 28 topics *(this release)*
-  - **0.5.2** Physics
+  - **0.5.2** Physics: 20 2D topics (quantum superposition and Maxwell's equations move to 0.8)
   - **0.5.3** Chemistry, Biology and Economics
-- **Motion upgrades** (version to be scheduled):
-  - real 3D: surfaces, solids and an orbiting camera
+- **0.6** neon terminal style, brand frame, new animations, shorts layout (opt-in per video)
+- **0.7** `colabgram generate "prompt"`: LLM writes a validated script
+- **0.8** Motion upgrades:
+  - real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
   - continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh
   - finer timing control: per-step pacing and holds closer to hand-made animation
-- **0.6** `colabgram generate "prompt"`: LLM writes a validated script
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 
 ## Contributing

@@ -32,7 +32,7 @@ clg library new percentage --force  # overwrite an existing file
 
 | Option | What it does |
 |---|---|
-| `--category`, `-c` | only this category: `math`, `cs` (Computer Science) |
+| `--category`, `-c` | only this category: `math`, `cs` (Computer Science), `physics` |
 | `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university`, `software_engineer` |
 | `--force` | (`library new`) overwrite an existing file |
 
@@ -49,7 +49,7 @@ place_value              math     primary      Valor posicional: unidades, decen
 shapes_symmetry          math     primary      Formas y simetría
 ```
 
-Topics are ordered by category (`math`, then `cs`), then level (`primary`, `middle`,
+Topics are ordered by category (`math`, then `cs`, then `physics`), then level (`primary`, `middle`,
 `high_school`, `university`, `software_engineer`), then id. `clg library` without filters prints all 34 (full list in
 [Math topics](#math-topics)).
 
@@ -163,7 +163,7 @@ scenes:
 
 | `topic:` key | Value |
 |---|---|
-| `category` | `math` or `cs` (must match the folder the file is in) |
+| `category` | `math`, `cs` or `physics` (must match the folder the file is in) |
 | `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (AnimG's audiences; Computer Science uses `software_engineer` instead of `university`) |
 | `title` | Spanish title shown by `clg library` |
 | `description` | what the topic shows |
