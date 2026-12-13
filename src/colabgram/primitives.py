@@ -270,6 +270,7 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
 EXTENSIONS = (
     "fx", "neural", "numberline", "grid", "axes", "plane", "geometry", "tree",
     "array", "graph", "flow", "bits", "stack",
+    "motion", "wave", "field", "box", "apparatus",
 )
 
 
