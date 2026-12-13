@@ -321,9 +321,9 @@ def stack_fib(d: Any, n: int, memo: bool, caption: str | None) -> None:
         anims = [entrance]
         if kind == HIT:  # the answer is read from the cache: its cell lights up
             anims.append(_pulse(cells[k], 1.15))
-        elif kind == REPEAT:
-            anims.append(_pulse(rings[i], 1.2))
         d.play(*anims, run_time=0.45)
+        if kind == REPEAT:  # after its entrance: a pulse built on the hidden ring would keep it hidden
+            d.play(_pulse(rings[i], 1.2), run_time=0.35)
     for j in returns[done:]:  # the recursion unwinds
         give_back(j)
     _show(d, badge, 0.8, seed=6)

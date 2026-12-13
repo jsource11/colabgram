@@ -430,6 +430,25 @@ def test_memo_tree_fills_the_cache(layout_director):
     assert "memo" in final
 
 
+def test_naive_tree_highlights_every_repeated_subproblem(layout_director):
+    """Repeated calls keep a visible accent ring once their entrance and pulse are over."""
+    from manim import Circle
+
+    from colabgram.stack.spec import REPEAT, fib_calls
+    from colabgram.themes import get_theme
+
+    d, _, _, _, _ = _run(layout_director, "stack_fib", {"n": 5}, "landscape")
+    nodes, _ = fib_calls(5, False)
+    rings = [m for m in d.stage.get_family() if isinstance(m, Circle)]
+    assert len(rings) == len(nodes)
+    accent = get_theme("aurora").accent.lower()
+    repeats = [ring for ring, (*_, kind) in zip(rings, nodes) if kind == REPEAT]
+    assert len(repeats) == 9
+    for ring in repeats:
+        assert ring.get_stroke_opacity() > 0.5
+        assert ring.get_stroke_color().to_hex().lower() == accent
+
+
 def test_dp_table_ends_with_every_value(layout_director):
     _, _, shown, _, _ = _run(layout_director, "stack_dp", {"n": 10}, "landscape")
     final = [t for t, _ in shown[-1].fonts]
