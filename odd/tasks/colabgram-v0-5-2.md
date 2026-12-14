@@ -33,7 +33,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — done (97be4b3), 3/3 renders
 - T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — done (20/20 rendered)
 - T8 [S1, S4] render all 20 one by one + visual review + fixes — parent + verify — done (c530c4a, b4501ba, 355ffc3)
-- T9 docs (docs/library.md, README), version 0.5.2, native review; then S5 private-repo move — parent — pending
+- T9 docs (docs/library.md, README), version 0.5.2, native review; then S5 private-repo move — parent — done (5fe6aed, 37520ec, 355ffc3; review-80901b50625f2e4d; S5 deferred by user)
 
 Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the full suite): wave A T1, T3, T4; wave B T2, T5, T6.
 
@@ -55,3 +55,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L14 T8 d: axes x_label/y_label b4501ba (177 axes tests, Math templates identical in a differential check), names in ohms_law (V, I) and special_relativity (v/c, gamma) + README badge 355ffc3. Re-render: axis names visible, ruler label L beside the contracted ruler. T8 done.
 - L15 native review of 4852a266..HEAD (axes x_label/y_label, item 3): approved and closed, review-80901b50625f2e4d (lenses risk, reliability; 2 model runs; no findings). Private-repo move (user): "Postergarlo"; public-repo handling: "omitir por ahora" -> S5 move deferred past v0.5.2.
 - L16 independent verify (item 3) of b4501ba~1..ebb54d1: pass. 16 template sets x 3 formats (76 scenes, every axes* user in math, cs, physics) identical without names; params and 69 error messages identical except the expected x_label/y_label additions; names validated and drawn as documented; 293 tests passed.
+- L17 full fast suite: 3046 passed, 3 failed in tests/test_tree.py (a test stub of axes _frame lacked the new x_name/y_name kwargs; production code fine). Stub fixed ca7b4a4; the 3 cases pass. Every other test passed in the same full run. T9 done; S5 private-repo move deferred by the user.
