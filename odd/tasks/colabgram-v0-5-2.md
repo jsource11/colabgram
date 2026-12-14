@@ -32,7 +32,7 @@ Same template format, `clg library`, Spanish narration (default edge voice es-MX
 - T5 [S1, S3, S4] `box` engine + states_of_matter, entropy — worker — done (800be8b, df3aeb3), 2/2 renders
 - T6 [S1, S3, S4] `apparatus` engine + light_reflection, simple_machines, ohms_law — worker — done (97be4b3), 3/3 renders
 - T7 [S1] early render: one template per engine as soon as its worker returns; visual check — parent — done (20/20 rendered)
-- T8 [S1, S4] render all 20 one by one + visual review + fixes — parent + verify — pending
+- T8 [S1, S4] render all 20 one by one + visual review + fixes — parent + verify — done (c530c4a, b4501ba, 355ffc3)
 - T9 docs (docs/library.md, README), version 0.5.2, native review; then S5 private-repo move — parent — pending
 
 Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the full suite): wave A T1, T3, T4; wave B T2, T5, T6.
@@ -52,3 +52,4 @@ Waves (v0.5.1 L5: workers in waves of 3, focused tests only, parent runs the ful
 - L11 T2 renders 3/3 pass and match AnimG (ramp with PE/KE/total bars constant at 98 J; spring with synced x(t), v(t), phase ellipse, 4x mass doubles T; relativity clocks 12 s vs 7.2 s at 0.8c, ruler 0.6 m, gamma curve to 7.09 at 0.99c). For T8: gamma plot axes read x/y (same axes limitation as ohms_law); moving-ruler label L sits far from the contracted ruler. T5 cleanup df3aeb3 (75 tests).
 - L12 T5 renders 2/2 pass and match AnimG (solid lattice vibrating, liquid sliding, gas bouncing, heating with thermometer; entropy spreading with live counts, Omega bars and S, 4/12/30 particles). T7 done: 20/20 topics rendered once (landscape draft). T8 cosmetic list: (a) newtons_first_law braking car too small to see the passenger lurch; (b) special_relativity moving-ruler label L far from the contracted ruler; (c) wave_interference 'dsinθ' needs a space; (d) open question for the user: axis names on the V-I and gamma plots need a new axes option (shared engine).
 - L13 T8 a-c c530c4a (724 focused per worker); re-render: newtons_first_law car clearly visible with passenger, wave_interference reads d·sinθ = mλ. Version 0.5.2 37520ec; library.md 5fe6aed. Item d (axes names) in progress; special_relativity re-render waits for it.
+- L14 T8 d: axes x_label/y_label b4501ba (177 axes tests, Math templates identical in a differential check), names in ohms_law (V, I) and special_relativity (v/c, gamma) + README badge 355ffc3. Re-render: axis names visible, ruler label L beside the contracted ruler. T8 done.
