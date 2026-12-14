@@ -1101,8 +1101,8 @@ def test_axes_without_x_tick_numbers_place_curve_names_as_before(fmt, layout_dir
 
     frame = axes_handlers._frame
 
-    def bare(d, plane, grid=True, names=True):  # the same frame without its x axis numbers
-        scenery, lines = frame(d, plane, grid, names)
+    def bare(d, plane, grid=True, names=True, **axis_names):  # the same frame without its x axis numbers
+        scenery, lines = frame(d, plane, grid, names, **axis_names)
         y = plane.p(plane.ax, plane.ay)[1]
         for t in [m for m in scenery.get_family() if isinstance(m, Text) and y - 0.15 < m.get_top()[1] < y - 0.05]:
             for group in scenery.get_family():
