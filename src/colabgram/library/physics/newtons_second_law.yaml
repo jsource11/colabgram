@@ -1,0 +1,40 @@
+topic:
+  category: physics
+  level: middle
+  title: "Segunda ley de Newton"
+  description: "F = m·a: la misma fuerza empuja tres bloques de distinta masa sobre una superficie sin fricción; el más pesado acelera menos y el más ligero, más. Ejemplos numéricos con a = F/m."
+  source: physics_middle_newtons_second_law_newton_s_second_law_f_ma
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Segunda ley de Newton", subtitle: "F = m · a" }
+    say: "Si empujas un carrito vacío y uno lleno con la misma fuerza, ¿cuál acelera más? La segunda ley de Newton lo responde con una fórmula."
+  - equation:
+      tex: "F = m\\,a"
+      caption: "Fuerza neta = masa × aceleración"
+    say: "La fuerza neta sobre un cuerpo es igual a su masa por su aceleración. F igual a m por a."
+  - motion_track:
+      lanes:
+        - { mass: 1, force: 8, label: "1 kg" }
+        - { mass: 2, force: 8, label: "2 kg" }
+        - { mass: 4, force: 8, label: "4 kg" }
+      seconds: 2
+      caption: "Misma fuerza: más masa, menos aceleración"
+    say: "Tres bloques sobre una superficie sin fricción, de uno, dos y cuatro kilos. Los empujamos con la misma fuerza, ocho newtons. El de un kilo acelera a ocho metros por segundo al cuadrado, el de dos kilos a cuatro, y el de cuatro kilos solo a dos."
+  - equation:
+      tex: "a = \\frac{F}{m} = \\frac{8\\ \\mathrm{N}}{2\\ \\mathrm{kg}} = 4\\ \\mathrm{m/s^2}"
+      caption: "Despejamos la aceleración"
+    say: "Despejando, la aceleración es la fuerza dividida entre la masa. Ocho newtons entre dos kilos dan cuatro metros por segundo al cuadrado."
+  - motion_track:
+      lanes:
+        - { mass: 2, force: 4, label: "4 N" }
+        - { mass: 2, force: 8, label: "8 N" }
+      seconds: 2
+      caption: "Misma masa: el doble de fuerza, el doble de aceleración"
+    say: "Ahora dos bloques iguales de dos kilos. Uno recibe cuatro newtons y el otro ocho. Con el doble de fuerza, la aceleración también es el doble."
+  - bullets:
+      - "F = m · a"
+      - "Más masa, menos aceleración"
+      - "Más fuerza, más aceleración"
+    say: "En resumen: la fuerza es masa por aceleración. Con la misma fuerza, más masa significa menos aceleración; y con la misma masa, más fuerza significa más aceleración."

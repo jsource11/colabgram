@@ -78,7 +78,7 @@ def test_loader_reads_a_valid_template(tmp_path):
     ("old", "new", "message"),
     [
         ("topic:\n  category: math\n", "topic:\n  category: art\n",
-         "un_tema.yaml: unknown category 'art'; valid: math, cs"),
+         "un_tema.yaml: unknown category 'art'; valid: math, cs, physics"),
         ("level: middle", "level: phd",
          "un_tema.yaml: unknown level 'phd'; valid: primary, middle, high_school, university, software_engineer"),
         ('  title: "Un tema"\n', "", "un_tema.yaml: topic is missing 'title'"),
@@ -131,7 +131,7 @@ def test_library_filters_by_category_and_level():
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["--category", "art"], "error: unknown category 'art'; valid: math, cs\n"),
+        (["--category", "art"], "error: unknown category 'art'; valid: math, cs, physics\n"),
         (["--level", "phd"],
          "error: unknown level 'phd'; valid: primary, middle, high_school, university, software_engineer\n"),
     ],
@@ -199,7 +199,7 @@ def test_existing_cli_commands_unchanged():
 
 
 def test_cs_category_and_software_engineer_level_are_known_in_order():
-    assert CATEGORIES == ("math", "cs")
+    assert CATEGORIES[:2] == ("math", "cs")
     assert LEVELS == ("primary", "middle", "high_school", "university", "software_engineer")
 
 
@@ -217,7 +217,31 @@ def test_topics_filter_by_cs_and_software_engineer():
     assert all(t.category == "cs" for t in cs.values())
     assert all(t.level == "software_engineer" for t in topics(level="software_engineer").values())
     math = topics(category="math")
-    assert list(topics()) == [*math, *cs]  # math first, then cs, each in level order
+    physics = topics(category="physics")
+    assert list(topics()) == [*math, *cs, *physics]  # math, cs, physics, each in level order
+
+
+# --- v0.5.2: Physics category ---------------------------------------------------------
+
+
+def test_physics_category_follows_math_and_cs():
+    assert CATEGORIES == ("math", "cs", "physics")
+
+
+def test_loader_accepts_a_physics_university_template(tmp_path):
+    folder = tmp_path / "physics"
+    folder.mkdir()
+    text = VALID.replace("category: math", "category: physics").replace("level: middle", "level: university")
+    assert text != VALID
+    topic = load_topic_file(write(folder, text))
+    assert (topic.category, topic.level) == ("physics", "university")
+
+
+def test_library_cli_filters_physics_without_error():
+    result = runner.invoke(app, ["library", "-c", "physics"])
+    assert result.exit_code == 0
+    assert result.stderr == ""
+    assert all(" physics " in line for line in result.stdout.splitlines())
 
 
 @pytest.mark.parametrize("args", [["--category", "cs"], ["-c", "cs", "-l", "software_engineer"]])

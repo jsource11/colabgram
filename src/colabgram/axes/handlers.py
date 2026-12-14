@@ -163,8 +163,10 @@ def _ticks(lo: float, hi: float, length: float) -> list[float]:
     return [k * step for k in range(first, math.floor(hi / step + 1e-9) + 1)]
 
 
-def _frame(d: Any, plane: _Plane, grid: bool = True, names: bool = True) -> tuple[VGroup, VGroup]:
-    """(scenery, axis lines): grid, ticks and numbers; the two axes drawn by the light pen."""
+def _frame(d: Any, plane: _Plane, grid: bool = True, names: bool = True,
+           x_name: str = "x", y_name: str = "y") -> tuple[VGroup, VGroup]:
+    """(scenery, axis lines): grid, ticks and numbers; the two axes drawn by the light pen.
+    ``names``: name the axes ``x_name`` and ``y_name`` (mathtext), the last two parts of the scenery."""
     theme = d.theme
     xs = _ticks(plane.x0, plane.x1, plane.sx * (plane.x1 - plane.x0))
     ys = _ticks(plane.y0, plane.y1, plane.sy * (plane.y1 - plane.y0))
@@ -196,11 +198,11 @@ def _frame(d: Any, plane: _Plane, grid: bool = True, names: bool = True) -> tupl
             part.set_stroke(theme.text, width=1.6, opacity=0.7)
     scenery.add(marks)
     if names:
-        x_name, _ = build_equation("x", theme.text, [], theme.accent, scale=0.55)
-        y_name, _ = build_equation("y", theme.text, [], theme.accent, scale=0.55)
-        x_name.next_to(x_axis.get_end(), UP + LEFT, buff=0.08)
-        y_name.next_to(y_axis.get_end(), RIGHT, buff=0.12).shift(DOWN * 0.1)
-        scenery.add(x_name, y_name)
+        x_tag, _ = build_equation(x_name, theme.text, [], theme.accent, scale=0.55)
+        y_tag, _ = build_equation(y_name, theme.text, [], theme.accent, scale=0.55)
+        x_tag.next_to(x_axis.get_end(), UP + LEFT, buff=0.08)
+        y_tag.next_to(y_axis.get_end(), RIGHT, buff=0.12).shift(DOWN * 0.1)
+        scenery.add(x_tag, y_tag)
     return scenery, axes
 
 
@@ -458,6 +460,8 @@ def axes(
     inverse_label: str | None,
     x_range: list[float],
     y_range: list[float] | None,
+    x_label: str | None,
+    y_label: str | None,
     caption: str | None,
 ) -> None:
     d.clear_stage()
@@ -466,7 +470,7 @@ def axes(
                           "points": points, "mirror": mirror})
     box, cap = _layout(d, caption)
     plane = _Plane(xr, yr, box, equal=mirror or not curves)
-    scenery, lines = _frame(d, plane, grid)
+    scenery, lines = _frame(d, plane, grid, x_name=x_label or "x", y_name=y_label or "y")
     _enter_frame(d, scenery, lines)
     stage = VGroup(scenery, lines)
 

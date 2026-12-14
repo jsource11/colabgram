@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: middle
+  title: "Primera ley de Newton"
+  description: "La inercia: una bola que rueda se detiene por la fricción, pero sin fricción sigue para siempre a velocidad constante. Un coche frena y el pasajero sigue hacia delante. Sin fuerza neta no cambia el movimiento."
+  source: physics_middle_newtons_first_law_newton_s_first_law_inertia
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Primera ley de Newton", subtitle: "La inercia" }
+    say: "¿Por qué una bola que rueda acaba deteniéndose? La respuesta es la primera ley de Newton: la ley de la inercia."
+  - text: "Un cuerpo en reposo sigue en reposo, y un cuerpo en movimiento sigue moviéndose en línea recta a velocidad constante, mientras no actúe sobre él una fuerza neta."
+    say: "Un cuerpo en reposo sigue en reposo, y un cuerpo en movimiento sigue moviéndose en línea recta y a velocidad constante, a menos que una fuerza neta lo cambie."
+  - motion_track:
+      lanes:
+        - { v0: 3, friction: 0.2, body: ball, label: "con fricción" }
+        - { v0: 3, body: ball, label: "sin fricción" }
+      seconds: 4
+      caption: "Sin fricción, la bola nunca se detiene"
+    say: "Dos bolas salen a tres metros por segundo. Arriba, la fricción del suelo empuja hacia atrás y la frena hasta pararla. Abajo no hay fricción: las marcas quedan igual de separadas, porque la bola sigue a la misma velocidad para siempre."
+  - equation:
+      tex: "\\sum \\vec{F} = 0 \\Rightarrow \\vec{v} = \\mathrm{constante}"
+      caption: "Sin fuerza neta = sin cambio en el movimiento"
+    say: "Si la suma de las fuerzas es cero, la velocidad no cambia: ni su rapidez ni su dirección. Sin fuerza neta, no hay cambio en el movimiento."
+  - motion_track:
+      lanes:
+        - { v0: 10, friction: 0.7, body: car, label: "frenada" }
+      seconds: 2.5
+      caption: "El coche frena; el pasajero sigue hacia delante"
+    say: "Ahora un coche va a diez metros por segundo y frena de golpe. Los frenos detienen el coche, pero nada empuja hacia atrás al pasajero: por inercia, su cuerpo sigue hacia delante. Por eso usamos cinturón de seguridad."
+  - bullets:
+      - "La inercia mantiene el movimiento"
+      - "La fricción es una fuerza que frena"
+      - "Sin fuerza neta, la velocidad no cambia"
+    say: "En resumen: los cuerpos mantienen su movimiento por inercia. Lo que los frena es una fuerza, como la fricción. Y sin fuerza neta, la velocidad no cambia."

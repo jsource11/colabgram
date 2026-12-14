@@ -1,0 +1,45 @@
+topic:
+  category: physics
+  level: middle
+  title: "Máquinas simples"
+  description: "Una palanca con su punto de apoyo, un sistema de poleas y un plano inclinado levantan la misma carga: con cada uno basta una fuerza menor aplicada a lo largo de más distancia, y el trabajo es el mismo."
+  source: physics_middle_simple_machines_simple_machines
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Máquinas simples", subtitle: "Menos fuerza, más distancia" }
+    say: "Con una palanca, una polea o una rampa puedes levantar cosas muy pesadas. ¿Es magia? No: es un intercambio entre fuerza y distancia."
+  - text: "Trabajo = fuerza × distancia. Una máquina simple no ahorra trabajo: cambia una fuerza grande en poca distancia por una fuerza pequeña en mucha distancia."
+    say: "El trabajo es la fuerza por la distancia recorrida. Una máquina simple no ahorra trabajo: lo que hace es cambiar una fuerza grande aplicada en poca distancia por una fuerza pequeña aplicada en mucha distancia."
+  - apparatus_machine:
+      kind: lever
+      load: 300
+      advantage: 3
+      lift: 0.5
+      caption: "Palanca: el brazo largo pide menos fuerza"
+    say: "Primero, una palanca. La carga de trescientos newtons está cerca del punto de apoyo, y empujamos en el brazo que es tres veces más largo. Basta una fuerza de cien newtons, pero nuestro extremo baja tres veces más de lo que sube la carga: un metro y medio para subirla medio metro. Trescientos por cero coma cinco, y cien por uno coma cinco: ciento cincuenta julios en los dos casos."
+  - apparatus_machine:
+      kind: pulley
+      load: 400
+      advantage: 4
+      lift: 0.5
+      caption: "Poleas: cuatro tramos de cuerda, la cuarta parte de fuerza"
+    say: "Ahora, un sistema de poleas. La carga cuelga de cuatro tramos de cuerda, así que cada uno sostiene solo la cuarta parte del peso: tiramos con cien newtons en vez de cuatrocientos. A cambio, para subir la carga medio metro hay que tirar de dos metros de cuerda. El trabajo vuelve a ser el mismo: doscientos julios."
+  - apparatus_machine:
+      kind: incline
+      load: 300
+      advantage: 3
+      lift: 1
+      caption: "Plano inclinado: una rampa larga pide menos fuerza"
+    say: "Por último, un plano inclinado. Subir la caja de trescientos newtons un metro en vertical cuesta mucho. Con una rampa tres veces más larga que su altura, basta empujar con cien newtons a lo largo de tres metros. Otra vez, trescientos julios en los dos casos."
+  - equation:
+      tex: "P \\cdot h = F \\cdot d"
+      caption: "El trabajo sobre la carga es igual al trabajo del esfuerzo"
+    say: "En las tres máquinas se cumple lo mismo: el peso por la altura es igual a la fuerza por la distancia. Si la fuerza baja, la distancia sube en la misma proporción."
+  - bullets:
+      - "Palanca: brazo largo, menos fuerza"
+      - "Poleas: más tramos de cuerda, menos fuerza"
+      - "Rampa: más larga, menos fuerza"
+      - "Menos fuerza, más distancia: el mismo trabajo"
+    say: "En resumen: con la palanca, las poleas y el plano inclinado usamos menos fuerza a lo largo de más distancia. Ninguna máquina simple ahorra trabajo; solo nos lo pone más fácil."

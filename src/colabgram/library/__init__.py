@@ -25,7 +25,7 @@ from typing import Any
 from ..primitives import ScriptError
 from ..script import dump_script, normalize_script, read_script_data
 
-CATEGORIES = ("math", "cs")
+CATEGORIES = ("math", "cs", "physics")
 LEVELS = ("primary", "middle", "high_school", "university", "software_engineer")
 META_KEYS = ("category", "level", "title", "description", "source")
 LIBRARY_DIR = Path(__file__).resolve().parent

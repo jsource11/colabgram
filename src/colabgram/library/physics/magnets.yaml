@@ -1,0 +1,33 @@
+topic:
+  category: physics
+  level: primary
+  title: "Imanes"
+  description: "Dos imanes de barra muestran que los polos opuestos se atraen (N con S) y los iguales se repelen (N con N, S con S); las líneas de campo curvas dejan ver la fuerza invisible, sin matemáticas."
+  source: physics_primary_magnets_magnets_magnetic_fields
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Imanes", subtitle: "Polos que se atraen y se repelen" }
+    say: "¿Por qué un imán se pega a otro, y a veces se escapa? ¡Vamos a ver la fuerza invisible de los imanes!"
+  - field_magnets:
+      facing: single
+      caption: "Las líneas salen del polo N y llegan al polo S"
+    say: "Este es un imán de barra. Tiene dos polos: el norte, N, y el sur, S. Las líneas curvas muestran su campo magnético: salen del polo norte, dan la vuelta y llegan al polo sur."
+  - field_magnets:
+      facing: ns
+      caption: "N y S: polos opuestos se atraen"
+    say: "Ahora acercamos dos imanes con el polo norte frente al polo sur. Las líneas van directo de un imán al otro, y los imanes se atraen hasta juntarse."
+  - field_magnets:
+      facing: nn
+      caption: "N y N: polos iguales se repelen"
+    say: "¿Y si ponemos norte frente a norte? Las líneas se doblan y se apartan, como si se empujaran. Los imanes se repelen y se alejan."
+  - field_magnets:
+      facing: ss
+      caption: "S y S: también se repelen"
+    say: "Lo mismo pasa con sur frente a sur. Polos iguales siempre se repelen."
+  - bullets:
+      - "Cada imán tiene un polo N y un polo S"
+      - "Polos opuestos se atraen"
+      - "Polos iguales se repelen"
+    say: "Recuerda: cada imán tiene un polo norte y un polo sur. Los polos opuestos se atraen, y los polos iguales se repelen."

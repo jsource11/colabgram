@@ -1,0 +1,49 @@
+topic:
+  category: physics
+  level: university
+  title: "Relatividad especial"
+  description: "Dilatación del tiempo con dos relojes, uno en reposo y otro a gran velocidad: el que se mueve marcha más lento. Contracción de la longitud: una regla se acorta en la dirección del movimiento. El factor de Lorentz γ crece sin límite cuando v se acerca a c."
+  source: physics_university_special_relativity_special_relativity
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Relatividad especial", subtitle: "Tiempo y espacio en movimiento" }
+    say: "¿Qué le pasa a un reloj que viaja casi a la velocidad de la luz? Einstein descubrió que el tiempo y el espacio no son iguales para todos."
+  - text: "La luz viaja a la misma velocidad c para cualquier observador. Para que eso se cumpla, el tiempo y las longitudes deben cambiar con el movimiento."
+    say: "El punto de partida es sorprendente: la luz viaja a la misma velocidad c para cualquier observador, se mueva como se mueva. Para que eso se cumpla, el tiempo y las longitudes tienen que cambiar."
+  - equation:
+      tex: "\\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}"
+      caption: "El factor de Lorentz"
+    say: "Todo depende del factor de Lorentz, gamma: uno entre la raíz de uno menos v al cuadrado sobre c al cuadrado. A velocidades normales vale prácticamente uno."
+  - motion_relativity:
+      speed: 0.8
+      effect: time
+      caption: "El reloj que se mueve va más lento"
+    say: "Dos relojes iguales: uno en reposo y otro viajando al ochenta por ciento de la velocidad de la luz. Gamma vale uno coma sesenta y siete. Cuando el reloj en reposo marca doce segundos, el que se mueve solo marca siete coma dos: el tiempo se dilata."
+  - motion_relativity:
+      speed: 0.8
+      effect: length
+      caption: "La regla que se mueve se acorta"
+    say: "Ahora dos reglas de un metro. La que se mueve se acorta en la dirección del movimiento: mide uno entre gamma, es decir, sesenta centímetros. Es la contracción de la longitud."
+  - axes:
+      curves: ["1/sqrt(1 - x**2)"]
+      labels: ["\\gamma"]
+      points: [[0.8, 1.67], [0.99, 7.09]]
+      x_range: [0, 0.99]
+      y_range: [0, 8]
+      x_label: "v/c"
+      y_label: "\\gamma"
+      caption: "γ crece sin límite cuando v/c se acerca a 1"
+    say: "En el eje horizontal está la velocidad como fracción de c. Gamma casi no cambia a velocidades bajas, pero cuando v se acerca a c se dispara: a cero coma ocho vale uno coma sesenta y siete, y a cero coma noventa y nueve ya vale siete. En c sería infinito, por eso nada con masa la alcanza."
+  - motion_relativity:
+      speed: 0.99
+      effect: both
+      caption: "A 0.99c, γ vale casi 7"
+    say: "Al noventa y nueve por ciento de c los dos efectos son enormes: mientras el reloj en reposo marca doce segundos, el que viaja marca menos de dos, y la regla mide apenas catorce centímetros."
+  - bullets:
+      - "Un reloj en movimiento marcha más lento"
+      - "Una regla en movimiento se acorta"
+      - "Ambos efectos los da γ = 1/√(1 − v²/c²)"
+      - "γ crece sin límite al acercarse a c"
+    say: "En resumen: un reloj en movimiento marcha más lento, una regla en movimiento se acorta, ambos efectos los controla el factor gamma, y gamma crece sin límite cuando la velocidad se acerca a la de la luz."

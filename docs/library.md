@@ -15,7 +15,8 @@ in most cases, the same worked example. ColabGram improves on it:
 - **Editable**: a topic is a script, not a closed video. Change numbers, text, theme or
   voice and render your own version.
 
-v0.5.0 ships the 34 **Math** topics, built on six parametric engines (see [Engines](#engines)).
+v0.5.0 ships the 34 **Math** topics, v0.5.1 the 28 **Computer Science** topics and v0.5.2 the
+20 **Physics** topics, 82 in all, built on reusable parametric engines (see [Engines](#engines)).
 
 ## Commands
 
@@ -32,7 +33,7 @@ clg library new percentage --force  # overwrite an existing file
 
 | Option | What it does |
 |---|---|
-| `--category`, `-c` | only this category: `math`, `cs` (Computer Science) |
+| `--category`, `-c` | only this category: `math`, `cs` (Computer Science), `physics` |
 | `--level`, `-l` | only this level: `primary`, `middle`, `high_school`, `university`, `software_engineer` |
 | `--force` | (`library new`) overwrite an existing file |
 
@@ -47,11 +48,19 @@ multiplication_groups    math     primary      La multiplicación como grupos ig
 perimeter_area           math     primary      Perímetro y área
 place_value              math     primary      Valor posicional: unidades, decenas y centenas
 shapes_symmetry          math     primary      Formas y simetría
+binary_numbers           cs       primary      Números binarios con interruptores de luz
+simple_algorithm         cs       primary      Algoritmos: instrucciones paso a paso
+what_is_a_computer       cs       primary      ¿Qué es una computadora?
+gravity                  physics  primary      La gravedad
+light_reflection         physics  primary      La reflexión de la luz
+magnets                  physics  primary      Imanes
+sound_as_waves           physics  primary      El sonido es una onda
 ```
 
-Topics are ordered by category (`math`, then `cs`), then level (`primary`, `middle`,
-`high_school`, `university`, `software_engineer`), then id. `clg library` without filters prints all 34 (full list in
-[Math topics](#math-topics)).
+Topics are ordered by category (`math`, then `cs`, then `physics`), then level (`primary`, `middle`,
+`high_school`, `university`, `software_engineer`), then id. `clg library` without filters prints all 82 (full lists in
+[Math topics](#math-topics), [Computer Science topics](#computer-science-topics-v051) and
+[Physics topics](#physics-topics-v052)).
 
 Copying a topic, then checking and rendering the copy:
 
@@ -121,8 +130,8 @@ Run `clg check <file>` after editing: errors name the scene and the parameter.
 from colabgram import Video
 from colabgram.library import topics, get_topic
 
-len(topics())                     # 34
-len(topics(level="primary"))      # 8
+len(topics())                     # 82
+len(topics(level="primary"))      # 15
 topics(category="math", level="university").keys()   # the 10 university topics
 
 get_topic("pythagorean_theorem").title    # 'El teorema de Pitágoras'
@@ -163,7 +172,7 @@ scenes:
 
 | `topic:` key | Value |
 |---|---|
-| `category` | `math` or `cs` (must match the folder the file is in) |
+| `category` | `math`, `cs` or `physics` (must match the folder the file is in) |
 | `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (AnimG's audiences; Computer Science uses `software_engineer` instead of `university`) |
 | `title` | Spanish title shown by `clg library` |
 | `description` | what the topic shows |
@@ -249,6 +258,34 @@ The 34 topics of v0.5.0, as listed by `clg library`:
 | `tcp_handshake` | `software_engineer` | TCP: saludo de tres vías |
 | `transformer_attention` | `software_engineer` | Autoatención en un Transformer |
 
+## Physics topics (v0.5.2)
+
+`clg library --category physics` lists the 20 2D topics. AnimG's other two Physics topics,
+`quantum_superposition` and `maxwells_equations`, move to 0.8.0.
+
+| id | level | title |
+|---|---|---|
+| `gravity` | `primary` | La gravedad |
+| `light_reflection` | `primary` | La reflexión de la luz |
+| `magnets` | `primary` | Imanes |
+| `sound_as_waves` | `primary` | El sonido es una onda |
+| `newtons_first_law` | `middle` | Primera ley de Newton |
+| `newtons_second_law` | `middle` | Segunda ley de Newton |
+| `simple_machines` | `middle` | Máquinas simples |
+| `speed_vs_velocity` | `middle` | Rapidez y velocidad |
+| `states_of_matter` | `middle` | Estados de la materia |
+| `waves` | `middle` | Ondas: sus propiedades |
+| `circular_motion` | `high_school` | Movimiento circular |
+| `conservation_of_momentum` | `high_school` | Conservación del momento |
+| `electric_fields` | `high_school` | Campos eléctricos |
+| `ohms_law` | `high_school` | Ley de Ohm |
+| `projectile_motion` | `high_school` | Tiro parabólico |
+| `work_and_energy` | `high_school` | Trabajo y energía |
+| `entropy` | `university` | Entropía |
+| `simple_harmonic_oscillator` | `university` | Oscilador armónico simple |
+| `special_relativity` | `university` | Relatividad especial |
+| `wave_interference` | `university` | Interferencia de ondas: la doble rendija |
+
 ## Engines
 
 The topics are built from reusable parametric engines, usable in your own scripts too
@@ -267,6 +304,11 @@ The topics are built from reusable parametric engines, usable in your own script
 | `flow` | flowcharts, input→process→output, function machines, client/server sequence diagrams | [engines/flow.md](engines/flow.md) |
 | `bits` | binary switches, logic gates with truth tables, RSA step by step | [engines/bits.md](engines/bits.md) |
 | `stack` | call stacks, Fibonacci call trees with memoization, DP tables | [engines/stack.md](engines/stack.md) |
+| `motion` | falling, pushed and colliding bodies with v, F and p vectors, projectiles, circular motion; synced energy bars, x(t)/v(t)/phase panels, moving clocks and rulers | [engines/motion.md](engines/motion.md) |
+| `wave` | transverse rope waves, sound as compressions and rarefactions, two-source interference, double slit | [engines/wave.md](engines/wave.md) |
+| `field` | electric field lines of charges and dipoles with a test charge, bar magnets attracting and repelling | [engines/field.md](engines/field.md) |
+| `box` | particles in a container: states of matter and heating changes, entropy and microstates | [engines/box.md](engines/box.md) |
+| `apparatus` | mirrors and rays, lever, pulley and incline, water-pipe analogy and circuit for Ohm's law | [engines/apparatus.md](engines/apparatus.md) |
 | `network`, `backprop`, `attention` (neural) | neural networks, gradient flow, self-attention heatmaps | [neural.md](neural.md) |
 
 ## Roadmap
@@ -274,6 +316,7 @@ The topics are built from reusable parametric engines, usable in your own script
 The library grows one AnimG category per release:
 
 - **0.5.0** Math: engines + 34 topics
-- **0.5.1** Computer Science: 5 new engines + 28 topics *(this release)*
-- **0.5.2** Physics
+- **0.5.1** Computer Science: 5 new engines + 28 topics
+- **0.5.2** Physics: 5 new engines + 20 2D topics *(this release)*; `quantum_superposition` and
+  `maxwells_equations` move to 0.8.0
 - **0.5.3** Chemistry, Biology and Economics

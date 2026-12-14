@@ -1,0 +1,43 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Conservación del momento"
+  description: "Dos choques sobre una superficie sin fricción: en el elástico la bola 1 se detiene y la 2 sigue; en el inelástico las bolas quedan pegadas. Los vectores de momento p = m·v antes y después muestran que el total se conserva."
+  source: physics_high_school_conservation_of_momentum_conservation_of_momentum
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Conservación del momento", subtitle: "p = m · v" }
+    say: "Cuando dos bolas de billar chocan, algo se conserva siempre: el momento lineal total. Veamos qué es y cómo se reparte."
+  - equation:
+      tex: "\\vec{p} = m\\,\\vec{v}"
+      caption: "Momento lineal: masa por velocidad"
+    say: "El momento lineal es la masa por la velocidad. Es un vector: apunta hacia donde se mueve el cuerpo."
+  - motion_collide:
+      kind: elastic
+      masses: [1, 1]
+      velocities: [2, 0]
+      caption: "Choque elástico: la bola 1 se detiene y la 2 sigue"
+    say: "Choque elástico entre dos bolas iguales de un kilo. La bola uno llega a dos metros por segundo y la dos está quieta. Tras el choque, la bola uno se detiene y la dos sale con toda su velocidad. El momento total, dos kilos por metro por segundo, es el mismo antes y después."
+  - motion_collide:
+      kind: inelastic
+      masses: [1, 1]
+      velocities: [2, 0]
+      caption: "Choque inelástico: las bolas quedan pegadas"
+    say: "Ahora un choque inelástico: las bolas quedan pegadas. Juntas tienen el doble de masa, así que se mueven a la mitad de velocidad, un metro por segundo. El momento total sigue siendo dos."
+  - equation:
+      tex: "m_1 v_1 + m_2 v_2 = m_1 v_1' + m_2 v_2'"
+      caption: "Momento total antes = momento total después"
+    say: "Sin fuerzas externas, el momento total antes del choque es igual al momento total después. Eso es la conservación del momento."
+  - motion_collide:
+      kind: elastic
+      masses: [1, 3]
+      velocities: [4, 0]
+      caption: "Contra una bola más pesada, la primera rebota"
+    say: "Si la segunda bola es tres veces más pesada, la primera rebota hacia atrás a dos metros por segundo y la pesada avanza a dos. Menos uno por dos más tres por dos da cuatro: el mismo momento total."
+  - bullets:
+      - "p = m · v es un vector"
+      - "Elástico: rebotan; inelástico: se quedan pegados"
+      - "El momento total siempre se conserva"
+    say: "En resumen: el momento es masa por velocidad. En un choque elástico los cuerpos rebotan; en uno inelástico se quedan pegados. Y en los dos, el momento total se conserva."

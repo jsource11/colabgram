@@ -1,0 +1,35 @@
+topic:
+  category: physics
+  level: middle
+  title: "Rapidez y velocidad"
+  description: "Dos corredores recorren 400 m: A da una vuelta y vuelve a la salida (desplazamiento 0), B corre en línea recta (desplazamiento = distancia). La rapidez es un escalar; la velocidad es un vector porque tiene dirección."
+  source: physics_middle_speed_vs_velocity_speed_vs_velocity
+theme: cyber
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Rapidez y velocidad", subtitle: "Escalar contra vector" }
+    say: "En el día a día decimos rapidez y velocidad como si fueran lo mismo. En física no lo son. Veamos por qué."
+  - text: "La rapidez dice qué tan rápido te mueves. La velocidad dice además hacia dónde: es un vector, con tamaño y dirección."
+    say: "La rapidez solo dice qué tan rápido te mueves. La velocidad dice además hacia dónde: es un vector, con tamaño y dirección."
+  - motion_path:
+      paths:
+        - { shape: circle, distance: 400, label: "Corredora A" }
+        - { shape: line, distance: 400, label: "Corredor B" }
+      seconds: 80
+      caption: "Misma distancia, distinto desplazamiento"
+    say: "Dos corredores recorren cuatrocientos metros en ochenta segundos. La corredora A da una vuelta a la pista y termina en la salida; el corredor B corre en línea recta. Los dos recorren la misma distancia, pero el desplazamiento de A es cero y el de B es cuatrocientos metros."
+  - plane_vectors:
+      vectors: [[3, 0], [0, 3]]
+      labels: ["\\vec{v}_1", "\\vec{v}_2"]
+      caption: "Misma rapidez, distinta dirección: velocidades distintas"
+    say: "En la curva, la flecha de la velocidad de A cambia de dirección todo el tiempo, aunque su rapidez no cambie. Dos flechas del mismo tamaño pero con distinta dirección son velocidades distintas."
+  - equation:
+      tex: "\\mathrm{rapidez} = \\frac{\\mathrm{distancia}}{t} \\qquad |\\vec{v}_{media}| = \\frac{|\\Delta \\vec{x}|}{t}"
+      caption: "A: 5 m/s de rapidez y velocidad media 0; B: 5 m/s y 5 m/s"
+    say: "La rapidez es la distancia entre el tiempo; la velocidad media es el desplazamiento entre el tiempo. Los dos corren a cinco metros por segundo, pero la velocidad media de A es cero."
+  - bullets:
+      - "Distancia: todo el camino recorrido"
+      - "Desplazamiento: del inicio al final, en línea recta"
+      - "La dirección hace de la velocidad un vector"
+    say: "En resumen: la distancia es todo el camino; el desplazamiento va del inicio al final en línea recta. Y la dirección es lo que convierte a la velocidad en un vector."

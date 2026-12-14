@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: middle
+  title: "Estados de la materia"
+  description: "Partículas de colores representan los átomos y moléculas de un sólido, un líquido y un gas: en el sólido vibran apretadas en su sitio, en el líquido fluyen juntas y en el gas vuelan rápido y al azar. Al calentar, el sólido se funde y el líquido se evapora."
+  source: physics_middle_states_of_matter_states_of_matter
+theme: cyber
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "Estados de la materia", subtitle: "Sólido, líquido y gas" }
+    say: "El hielo, el agua y el vapor son la misma sustancia. ¿Qué cambia entre ellos? Miremos sus partículas."
+  - text: "Toda la materia está hecha de partículas diminutas que nunca dejan de moverse. Cuánto se mueven y qué tan juntas están decide si algo es sólido, líquido o gas."
+    say: "Toda la materia está hecha de partículas diminutas, átomos y moléculas, que nunca dejan de moverse. Cuánto se mueven y qué tan juntas están decide si algo es sólido, líquido o gas."
+  - box_states:
+      states: solid
+      caption: "Sólido: vibran en su sitio"
+    say: "En un sólido, las partículas están muy juntas, ordenadas en filas y unidas con fuerza. No pueden cambiar de lugar: solo vibran en su sitio. Por eso un sólido tiene forma propia."
+  - box_states:
+      states: liquid
+      caption: "Líquido: juntas, pero se deslizan"
+    say: "En un líquido, las partículas siguen juntas, pero ya no están fijas: se deslizan unas junto a otras. Por eso un líquido fluye y toma la forma del recipiente, sin cambiar su volumen."
+  - box_states:
+      states: gas
+      caption: "Gas: rápidas, separadas y al azar"
+    say: "En un gas, las partículas están muy separadas y vuelan rápido en todas direcciones, chocando con las paredes. Un gas llena todo el recipiente que lo contiene."
+  - box_states:
+      states: [solid, liquid, gas]
+      caption: "Al calentar: fusión y luego vaporización"
+    say: "Ahora calentemos. Con más energía, las partículas del sólido vibran cada vez más fuerte hasta que se sueltan: es la fusión, y el sólido se vuelve líquido. Si seguimos calentando, escapan del líquido y vuelan libres: es la vaporización, y el líquido se vuelve gas."
+  - bullets:
+      - "Sólido: vibran en su sitio"
+      - "Líquido: juntas, pero fluyen"
+      - "Gas: rápidas y separadas"
+      - "Calentar: sólido → líquido → gas"
+    say: "En resumen: en un sólido las partículas vibran en su sitio, en un líquido siguen juntas pero fluyen, y en un gas vuelan rápidas y separadas. Al calentar, la materia pasa de sólido a líquido y de líquido a gas."

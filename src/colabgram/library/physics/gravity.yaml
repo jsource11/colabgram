@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: primary
+  title: "La gravedad"
+  description: "Objetos de distinto peso se sueltan desde la misma altura y tocan el suelo a la vez: la gravedad hace caer todo igual de rápido. Lo pesado no cae antes."
+  source: physics_primary_gravity_gravity
+theme: aurora
+music: uplifting
+voice: edge
+scenes:
+  - title: { text: "La gravedad", subtitle: "¿Cae antes lo más pesado?" }
+    say: "Si sueltas una pelota pequeña y una bola muy pesada a la vez, ¿cuál llega antes al suelo? ¡Vamos a verlo!"
+  - text: "La gravedad es la fuerza con la que la Tierra atrae todas las cosas hacia el suelo. Por eso, todo lo que soltamos cae."
+    say: "La gravedad es la fuerza con la que la Tierra atrae todas las cosas hacia abajo. Por eso, cuando soltamos algo, cae."
+  - motion_drop:
+      masses: [1, 10]
+      labels: ["pelota 1 kg", "bola 10 kg"]
+      trace: false
+      caption: "Las dos llegan al suelo a la vez"
+    say: "Soltamos una pelota de un kilo y una bola de diez kilos desde cinco metros. Miren el reloj: las dos tocan el suelo al mismo tiempo, en un segundo."
+  - motion_drop:
+      masses: [0.2, 2, 8]
+      labels: ["manzana", "ladrillo", "sandía"]
+      caption: "Pesado o ligero, todo cae igual de rápido"
+    say: "Probemos con una manzana, un ladrillo y una sandía. Los círculos marcan dónde estaba cada uno a intervalos iguales de tiempo. Están siempre a la misma altura, y cada vez más separados: todos caen cada vez más rápido, y juntos."
+  - motion_drop:
+      masses: [1, 10]
+      labels: ["pelota 1 kg", "bola 10 kg"]
+      g: 1.6
+      caption: "En la Luna caen más despacio, pero también juntas"
+    say: "En la Luna la gravedad es más débil. Las cosas caen más despacio, pero la pelota y la bola siguen llegando juntas."
+  - bullets:
+      - "La gravedad atrae todo hacia abajo"
+      - "Lo pesado no cae más rápido"
+      - "Sin aire, una pluma cae igual que un martillo"
+    say: "Recuerda: la gravedad atrae todo hacia abajo, y lo pesado no cae más rápido que lo ligero. Si no hubiera aire, ¡hasta una pluma caería tan rápido como un martillo!"

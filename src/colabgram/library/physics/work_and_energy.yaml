@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Trabajo y energía"
+  description: "Una pelota a una altura h rueda por una rampa: su energía potencial gravitatoria se convierte en energía cinética. Unas barras sincronizadas muestran cómo baja la potencial y sube la cinética mientras la energía mecánica total se mantiene constante."
+  source: physics_high_school_work_and_energy_work_energy_potential_kinetic
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Trabajo y energía", subtitle: "Potencial y cinética" }
+    say: "Una pelota en lo alto de una rampa todavía no se mueve, pero ya tiene energía guardada. ¿Dónde está esa energía, y a dónde va cuando la pelota baja?"
+  - text: "La energía potencial gravitatoria depende de la altura: Ep = m·g·h. La energía cinética depende de la rapidez: Ec = ½·m·v²."
+    say: "La energía potencial gravitatoria depende de la altura: es la masa por la gravedad por la altura. La energía cinética depende de la rapidez: es un medio de la masa por la rapidez al cuadrado."
+  - equation:
+      tex: "W = F \\cdot d = m g h = \\Delta E_c"
+      caption: "El trabajo del peso se convierte en energía cinética"
+    say: "Mientras la pelota baja, su peso hace un trabajo: fuerza por distancia, que vale m por g por h. Ese trabajo es justo lo que gana la pelota en energía cinética."
+  - motion_ramp:
+      height: 5
+      angle: 30
+      mass: 2
+      caption: "La energía total no cambia"
+    say: "Soltamos una pelota de dos kilos desde cinco metros. Arriba toda su energía es potencial: noventa y ocho julios. Miren las barras: mientras baja, la potencial disminuye y la cinética crece, pero la suma sigue siendo noventa y ocho julios. Abajo toda la energía es cinética, y la pelota va a casi diez metros por segundo."
+  - motion_ramp:
+      height: 5
+      angle: 15
+      mass: 2
+      readout: false
+      caption: "Menos pendiente, misma rapidez al final"
+    say: "Ahora la misma altura con una rampa más suave. Tarda más en bajar, pero llega con la misma energía cinética y la misma rapidez: sin rozamiento, lo único que importa es la altura."
+  - bullets:
+      - "Ep = m·g·h depende de la altura"
+      - "Ec = ½·m·v² depende de la rapidez"
+      - "Sin rozamiento, Ep + Ec es constante"
+    say: "En resumen: la energía potencial depende de la altura, la cinética de la rapidez, y sin rozamiento una se transforma en la otra mientras la energía mecánica total se conserva."

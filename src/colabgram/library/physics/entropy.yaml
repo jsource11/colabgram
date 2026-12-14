@@ -1,0 +1,42 @@
+topic:
+  category: physics
+  level: university
+  title: "Entropía"
+  description: "Las partículas de una caja empiezan todas en un lado (orden, entropía baja) y se reparten al azar hasta llenarla. Un contador muestra cuántos microestados corresponden a cada macroestado, y la fórmula de Boltzmann S = k_B ln Ω da la entropía."
+  source: physics_university_entropy_entropy_microstates_and_macrostates
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Entropía", subtitle: "Microestados y macroestados" }
+    say: "Si abres una caja con todo el gas en un lado, el gas se reparte por toda la caja, y nunca vuelve solo a un rincón. ¿Por qué? La respuesta es contar."
+  - text: "Un microestado dice qué partículas están en cada lado de la caja. Un macroestado solo dice cuántas hay en cada lado. Muchos microestados distintos dan el mismo macroestado."
+    say: "Un microestado dice exactamente qué partículas están en cada lado de la caja. Un macroestado solo dice cuántas hay en cada lado. Muchos microestados distintos pueden dar el mismo macroestado."
+  - box_entropy:
+      particles: 4
+      seconds: 6
+      caption: "Con 4 partículas: 1, 4, 6, 4 y 1 microestados"
+    say: "Empecemos con cuatro partículas, todas a la izquierda: hay una sola manera de lograrlo, omega vale uno. En cambio, dos a cada lado se logra de seis maneras distintas. Al quitar la pared, las partículas se mueven al azar, y el macroestado iluminado salta entre los más probables."
+  - equation:
+      tex: "\\Omega = \\binom{N}{n} = \\frac{N!}{n!\\,(N-n)!}"
+      caption: "Microestados con n de las N partículas a la izquierda"
+    say: "En general, el número de microestados con n de las N partículas a la izquierda es el número combinatorio N sobre n: las formas de elegir cuáles n están a la izquierda."
+  - box_entropy:
+      particles: 12
+      caption: "Mezclado hay muchísimos más microestados"
+    say: "Con doce partículas, todas a la izquierda sigue siendo un único microestado, pero seis y seis tiene novecientos veinticuatro. El sistema no busca el desorden: simplemente hay muchísimas más formas de estar mezclado, y el azar lo lleva allí."
+  - equation:
+      tex: "S = k_B \\ln \\Omega"
+      caption: "Fórmula de Boltzmann"
+    say: "Boltzmann lo resumió así: la entropía S es la constante de Boltzmann por el logaritmo del número de microestados. Con un solo microestado, la entropía es cero; cuantos más microestados, mayor entropía."
+  - box_entropy:
+      particles: 30
+      seconds: 10
+      caption: "Con 30 partículas, volver al orden es casi imposible"
+    say: "Con treinta partículas, el reparto parejo tiene más de ciento cincuenta millones de microestados, y que todas vuelvan a la izquierda tiene una probabilidad de una en mil millones. Con los billones de moléculas de un gas real, eso no ocurre nunca."
+  - bullets:
+      - "Microestado: qué partícula está en cada lado"
+      - "Macroestado: cuántas hay en cada lado"
+      - "S = k_B ln Ω: más microestados, más entropía"
+      - "El sistema evoluciona al macroestado más probable"
+    say: "En resumen: un macroestado agrupa muchos microestados, la entropía mide cuántos son con S igual a k B por logaritmo de omega, y un sistema aislado evoluciona hacia el macroestado con más microestados. Esa es la segunda ley de la termodinámica."

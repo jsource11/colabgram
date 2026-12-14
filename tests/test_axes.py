@@ -67,11 +67,13 @@ def test_handlers_registered():
         ({"axes": None}, {
             "curves": [], "labels": [], "points": [], "guides": True, "grid": True,
             "quadrants": False, "mirror": False, "inverse_label": None,
-            "x_range": [-5.0, 5.0], "y_range": None, "caption": None}),
+            "x_range": [-5.0, 5.0], "y_range": None, "x_label": None, "y_label": None,
+            "caption": None}),
         ({"axes": "x**2"}, {
             "curves": ["x**2"], "labels": [], "points": [], "guides": True, "grid": True,
             "quadrants": False, "mirror": False, "inverse_label": None,
-            "x_range": [-5.0, 5.0], "y_range": None, "caption": None}),
+            "x_range": [-5.0, 5.0], "y_range": None, "x_label": None, "y_label": None,
+            "caption": None}),
         ({"axes_sweep": {"fn": "m*x", "start": {"m": 1}, "steps": [{"m": 2}]}}, {
             "fn": "m*x", "start": {"m": 1.0}, "steps": [{"m": 2.0}], "tex": None,
             "marker": "none", "x_range": [-5.0, 5.0], "y_range": None, "caption": None}),
@@ -130,7 +132,19 @@ STEPS_MSG = "parameter 'steps' must be a list of 1 to 8 mappings, e.g. [{m: -2},
         ({"axes": {"grid": "yes"}}, "scene 1 (axes): parameter 'grid' must be true or false"),
         ({"axes": {"zoom": 2}},
          "scene 1 (axes): unknown parameter 'zoom'; valid: curves, labels, points, guides, grid, "
-         "quadrants, mirror, inverse_label, x_range, y_range, caption"),
+         "quadrants, mirror, inverse_label, x_range, y_range, x_label, y_label, caption"),
+        ({"axes": {"x_label": ""}},
+         "scene 1 (axes): parameter 'x_label' must be a non-empty text of at most 12 characters"),
+        ({"axes": {"y_label": "   "}},
+         "scene 1 (axes): parameter 'y_label' must be a non-empty text of at most 12 characters"),
+        ({"axes": {"x_label": 3}},
+         "scene 1 (axes): parameter 'x_label' must be a non-empty text of at most 12 characters"),
+        ({"axes": {"y_label": ["V"]}},
+         "scene 1 (axes): parameter 'y_label' must be a non-empty text of at most 12 characters"),
+        ({"axes": {"x_label": "a" * 13}},
+         "scene 1 (axes): parameter 'x_label' must be a non-empty text of at most 12 characters"),
+        ({"axes": {"y_label": "\\frac{1"}},
+         "scene 1 (axes): parameter 'y_label' must be valid mathtext, e.g. 'v/c' or '\\gamma'"),
         # axes_sweep
         ({"axes_sweep": "m*x"}, "scene 1 (axes_sweep): missing required parameter 'start'"),
         ({"axes_sweep": {**SWEEP, "start": "m"}}, f"scene 1 (axes_sweep): {START_MSG}"),
@@ -233,6 +247,12 @@ def test_invalid_expressions_and_ranges(raw, prefix):
     assert error(raw).startswith(prefix)
 
 
+@pytest.mark.parametrize("name", ["V", "v/c", "\\gamma", "γ", "I (A)", "a" * 12])
+def test_axis_names_accepted(name):
+    scene = normalize_scene(0, {"axes": {"x_label": name, "y_label": name}})
+    assert scene["params"]["x_label"] == name and scene["params"]["y_label"] == name
+    assert serialize_scene(scene) == {"axes": {"x_label": name, "y_label": name}}
+
 def test_invalid_scene_index_in_script_and_api_unchanged():
     with pytest.raises(ScriptError, match=r"^scene 2 \(axes_dist\): parameter 'sd'"):
         normalize_script({"scenes": [{"axes": None}, {"axes_dist": {"kind": "normal", "sd": -1}}]})
@@ -250,7 +270,8 @@ SCRIPT = {
         {"axes": {}},
         {"axes": {"curves": ["2**x"], "labels": ["y = 2^x"], "points": [[3.0, 8.0]], "guides": False,
                   "grid": False, "quadrants": True, "mirror": True, "inverse_label": "y = \\log_2 x",
-                  "x_range": [-3.0, 3.0], "y_range": [-3.0, 8.0], "caption": "inversas"}},
+                  "x_range": [-3.0, 3.0], "y_range": [-3.0, 8.0], "x_label": "t", "y_label": "N(t)",
+                  "caption": "inversas"}},
         {"axes_sweep": {"fn": "a*x**2 + c", "start": {"a": 1.0, "c": 0.0}, "steps": [{"a": -1.0}, {"c": 2.0}],
                         "tex": "y = {a}x^2 + {c}", "marker": "vertex", "x_range": [-4.0, 4.0],
                         "y_range": [-5.0, 5.0], "caption": "c"}},
@@ -683,6 +704,78 @@ def test_axes_labels_never_overlap_and_stay_in_frame(topic_id, fmt, media):
         assert not clashes, [(getattr(labels[i], "text", "tex"), getattr(labels[j], "text", "tex"))
                              for i, j in clashes]
         assert all(_inside_frame(label, fmt) for label in labels)
+
+
+# -- optional axis names (v0.5.2 T8 d): physics plots read V/I, v/c and gamma; default stays x/y ---------
+def _axis_names(stage):  # noqa: ANN001, ANN202
+    """(x name, y name, x axis, y axis) of an ``axes`` stage: the names close the scenery."""
+    scenery, lines = stage[0], stage[1]
+    return scenery[-2], scenery[-1], lines[0], lines[1]
+
+
+def _shape(mob):  # noqa: ANN001, ANN202
+    """Glyph outline normalized for position and size (compares the drawn text)."""
+    import numpy as np
+
+    points = np.vstack([m.points for m in mob.family_members_with_points()])
+    return (points - mob.get_center()) / mob.height
+
+
+def _assert_named(stage, x_tex: str, y_tex: str) -> None:  # noqa: ANN001
+    """The axis names show ``x_tex``/``y_tex`` at glyph scale 0.55, the x name just above the
+    left of the x axis end, the y name just right of the y axis top (as the plain x/y always sat)."""
+    import numpy as np
+    from manim import DOWN, LEFT, RIGHT, UP
+
+    x_name, y_name, x_axis, y_axis = _axis_names(stage)
+    for mob, tex in ((x_name, x_tex), (y_name, y_tex)):
+        natural = _natural(tex)
+        assert mob.height == pytest.approx(natural.height * 0.55)
+        assert _shape(mob).shape == _shape(natural).shape
+        assert np.allclose(_shape(mob), _shape(natural), atol=1e-6)
+    assert np.allclose(x_name.get_corner(DOWN + RIGHT), x_axis.get_end() + (UP + LEFT) * 0.08)
+    assert np.allclose(y_name.get_left(), y_axis.get_end() + RIGHT * 0.12 + DOWN * 0.1)
+
+
+NAMED = [
+    {"axes": {"curves": ["x/3", "x/6"], "labels": ["R = 3\\ \\Omega", "R = 6\\ \\Omega"],
+              "points": [[6, 2], [12, 4]], "x_range": [0, 13], "y_range": [0, 5], "grid": False,
+              "x_label": "V", "y_label": "I", "caption": "Corriente frente a voltaje"}},
+    {"axes": {"curves": ["1/sqrt(1 - x**2)"], "labels": ["\\gamma"], "points": [[0.8, 1.67], [0.99, 7.09]],
+              "x_range": [0, 0.99], "y_range": [0, 8], "x_label": "v/c", "y_label": "\\gamma",
+              "caption": "γ crece sin límite"}},
+    {"axes": {"curves": ["x**2"], "labels": ["y = x^2"], "points": [[2, 4]],
+              "x_label": "tiempo (s)", "y_label": "posición (m)"}},
+]
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+def test_axis_names_are_drawn_where_x_and_y_were(fmt, media):
+    names = [("V", "I"), ("v/c", "\\gamma"), ("tiempo (s)", "posición (m)")]
+    for (_, stage, _), (x_tex, y_tex) in zip(_stages(NAMED, fmt, media), names):
+        _assert_named(stage, x_tex, y_tex)
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+def test_axis_names_fit_and_overlap_no_tick_number_or_label(fmt, media):
+    for _, stage, _ in _stages(NAMED, fmt, media):
+        x_name, y_name, _, _ = _axis_names(stage)
+        names = [*x_name.family_members_with_points(), *y_name.family_members_with_points()]
+        others = [m for m in _labels(stage) if m not in names]
+        assert others
+        clashes = [m for n in names for m in others if _overlap(n, m)]
+        assert not clashes, [getattr(m, "text", "tex") for m in clashes]
+        assert all(_inside_frame(n, fmt) for n in names)
+
+
+@pytest.mark.parametrize("fmt", list(FRAMES))
+@pytest.mark.parametrize("topic_id", ["cartesian_coordinates", "logarithms"])
+def test_axes_without_names_still_read_x_and_y(topic_id, fmt, media):
+    """Pin: the Math templates set no names; their axes keep the plain x and y in place."""
+    scenes = _template_scenes(topic_id, "axes") + [{"axes": None}, {"axes": "x**2"}]
+    for _, stage, params in _stages(scenes, fmt, media):
+        assert params["x_label"] is None and params["y_label"] is None
+        _assert_named(stage, "x", "y")
 
 
 @pytest.mark.parametrize("topic_id", sorted(TEMPLATES))

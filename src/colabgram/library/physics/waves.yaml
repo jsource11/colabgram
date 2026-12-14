@@ -1,0 +1,45 @@
+topic:
+  category: physics
+  level: middle
+  title: "Ondas: sus propiedades"
+  description: "Una onda transversal recorre una cuerda: se señalan la longitud de onda, la amplitud, la cresta y el valle mientras la onda avanza, y se calcula su rapidez con v = f·λ."
+  source: physics_middle_waves_wave_properties
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title: { text: "Ondas", subtitle: "Longitud de onda, amplitud, cresta y valle" }
+    say: "Si agitas el extremo de una cuerda, una ondulación viaja a lo largo de ella. Veamos qué propiedades tiene una onda."
+  - text: "Una onda transporta energía, no materia: cada punto de la cuerda sube y baja, pero la forma avanza."
+    say: "Una onda transporta energía, no materia. Cada punto de la cuerda solo sube y baja; lo que avanza es la forma. Por eso se llama onda transversal: la cuerda vibra perpendicular a la dirección en la que viaja la onda."
+  - wave:
+      wavelength: 2
+      amplitude: 1
+      frequency: 2
+      caption: "Cada punto sube y baja; la forma viaja hacia la derecha"
+    say: "La onda viaja hacia la derecha. Fíjate en el punto amarillo: solo sube y baja. La longitud de onda, lambda, es la distancia entre dos crestas seguidas: dos metros. La cresta es el punto más alto y el valle, el más bajo. La amplitud es la altura de la cresta sobre la posición de reposo: un metro. Con una frecuencia de dos oscilaciones por segundo, la rapidez es frecuencia por longitud de onda: cuatro metros por segundo."
+  - equation:
+      tex: "v = f \\cdot \\lambda"
+      caption: "rapidez = frecuencia × longitud de onda"
+    say: "Esta es la ecuación de las ondas: la rapidez es igual a la frecuencia por la longitud de onda. En cada oscilación completa, la onda avanza exactamente una longitud de onda."
+  - wave:
+      wavelength: 1
+      amplitude: 1
+      frequency: 4
+      caption: "El doble de frecuencia: la mitad de longitud de onda"
+    say: "Si agitamos la misma cuerda el doble de rápido, a cuatro hertz, la rapidez no cambia, porque depende de la cuerda. Entonces la longitud de onda se reduce a la mitad, un metro: cuatro por uno siguen siendo cuatro metros por segundo."
+  - axes_sweep:
+      fn: "a*sin(2*pi*x/l)"
+      start: { a: 1, l: 2 }
+      steps: [{ l: 4 }, { a: 2 }]
+      tex: "y = {a} \\cdot \\sin(2\\pi x / {l})"
+      x_range: [0, 8]
+      y_range: [-2.5, 2.5]
+      caption: "λ separa las crestas; A las hace más altas"
+    say: "En una gráfica se ve lo mismo. Si aumenta la longitud de onda, las crestas se separan. Si aumenta la amplitud, la onda se hace más alta y transporta más energía."
+  - bullets:
+      - "Longitud de onda λ: distancia entre dos crestas"
+      - "Amplitud A: altura de la cresta sobre el reposo"
+      - "Cresta: punto más alto; valle: punto más bajo"
+      - "Rapidez: v = f · λ"
+    say: "En resumen: la longitud de onda separa dos crestas, la amplitud mide su altura, la cresta y el valle son los puntos más alto y más bajo, y la rapidez es la frecuencia por la longitud de onda."

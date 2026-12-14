@@ -1,0 +1,36 @@
+topic:
+  category: physics
+  level: high_school
+  title: "Tiro parabólico"
+  description: "Un proyectil lanzado con ángulo se descompone en un movimiento horizontal a velocidad constante y uno vertical uniformemente acelerado. El punto recorre la parábola con su vector velocidad cambiando, y se muestran las ecuaciones paramétricas."
+  source: physics_high_school_projectile_motion_projectile_motion
+theme: cyber
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Tiro parabólico", subtitle: "Dos movimientos a la vez" }
+    say: "Una pelota lanzada al aire dibuja una parábola. El secreto es que, en realidad, hace dos movimientos a la vez."
+  - equation:
+      tex: "v_x = v_0 \\cos\\theta = 17.32\\ \\mathrm{m/s} \\qquad v_y = v_0 \\sin\\theta = 10\\ \\mathrm{m/s}"
+      caption: "Lanzamos a 20 m/s con un ángulo de 30°"
+    say: "Lanzamos a veinte metros por segundo con un ángulo de treinta grados. La velocidad se descompone en una parte horizontal, de diecisiete coma tres, y una vertical, de diez metros por segundo."
+  - motion_projectile:
+      angle: 30
+      speed: 20
+      caption: "Horizontal constante, vertical acelerado"
+    say: "Miren las dos sombras. En el suelo, la sombra avanza siempre lo mismo en cada intervalo: la velocidad horizontal es constante. En la pared, la sombra sube cada vez más despacio, se detiene y baja cada vez más rápido: la gravedad solo cambia la velocidad vertical."
+  - equation:
+      tex: "x(t) = v_0 \\cos\\theta\\ t \\qquad y(t) = v_0 \\sin\\theta\\ t - \\frac{1}{2} g t^2"
+      caption: "Ecuaciones paramétricas del tiro"
+    say: "Las ecuaciones paramétricas lo resumen: x crece en proporción al tiempo, y y tiene además el término de la gravedad, menos un medio de g por t al cuadrado. Juntas forman la parábola."
+  - motion_projectile:
+      angle: 45
+      speed: 20
+      trace: false
+      caption: "A 45° se consigue el mayor alcance"
+    say: "Con la misma rapidez, a cuarenta y cinco grados la pelota llega más lejos: unos cuarenta metros. Es el ángulo de máximo alcance cuando no hay aire."
+  - bullets:
+      - "Horizontal: velocidad constante"
+      - "Vertical: aceleración g hacia abajo"
+      - "Juntas forman una parábola"
+    say: "En resumen: en horizontal la velocidad es constante, en vertical la gravedad acelera hacia abajo, y la combinación de los dos movimientos es una parábola."

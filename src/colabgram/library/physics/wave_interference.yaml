@@ -1,0 +1,38 @@
+topic:
+  category: physics
+  level: university
+  title: "Interferencia de ondas: la doble rendija"
+  description: "Dos fuentes puntuales emiten ondas circulares: donde llegan en fase se refuerzan (franjas brillantes) y donde llegan en oposición se anulan (franjas oscuras). La doble rendija de Young lleva ese patrón a una pantalla, con los máximos en d·sinθ = mλ."
+  source: physics_university_wave_interference_wave_interference_double_slit
+theme: aurora
+music: focus
+voice: edge
+scenes:
+  - title: { text: "Interferencia de ondas", subtitle: "De dos fuentes a la doble rendija" }
+    say: "Cuando dos ondas se encuentran, se suman. El resultado puede ser más intenso que cada una, o puede desaparecer. Veamos cómo ocurre."
+  - text: "Principio de superposición: el desplazamiento total es la suma de los desplazamientos de cada onda."
+    say: "El principio de superposición dice que, en cada punto, el desplazamiento total es la suma de los desplazamientos de cada onda por separado."
+  - wave_sources:
+      separation: 2
+      wavelength: 0.8
+      caption: "Dos fuentes en fase"
+    say: "Dos fuentes puntuales vibran en fase y emiten ondas circulares. Donde una cresta coincide con otra cresta, la interferencia es constructiva y aparece una franja brillante. Donde una cresta coincide con un valle, la interferencia es destructiva y la franja es oscura. En la pantalla de la derecha se alternan franjas brillantes y oscuras."
+  - equation:
+      tex: "\\Delta r = r_2 - r_1 = m\\lambda"
+      caption: "Brillante si Δr es un número entero de λ; oscura si es (m + 1/2)λ"
+    say: "La clave es la diferencia de caminos, delta r. Si es un número entero de longitudes de onda, las ondas llegan en fase y se refuerzan. Si es un número entero más media longitud de onda, llegan en oposición y se anulan."
+  - wave_slits:
+      separation: 2
+      wavelength: 0.5
+      orders: 2
+      caption: "Experimento de Young"
+    say: "En el experimento de Young, una onda plana llega a una barrera con dos rendijas. Cada rendija se comporta como una fuente nueva, y las dos están en fase. En la pantalla aparece un patrón de franjas brillantes y oscuras. Para un ángulo theta, la diferencia de caminos es d por seno de theta, así que hay un máximo cuando d por seno de theta es igual a m lambda."
+  - equation:
+      tex: "y_m \\approx \\frac{m \\lambda L}{d} = \\frac{1 \\cdot 500\\ \\mathrm{nm} \\cdot 1\\ \\mathrm{m}}{0.1\\ \\mathrm{mm}} = 5\\ \\mathrm{mm}"
+      caption: "Ángulos pequeños: sinθ ≈ tanθ = y / L"
+    say: "Con ángulos pequeños, el seno se parece a la tangente, que es y sobre L. Con luz verde de quinientos nanómetros, rendijas separadas una décima de milímetro y una pantalla a un metro, la primera franja brillante queda a cinco milímetros del centro."
+  - bullets:
+      - "En fase (Δr = mλ): interferencia constructiva, franja brillante"
+      - "En oposición (Δr = (m + ½)λ): destructiva, franja oscura"
+      - "Doble rendija: máximos en d·sinθ = mλ"
+    say: "En resumen: en fase, interferencia constructiva y franjas brillantes; en oposición, interferencia destructiva y franjas oscuras. En la doble rendija, los máximos cumplen d por seno de theta igual a m lambda."
