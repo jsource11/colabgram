@@ -32,6 +32,8 @@ scenes:
       points: [[0.8, 1.67], [0.99, 7.09]]
       x_range: [0, 0.99]
       y_range: [0, 8]
+      x_label: "v/c"
+      y_label: "\\gamma"
       caption: "γ crece sin límite cuando v/c se acerca a 1"
     say: "En el eje horizontal está la velocidad como fracción de c. Gamma casi no cambia a velocidades bajas, pero cuando v se acerca a c se dispara: a cero coma ocho vale uno coma sesenta y siete, y a cero coma noventa y nueve ya vale siete. En c sería infinito, por eso nada con masa la alcanza."
   - motion_relativity:

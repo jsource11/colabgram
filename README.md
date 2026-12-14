@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.5.1-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.5.1">
+  <img src="https://img.shields.io/badge/version-0.5.2-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.5.2">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 

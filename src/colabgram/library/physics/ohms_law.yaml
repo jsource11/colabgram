@@ -32,6 +32,8 @@ scenes:
       points: [[6, 2], [12, 4]]
       x_range: [0, 13]
       y_range: [0, 5]
+      x_label: "V"
+      y_label: "I"
       grid: false
       caption: "Corriente (vertical) frente a voltaje (horizontal): una recta"
     say: "Si dibujamos la corriente frente al voltaje, obtenemos una línea recta que pasa por el origen. Con tres ohmios, seis voltios dan dos amperios y doce voltios dan cuatro. Con una resistencia mayor, de seis ohmios, la recta es menos inclinada: la misma tensión empuja menos corriente."
