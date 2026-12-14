@@ -14,7 +14,7 @@ Every parameter is checked before rendering; errors name the scene and the param
 
 | Primitive | Parameters (`*` required, default) | What it shows |
 |---|---|---|
-| `axes` | `curves` ([]), `labels` ([]), `points` ([]), `guides` (true), `grid` (true), `quadrants` (false), `mirror` (false), `inverse_label`, `x_range` ([-5, 5]), `y_range` (auto), `caption` | Axes with grid; curves, points with dashed guides to the axes (curve, point and y = x labels are placed where they overlap nothing; names never sit on the x axis numbers; the names of curves that stay within one name height of those numbers stand in a column above the axis, first curve lowest, at the right end of the plot or, where other curves cross it there, slid left until no curve passes under them), quadrant names, and `mirror`: the line y = x and the first curve flipping across it into its inverse. |
+| `axes` | `curves` ([]), `labels` ([]), `points` ([]), `guides` (true), `grid` (true), `quadrants` (false), `mirror` (false), `inverse_label`, `x_range` ([-5, 5]), `y_range` (auto), `x_label` (x), `y_label` (y), `caption` | Axes with grid; the axis names `x_label` and `y_label` (mathtext of at most 12 characters, e.g. `V` and `I`, or `v/c` and `\gamma`; plain x and y when omitted) sit at the end of each axis; curves, points with dashed guides to the axes (curve, point and y = x labels are placed where they overlap nothing; names never sit on the x axis numbers; the names of curves that stay within one name height of those numbers stand in a column above the axis, first curve lowest, at the right end of the plot or, where other curves cross it there, slid left until no curve passes under them), quadrant names, and `mirror`: the line y = x and the first curve flipping across it into its inverse. |
 | `axes_sweep` | `fn`*, `start`*, `steps`*, `tex`, `marker` (none \| slope \| vertex), `x_range` ([-5, 5]), `y_range` (= x_range), `caption` | Live parameter sweep: the parameters in `fn` glide through `steps` and the graph, the formula (`{m}` shows the current value of `m`, written as a person would: `1x` → `x`, `-1x` → `-x`, zero terms dropped, so `y = {m}x + {b}` reads `y = x` at m = 1, b = 0) and the marker follow. `slope` draws a rise/run triangle, `vertex` leaves a trail behind the turning point. |
 | `axes_tangent` | `fn`*, `at`*, `h` (1.5), `x_range` ([-3, 3]), `y_range` (auto), `caption` | A secant through x = at and at + h; h shrinks to 0 with a live readout of its slope, and the secant becomes the tangent with the value of f′(at). |
 | `axes_area` | `fn`*, `interval` ([0, 1]), `n` ([4, 8, 16, 32]), `rule` (left \| right \| midpoint; right), `x_range` (interval + margin), `y_range` (auto), `caption` | Riemann rectangles refine through each `n` with the sum Sₙ; then the exact area is shaded with the value of the integral. |
@@ -43,6 +43,13 @@ scenes:
       points: [[3, 8], [8, 3]]
       x_range: [-3, 3]
   - axes_dist: { kind: normal, shade: [1, 2, 3] }
+  - axes:
+      curves: ["1/sqrt(1 - x**2)"]
+      labels: ["\\gamma"]
+      x_range: [0, 0.99]
+      y_range: [0, 8]
+      x_label: "v/c"
+      y_label: "\\gamma"
 ```
 
 ## Templates that use it

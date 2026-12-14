@@ -30,6 +30,7 @@ DISTRIBUTIONS = ("normal", "binomial", "poisson")
 POPULATIONS = ("uniform", "exponential", "bimodal")
 RULES = ("left", "right", "midpoint")
 MARKERS = ("none", "slope", "vertex")
+MAX_AXIS_NAME = 12  # characters of an axis name
 
 
 def _is_number(value: Any) -> bool:
@@ -76,6 +77,18 @@ def _nonzero(value: Any) -> float:
 def _nonempty(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("must be a non-empty string")
+    return value
+
+
+def _axis_name(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_AXIS_NAME:
+        raise ValueError(f"must be a non-empty text of at most {MAX_AXIS_NAME} characters")
+    from matplotlib.mathtext import MathTextParser
+
+    try:
+        MathTextParser("path").parse(f"${value}$")
+    except ValueError:
+        raise ValueError("must be valid mathtext, e.g. 'v/c' or '\\gamma'") from None
     return value
 
 
@@ -446,6 +459,10 @@ PRIMITIVES: list[Primitive] = [
             Param("inverse_label", "str", doc="Formula label of the reflected curve."),
             Param("x_range", "range", default=[-5.0, 5.0], doc="[x_min, x_max]."),
             _Y_RANGE,
+            Param("x_label", "custom", check=_axis_name,
+                  doc=f"Name of the x axis (mathtext, at most {MAX_AXIS_NAME} characters); default 'x'."),
+            Param("y_label", "custom", check=_axis_name,
+                  doc=f"Name of the y axis (mathtext, at most {MAX_AXIS_NAME} characters); default 'y'."),
             _CAPTION,
         ),
         "Axes with grid; curves traced by light, points with dashed guides, reflection on y = x.",
