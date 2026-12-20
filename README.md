@@ -166,7 +166,7 @@ colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
 colabgram render guion.yaml --format vertical --gif --thumbnail   # social outputs
-colabgram themes                         # aurora, synth, ink, neon, cyber, candy
+colabgram themes                         # aurora, synth, ink, neon, cyber, candy, fruit
 colabgram fonts                          # bundled OFL fonts
 colabgram backgrounds                    # background styles
 colabgram primitives                     # primitives and their parameters
@@ -217,6 +217,7 @@ expressions undefined inside the range (e.g. `log(x)` on `[-3, 3]`) fail before 
 | `neon` | night club neon: acid green, hot pink, cyan on black |
 | `cyber` | cyberpunk HUD: cyan, signal yellow, red alerts on deep blue |
 | `candy` | bright pop: hot pink, violet, mint on light blush |
+| `fruit` | terminal noir: muted gold, sky, coral on near-black with a faint grid |
 
 Override any color with `palette`, pick a bundled font and a background: [docs/style.md](docs/style.md).
 

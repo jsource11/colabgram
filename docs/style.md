@@ -31,6 +31,11 @@ List the options from the terminal with `colabgram themes`, `colabgram fonts` an
 | `neon` | night club neon: acid green, hot pink and cyan on black | Space Grotesk |
 | `cyber` | cyberpunk HUD: electric cyan, signal yellow, red alerts on deep blue | JetBrains Mono |
 | `candy` | bright pop: hot pink, violet and mint on a light blush background | Poppins |
+| `fruit` | terminal noir: muted gold, sky and coral on near-black with a faint grid | Poppins (mono: JetBrains Mono) |
+
+`fruit` brings its own default background, `terminal`: a script with `theme: fruit` and no
+`background` gets it, and `to_dict()` / YAML omit it. An explicit `background` always wins.
+Every other theme defaults to `constellation`.
 
 ## `palette`: your own colors
 
@@ -79,6 +84,7 @@ Error: `unknown font 'Papyrus'; valid fonts: Inter, Montserrat, ...`.
 | `aurora` | soft lights in the theme colors drifting behind the stage |
 | `grid` | subtle blueprint grid that slowly scrolls, over a radial light |
 | `plain` | solid theme background only |
+| `terminal` | faint static grid with two soft side glows (default of `fruit`; works with any theme) |
 
 | Key | Default | Notes |
 |---|---|---|

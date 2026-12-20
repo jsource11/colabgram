@@ -15,13 +15,13 @@ from colabgram.themes import UnknownThemeError
 
 # -- S5 themes -----------------------------------------------------------------
 def test_builtin_themes_none_named_classic():
-    assert set(THEMES) == {"aurora", "synth", "ink", "neon", "cyber", "candy"}
+    assert set(THEMES) == {"aurora", "synth", "ink", "neon", "cyber", "candy", "fruit"}
 
 
 def test_unknown_theme_lists_valid_names():
     with pytest.raises(UnknownThemeError) as exc:
         get_theme("plasma")
-    assert str(exc.value) == "unknown theme 'plasma'; valid themes: aurora, candy, cyber, ink, neon, synth"
+    assert str(exc.value) == "unknown theme 'plasma'; valid themes: aurora, candy, cyber, fruit, ink, neon, synth"
 
 
 def test_video_rejects_unknown_theme():

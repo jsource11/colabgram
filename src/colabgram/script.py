@@ -17,6 +17,7 @@ from .themes import (
     PALETTE_ROLES,
     UnknownThemeError,
     get_theme,
+    theme_background,
 )
 
 TOP_LEVEL_KEYS = (
@@ -137,11 +138,15 @@ def normalize_font(raw: Any) -> str | None:
     return raw
 
 
-def normalize_background(raw: Any) -> dict[str, Any]:
-    """Validate the ``background`` key: a style name or {style, grain, vignette}."""
+def normalize_background(raw: Any, default: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Validate the ``background`` key: a style name or {style, grain, vignette}.
+
+    ``default`` (the theme's background, see ``theme_background``) fills what is missing.
+    """
+    default = default or DEFAULT_BACKGROUND
     keys = tuple(DEFAULT_BACKGROUND)
     if raw is None:
-        return dict(DEFAULT_BACKGROUND)
+        return dict(default)
     if isinstance(raw, str):
         raw = {"style": raw}
     if not isinstance(raw, dict):
@@ -151,7 +156,7 @@ def normalize_background(raw: Any) -> dict[str, Any]:
     unknown = [k for k in raw if k not in keys]
     if unknown:
         raise ScriptError(f"'background' has unknown key '{unknown[0]}'; valid: {', '.join(keys)}")
-    background = {**DEFAULT_BACKGROUND, **raw}
+    background = {**default, **raw}
     if not isinstance(background["style"], str) or background["style"] not in BACKGROUNDS:
         raise ScriptError(
             f"unknown background style '{background['style']}'; "
@@ -317,7 +322,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
     palette = normalize_palette(data.get("palette"))
     font = normalize_font(data.get("font"))
-    background = normalize_background(data.get("background"))
+    background = normalize_background(data.get("background"), theme_background(theme))
     music = normalize_music(data.get("music"), base_dir)
     voice = normalize_voice(data.get("voice"), base_dir)
     subtitles = data.get("subtitles", "srt")
@@ -359,8 +364,9 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["palette"] = dict(script["palette"])
     if script.get("font"):
         out["font"] = script["font"]
-    background = script.get("background") or DEFAULT_BACKGROUND
-    if background != DEFAULT_BACKGROUND:
+    default = theme_background(script["theme"])
+    background = script.get("background") or default
+    if background != default:
         out["background"] = serialize_background(background)
     if script.get("music") is not None:
         out["music"] = serialize_music(script["music"])

@@ -491,6 +491,31 @@ def grid(theme: Theme, spacing: float = 0.8) -> VGroup:
     return VGroup(radial_light(theme), lines)
 
 
+def _side_glow(color: str, point: list[float], radius: float = 3.2) -> VGroup:
+    """Ten concentric faint discs: a soft round glow centered on ``point``."""
+    return VGroup(
+        *[
+            Circle(radius=radius * k / 10, stroke_width=0).set_fill(color, opacity=0.009).move_to(point)
+            for k in range(10, 0, -1)
+        ]
+    )
+
+
+def terminal(theme: Theme, spacing: float = 0.5) -> VGroup:
+    """Static terminal backdrop: a faint grid and two soft side glows (no updaters)."""
+    w, h = config.frame_width, config.frame_height
+    nx, ny = int(np.ceil(w / 2 / spacing)), int(np.ceil(h / 2 / spacing))
+    xs, ys = np.arange(-nx, nx + 1) * spacing, np.arange(-ny, ny + 1) * spacing
+    line_color = ManimColor(theme.background).interpolate(ManimColor(theme.muted), 0.1)
+    lines = VGroup(
+        *[Line([x, ys[0], 0], [x, ys[-1], 0]) for x in xs],
+        *[Line([xs[0], y, 0], [xs[-1], y, 0]) for y in ys],
+    ).set_stroke(line_color, width=1, opacity=0.2)
+    left = _side_glow(theme.background_light, [-w / 2, h * 0.175, 0])
+    right = _side_glow(theme.secondary, [w / 2, -h * 0.2, 0])
+    return VGroup(lines, left, right)
+
+
 def film_grain(amount: float, size: tuple[int, int] | None = None, seed: int = 0) -> ImageMobject:
     """Monochrome noise overlay that changes every frame (square grains in every format)."""
     w, h = size or _frame_pixels(384)
@@ -529,6 +554,7 @@ def backdrop(theme: Theme, background: dict) -> list[Mobject]:
         "aurora": aurora,
         "grid": grid,
         "plain": None,
+        "terminal": terminal,
     }
     layers: list[Mobject] = []
     build = builders[background["style"]]
