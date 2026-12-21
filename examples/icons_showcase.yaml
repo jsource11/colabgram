@@ -1,0 +1,15 @@
+# colabgram render examples/icons_showcase.yaml -q high
+theme: fruit
+brand: { top_left: "// tu-marca", bottom_right: "tu-web.dev" }
+scenes:
+  - title: { text: "Íconos y destacados", subtitle: "v0.6.0" }
+  - hero: { icon: cpu, label: "Tu producto", orbit: true }
+  - stamp: { text: "nuevo", angle: -12 }
+  - tiles:
+      items:
+        - { icon: mail, label: "Correo" }
+        - { icon: calendar, label: "Agenda" }
+        - { icon: database, label: "Datos" }
+        - { icon: cloud, label: "Nube" }
+  - bignum: { text: "1.0.3", prefix: "v", label: "tu versión", swoosh: true }
+  - highlight: "Texto de ejemplo destacado"
