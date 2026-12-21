@@ -365,3 +365,63 @@ def test_handlers_build_dry(tmp_path, monkeypatch, fmt, theme):
         director = Director(scene, script)
         director.run(script["scenes"])
         assert director.stage is None
+
+
+@pytest.mark.parametrize("subtitles", ["srt", "burn"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_complex_numbers_label_scene_stays_inside_the_stage_band(fmt, subtitles, layout_director,
+                                                                 monkeypatch):
+    """complex_numbers scene 5 (circle and the e^{i\\theta} label, L20): after every animation
+    each visible part the scene added stays inside the Director's stage band (a glass card may
+    reach CARD_MARGIN past it, the room the Director keeps for cards)."""
+    from manim import tempconfig
+
+    from colabgram import style
+    from colabgram.director import CARD_MARGIN
+    from colabgram.handlers import HANDLERS
+    from colabgram.library import topic_script
+    from colabgram.render import frame_settings
+
+    script = topic_script("complex_numbers")
+    scene = script["scenes"][4]
+    assert scene["type"] == "plane_complex" and scene["params"]["circle"] and scene["params"]["label"]
+    script = normalize_script({**serialize_script(script), "format": fmt, "subtitles": subtitles})
+    eps = 1e-6
+    cards = set()
+    glass_card = style.glass_card
+
+    def recorded_card(*args, **kwargs):
+        card = glass_card(*args, **kwargs)
+        cards.update(id(p) for p in card.get_family())
+        return card
+
+    monkeypatch.setattr(style, "glass_card", recorded_card)
+    with tempconfig(frame_settings(fmt, "draft")):
+        d = layout_director(script)
+        backdrop = {id(p) for m in d.scene.mobjects for p in m.get_family()}
+        low, high = d.stage_center[1] - d.max_h / 2, d.stage_center[1] + d.max_h / 2
+        left, right = d.stage_center[0] - d.max_w / 2, d.stage_center[0] + d.max_w / 2
+        jump = d.play
+        checks = []
+
+        def check():
+            for part in d.scene.get_mobject_family_members():
+                if id(part) in backdrop or not part.has_points():
+                    continue
+                if part.get_stroke_opacity() == 0 and part.get_fill_opacity() == 0:
+                    continue
+                box = (part.get_left()[0], part.get_bottom()[1], part.get_right()[0], part.get_top()[1])
+                room = eps + (CARD_MARGIN if id(part) in cards else 0.0)
+                inside = (left - room <= box[0] and box[2] <= right + room
+                          and low - room <= box[1] and box[3] <= high + room)
+                assert inside, (type(part).__name__, box, (left, low, right, high))
+            checks.append(1)
+
+        def play(*anims, run_time=None):
+            jump(*anims, run_time=run_time)
+            check()
+
+        d.play = play
+        HANDLERS["plane_complex"](d, **scene["params"])
+        check()
+    assert len(checks) > 10

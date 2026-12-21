@@ -163,15 +163,21 @@ def _dashed(d: Any, segments: list[tuple], run_time: float = 0.8) -> VGroup:
     return dashed
 
 
-def _tip_label(tex: str, end: np.ndarray, start: np.ndarray, color: str) -> VGroup:
-    """Math label just past the tip, nudged sideways so it never sits on the arrow."""
+def _tip_label(d: Any, tex: str, end: np.ndarray, start: np.ndarray, color: str) -> VGroup:
+    """Math label just past the tip, nudged sideways so it never sits on the arrow; it is
+    pushed back inside the stage band when the tip sits near its edge."""
     label = _math(tex, color)
     direction = end - start
     n = np.linalg.norm(direction)
     unit = direction / n if n > 1e-6 else UP
     side = np.array([-unit[1], unit[0], 0.0])
     offset = 0.22 + max(label.width, label.height) / 2
-    return label.move_to(end + unit * offset * 0.8 + side * 0.2)
+    label.move_to(end + unit * offset * 0.8 + side * 0.2)
+    half = np.array([d.max_w / 2, d.max_h / 2, 0.0])
+    low, high = d.stage_center - half, d.stage_center + half
+    label.shift(np.maximum(low - label.get_corner(DOWN + LEFT), 0)
+                - np.maximum(label.get_corner(UP + RIGHT) - high, 0))
+    return label
 
 
 class _Plane:
@@ -290,7 +296,7 @@ def plane_vectors(d: Any, vectors: list[list[float]], labels: list[str], op: str
     o = plane.origin
     tips = [plane.c2p(*p) for p in v]
     arrows = _grow(d, [(o, t) for t in tips], colors)
-    marks = VGroup(*[_tip_label(n, t, o, c) for n, t, c in zip(names, tips, colors)])
+    marks = VGroup(*[_tip_label(d, n, t, o, c) for n, t, c in zip(names, tips, colors)])
     _materialize(d, marks, run_time=0.6)
     _materialize(d, VGroup(*side[: len(vectors)]), run_time=0.8, seed=5)
     stage = [plane.grid, plane.axes, card, arrows, marks, *side[: len(vectors)]]
@@ -313,7 +319,7 @@ def plane_vectors(d: Any, vectors: list[list[float]], labels: list[str], op: str
         d.scene.bring_to_front(arrows)
         d.play(_Arrows(arrows, colors, lambda a: [(o, tips[0] + (end - tips[0]) * style.snap(a))],
                        pen=False, rate_func=rate_functions.linear), run_time=1.3)
-        new = _tip_label(_scaled(factor, names[0]), end, o, colors[0])
+        new = _tip_label(d, _scaled(factor, names[0]), end, o, colors[0])
         d.play(style.dissolve(marks, run_time=0.5), run_time=0.5)
         d.scene.remove(*marks.get_family())
         _materialize(d, new, run_time=0.6)
@@ -327,11 +333,11 @@ def plane_vectors(d: Any, vectors: list[list[float]], labels: list[str], op: str
         d.play(_Arrows(VGroup(arrows[1]), [colors[1]],
                        lambda a: [(o + shift * style.snap(a), tips[1] + shift * style.snap(a))],
                        pen=False, rate_func=rate_functions.linear), run_time=1.2)
-        moved = _tip_label(names[1], tips[1] + shift, tips[0], colors[1])
+        moved = _tip_label(d, names[1], tips[1] + shift, tips[0], colors[1])
         _materialize(d, moved, run_time=0.5)
         total = _grow(d, [(o, plane.c2p(*extra[0]))], [theme.accent], run_time=1.3)
         glow = _glow(d, total, theme.accent)
-        result = _tip_label(f"{names[0]} + {names[1]}", plane.c2p(*extra[0]), o, theme.accent)
+        result = _tip_label(d, f"{names[0]} + {names[1]}", plane.c2p(*extra[0]), o, theme.accent)
         _materialize(d, result, run_time=0.6)
         stage.remove(marks)  # the label of b left with the dissolve
         stage += [marks[0], moved, glow, total, result]
@@ -414,7 +420,7 @@ def plane_matrix(d: Any, matrix: list[list[float]], vectors: list[list[float]], 
                          0.9 if is_eigen else 0.6))
     spans = _dashed(d, segments) if segments else VGroup()
     arrows = _grow(d, [(o, plane.c2p(*p)) for p in vec_list], colors)
-    marks = VGroup(*[_tip_label(n, plane.c2p(*p), o, c) for n, p, c in zip(names, vec_list, colors)])
+    marks = VGroup(*[_tip_label(d, n, plane.c2p(*p), o, c) for n, p, c in zip(names, vec_list, colors)])
     _materialize(d, marks, run_time=0.6)
     d.scene.wait(d.t(0.5))
 
@@ -439,14 +445,14 @@ def plane_matrix(d: Any, matrix: list[list[float]], vectors: list[list[float]], 
         d.play(arrows.animate(rate_func=rate_functions.there_and_back).scale(1.12, about_point=o),
                run_time=0.8)
     ends = [plane.c2p(*(a @ p)) for p in vec_list]
-    marks = VGroup(*[_tip_label(n, e, o, c) for n, e, c in zip(names, ends, colors)])
+    marks = VGroup(*[_tip_label(d, n, e, o, c) for n, e, c in zip(names, ends, colors)])
     _materialize(d, marks, run_time=0.6)
     _materialize(d, VGroup(*side[1:3]), run_time=0.8, seed=9)
     stage = [ghost, plane.axes, spans, patch, card, side[0], *side[1:3], arrows, marks]
     if pairs:
         values = VGroup(*side[3:])
         tags = VGroup(*[
-            _tip_label(_scaled(lam, "\\vec{v}"), e, o, theme.accent)
+            _tip_label(d, _scaled(lam, "\\vec{v}"), e, o, theme.accent)
             for (lam, _), e in zip(pairs, ends[2 + len(vectors):])
         ])
         _materialize(d, tags, run_time=0.6, seed=12)
@@ -499,7 +505,7 @@ def plane_complex(d: Any, z: list[float], by: list[float], times: int, circle: b
         return plane.c2p(c.real, c.imag)
 
     arrow = _grow(d, [(o, point(steps[0]))], [theme.primary])
-    tag = _tip_label(_complex(steps[0]), point(steps[0]), o, theme.primary)
+    tag = _tip_label(d, _complex(steps[0]), point(steps[0]), o, theme.primary)
     _materialize(d, tag, run_time=0.5)
     _materialize(d, side[1], run_time=0.6, seed=7)
     stage += [side[1]]
@@ -528,7 +534,7 @@ def plane_complex(d: Any, z: list[float], by: list[float], times: int, circle: b
         d.play(UpdateFromAlphaFunc(VGroup(arrow[0], trace), follow,
                                    rate_func=rate_functions.linear), run_time=1.6)
         trails.add(trace)
-        tag = _tip_label(_complex(end), point(end), o, theme.primary)
+        tag = _tip_label(d, _complex(end), point(end), o, theme.primary)
         _materialize(d, tag, run_time=0.5, seed=k)
         d.scene.wait(d.t(0.4))
     stage += [trails, arrow, tag]
