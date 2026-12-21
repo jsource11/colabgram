@@ -39,6 +39,23 @@ Inspiration (style only, never its identity): https://www.youtube.com/@thekernel
   - Fix (L20): the plane_complex label of complex_numbers (scene 5, `circle: true`) rises above the stage area (pre-existing, +0.245 without brand; with brand it crosses the header rule in square + burn). Keep the engine's labels inside the stage area in every format, with and without brand.
   - Layout: with a brand the stage band shrinks: the title and stage start below the header rule (plus a gap) and the stage ends above the footer rule; burned subtitles sit above the footer rule. Engines keep reading d.max_w/d.max_h/d.stage_center/d.fit, so they adapt without changes; nothing of the stage may overlap the header/footer bands in landscape, vertical and square. Without a brand every value (max_w, max_h, stage_center, title position, stage_bottom) is identical to before.
 - T4 [S1, S3] New style animations as reusable effects: type-on mono text with cursor, pulsing neon cards, accent word in titles, numbered lists and chips, icon in a rotating dashed ring, tilted stamp.
+  - Catalog from the reference frames (L23; TPf3cjdzank thumbnail + maxres1-3, shorts IjASWepBsQ8 oardefault + hq2), each a reusable effect usable by any theme, style only (never the channel identity):
+    E1 progress bar: thin full-width line on the top edge that grows with the video, gradient violet -> cyan.
+    E2 section label: small colored dot + `// SECTION NAME` in letter-spaced mono caps, color per section (gold, coral, cyan).
+    E3 hero icon disc: filled accent disc with soft glow, inside a dashed outer ring; variant with small dots orbiting on the ring.
+    E4 icon tile: rounded square, dark tinted fill, accent stroke, soft outer glow, line icon centered, label below.
+    E5 giant number/headline glow: huge heavy text with outer glow, a dimmer prefix (`v` in v1.0.3).
+    E6 swoosh underline: curved light-trace line under a headline ending in an arrow, with glow.
+    E7 waveform: row of rounded vertical bars with glow (coral), animated amplitudes (voice/audio topics).
+    E8 status pills: rounded chips with icon/check and tinted fill (`✓ STABLE`, `✓ ALLOWED` green, `NEEDS YOU` orange with person icon).
+    E9 accent-bar cards: card with a colored left bar, tinted fill and glow in the same color, left icon, title + letter-spaced caps subtitle, status pill on the right (stacked list).
+    E10 dashed CTA box: dashed rounded border with cyan glow, icon + bold caps text (`THAT'S A GUARDRAIL`).
+    E11 two-tone title: first line white, second line accent (cyan), mono heavy condensed in shorts; small `// kicker` line above in accent mono.
+    E12 inline highlighted words: sentence in mono with some words in an accent color (`more voice capabilities`).
+    E13 letter-spaced muted caps subtitle under headlines (`A DIFFERENT DIRECTION`).
+    E14 highlighter banner: solid yellow rounded band behind dark heavy italic text (`Never Stops Working`).
+    E15 orbit diagram: glowing ellipse with a warm -> violet -> cyan gradient around a central glowing card, icon nodes (sun/moon) on the orbit, circular arrows cycling around a pill (`24/7`), gradient-bordered pills (violet/blue) with icons.
+    Colors seen (muted neon on near-black): gold #d9b85c, coral #e07a5f, cyan #67d4e8, green #7bc47f, orange #e0a050, violet glow #8b7cf6, teal tag #6cc5b8, grey chrome #8a909c.
 - T5 [S1, S3] Shorts layout (vertical): section label, hero icon, larger type, gradient headline.
 - T6 Tests, docs, sample renders through the render-jobs skill, visual review.
 
@@ -81,3 +98,5 @@ Proposed:
 - L21 reference frames for the height: shorts IjASWepBsQ8 oardefault (1080x1920): header text y~35, rule y~45; footer rule y~1875, text y~1890. Landscape TPf3cjdzank maxres1: header rule y~29/720, footer rule y~690/720.
 
 - L22 (user, verbatim): "todos los nombres del brand son opcionales es decir si solo deseo poner 1 arriba y otro abajo en la derecha me soporta?" -> choice "4 posiciones libres (Recomendado)" (preview: top_left "// tu-marca", top_right "sistemas" boxed, bottom_left "tu-marca", bottom_right "tu-web.dev"; example top_left + bottom_right only).
+
+- L23 (user, verbatim): "si identificaste algo más de efectos, colores, sombras, brillos, combinaciones de colores  de los videos que te pase incluirlo en nuestra lista de estilos, efectos que tenemos ya que son muy buenos y llamativos" -> catalog E1-E15 added under T4.
