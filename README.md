@@ -199,7 +199,8 @@ Scripts are validated before rendering; errors name the scene, e.g.
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
 `palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),
 `music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)),
-`voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)), `scenes`.
+`voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
+`brand` (optional header/footer with your name, web and tag: `brand: {name: tu-marca, url: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `scenes`.
 Any scene may also carry `say:`, the text spoken during it.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,

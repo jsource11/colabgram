@@ -132,6 +132,7 @@ def burn(
     theme: Theme,
     output: str | Path,
     size: tuple[int, int] | None = None,
+    lift: float = 0.0,
 ) -> Path:
     """Write ``output``: ``video`` re-encoded with the ``srt`` cues drawn in the theme style.
 
@@ -139,6 +140,7 @@ def burn(
     the font is sized to the short side (as landscape sizes it to its height) and the margins
     follow the frame, so subtitles stay readable and inside narrow frames. ``None`` keeps the
     libass defaults (font and margins relative to the height), used for landscape.
+    ``lift`` (a fraction of the frame height, the brand footer) raises the lines by that much.
     """
     ffmpeg, _ = _tools()
     outline = 2.0
@@ -151,10 +153,12 @@ def burn(
             f"PlayResX={width}",
             f"PlayResY={height}",
             f"FontSize={ASS_FONT_SIZE * scale:.2f}",
-            f"MarginV={ASS_MARGIN * height / ASS_PLAY_RES_Y:.0f}",
+            f"MarginV={ASS_MARGIN * height / ASS_PLAY_RES_Y + lift * height:.0f}",
             f"MarginL={ASS_MARGIN * width / ASS_PLAY_RES_X:.0f}",
             f"MarginR={ASS_MARGIN * width / ASS_PLAY_RES_X:.0f}",
         ]
+    elif lift:
+        layout = [f"MarginV={ASS_MARGIN + lift * ASS_PLAY_RES_Y:.0f}"]
     style = [
         *layout,
         f"PrimaryColour={_ass_color(theme.text)}",

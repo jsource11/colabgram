@@ -22,7 +22,7 @@ from .themes import (
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "export", "transition", "scenes",
+    "export", "transition", "brand", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
@@ -34,6 +34,8 @@ PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
+BRAND_KEYS = ("name", "url", "tag", "line_color", "line_opacity")
+BRAND_DEFAULTS = {"line_color": "#3f5f5a", "line_opacity": 0.3}
 
 
 def _number(value: Any) -> bool:
@@ -117,12 +119,55 @@ def normalize_palette(raw: Any) -> dict[str, str] | None:
             raise ScriptError(
                 f"'palette' has unknown color role '{role}'; valid: {', '.join(PALETTE_ROLES)}"
             )
-        color = value.lower() if isinstance(value, str) else None
-        if color is None or not HEX_COLOR.fullmatch(color):
-            shown = f"'{value}'" if isinstance(value, str) else repr(value)
-            raise ScriptError(f"'palette.{role}' must be a hex color like '#ff2e93', got {shown}")
-        palette[role] = color
+        palette[role] = _hex_color(f"palette.{role}", value)
     return palette or None
+
+
+def _hex_color(where: str, value: Any) -> str:
+    """``value`` as a lowercase hex color, or the error naming the key ``where``."""
+    color = value.lower() if isinstance(value, str) else None
+    if color is None or not HEX_COLOR.fullmatch(color):
+        shown = f"'{value}'" if isinstance(value, str) else repr(value)
+        raise ScriptError(f"'{where}' must be a hex color like '#ff2e93', got {shown}")
+    return color
+
+
+def normalize_brand(raw: Any) -> dict[str, Any] | None:
+    """Validate the ``brand`` key: a name or {name, url, tag, line_color, line_opacity}.
+
+    Returns ``None`` (no brand frame) or a dict with all five keys (url/tag ``None`` when unset).
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        raw = {"name": raw}
+    if not isinstance(raw, dict):
+        raise ScriptError(f"'brand' must be a name or a mapping with: {', '.join(BRAND_KEYS)}")
+    unknown = [k for k in raw if k not in BRAND_KEYS]
+    if unknown:
+        raise ScriptError(f"'brand' has unknown key '{unknown[0]}'; valid: {', '.join(BRAND_KEYS)}")
+    name = raw.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise ScriptError("'brand.name' must be a non-empty string")
+    brand: dict[str, Any] = {"name": name}
+    for key in ("url", "tag"):
+        value = raw.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ScriptError(f"'brand.{key}' must be a string")
+        brand[key] = value
+    color = raw.get("line_color", BRAND_DEFAULTS["line_color"])
+    brand["line_color"] = _hex_color("brand.line_color", color)
+    opacity = raw.get("line_opacity", BRAND_DEFAULTS["line_opacity"])
+    if not _number(opacity) or not 0 <= opacity <= 1:
+        raise ScriptError("'brand.line_opacity' must be a number between 0 and 1")
+    brand["line_opacity"] = float(opacity)
+    return brand
+
+
+def serialize_brand(brand: dict[str, Any]) -> Any:
+    """Inverse of normalize_brand: the name alone when nothing else is set."""
+    out = {k: v for k, v in brand.items() if v is not None and BRAND_DEFAULTS.get(k) != v}
+    return out["name"] if len(out) == 1 else out
 
 
 def normalize_font(raw: Any) -> str | None:
@@ -337,10 +382,11 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     transition = data.get("transition", DEFAULT_TRANSITION)
     if not isinstance(transition, str) or transition not in TRANSITIONS:
         raise ScriptError(f"unknown transition '{transition}'; valid: {', '.join(TRANSITIONS)}")
+    brand = normalize_brand(data.get("brand"))
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
-    return {
+    script = {
         "theme": theme,
         "pace": float(pace),
         "palette": palette,
@@ -354,6 +400,9 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "transition": transition,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
+    if brand is not None:  # absent: the script is exactly as before the brand frame existed
+        script["brand"] = brand
+    return script
 
 
 def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
@@ -380,6 +429,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["export"] = list(script["export"])
     if script.get("transition", DEFAULT_TRANSITION) != DEFAULT_TRANSITION:
         out["transition"] = script["transition"]
+    if script.get("brand") is not None:
+        out["brand"] = serialize_brand(script["brand"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

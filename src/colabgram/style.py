@@ -567,6 +567,47 @@ def backdrop(theme: Theme, background: dict) -> list[Mobject]:
     return layers
 
 
+BRAND_FONT = "JetBrains Mono"  # brand frame font when the theme has no mono font
+BRAND_MARGIN = 0.35  # frame edge to the brand texts
+BRAND_RULE_GAP = 0.12  # brand texts to their rule
+
+
+def brand_frame(brand: dict, theme: Theme, size: int) -> tuple[VGroup, Line, Line]:
+    """Fixed header/footer of a normalized ``brand``: (frame, header rule, footer rule).
+
+    Header ``// name`` left, ``[ tag ]`` right in a thin box; footer name left, url right; two
+    full-width rules in ``line_color``/``line_opacity``. ``size``: header font size.
+    """
+    from manim import SurroundingRectangle, Text
+
+    font = theme.mono_font or BRAND_FONT
+    hw, hh = config.frame_width / 2, config.frame_height / 2
+
+    def mono(text: str, font_size: int, color: str) -> Text:
+        return Text(text, font=font, font_size=font_size, color=color)
+
+    head = VGroup(mono(f"// {brand['name']}", size, theme.muted))
+    head[0].move_to([-hw + BRAND_MARGIN + head[0].width / 2, hh - BRAND_MARGIN - head[0].height / 2, 0])
+    if brand["tag"]:
+        tag = mono(f"[ {brand['tag']} ]", size, theme.secondary)
+        box = SurroundingRectangle(tag, buff=0.1, corner_radius=0.05, color=theme.secondary)
+        box.set_stroke(width=1.2, opacity=0.7)
+        chip = VGroup(box, tag)
+        chip.move_to([hw - BRAND_MARGIN - chip.width / 2, head[0].get_y(), 0])
+        head.add(chip)
+    rule = Line([-hw, 0, 0], [hw, 0, 0], stroke_width=1.2, color=brand["line_color"])
+    rule.set_stroke(opacity=brand["line_opacity"])
+    header_rule = rule.copy().set_y(head.get_bottom()[1] - BRAND_RULE_GAP)
+    margin = BRAND_MARGIN * 0.8
+    foot = VGroup(mono(brand["name"], size - 2, theme.muted))
+    if brand["url"]:
+        foot.add(mono(brand["url"], size - 2, theme.muted))
+    for part, side in zip(foot, (-1, 1)):
+        part.move_to([side * (hw - margin - part.width / 2), -hh + margin + part.height / 2, 0])
+    footer_rule = rule.copy().set_y(foot.get_top()[1] + BRAND_RULE_GAP)
+    return VGroup(head, header_rule, foot, footer_rule), header_rule, footer_rule
+
+
 def accent_bar(width: float, theme: Theme) -> VGroup:
     bar = Line(LEFT * width / 2, RIGHT * width / 2, stroke_width=4, color=theme.accent)
     return VGroup(halo(bar, theme.accent, layers=3), bar) if theme.glow else VGroup(bar)
@@ -581,6 +622,7 @@ def comet(path: VMobject, color: str, run_time: float = 1.4) -> tuple[VGroup, An
 __all__ = [
     "AnimationGroup",
     "accent_bar",
+    "brand_frame",
     "comet",
     "constellation",
     "dissolve",

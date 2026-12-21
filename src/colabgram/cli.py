@@ -24,6 +24,7 @@ TEMPLATE = """\
 theme: aurora        # aurora | synth | ink | neon | cyber | candy | fruit
 # background: aurora # optional: constellation | gradient | aurora | grid | plain | terminal
 # font: Inter        # optional: Inter | Montserrat | Space Grotesk | JetBrains Mono | Poppins | Bebas Neue
+# brand: tu-marca    # optional header/footer: a name or {{ name: tu-marca, url: tu-web.dev, tag: sistemas }}
 pace: 1.0            # 2.0 = twice as slow
 music: ambient       # ambient | curious | uplifting | focus | your licensed file.mp3; remove for silence
 scenes:

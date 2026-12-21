@@ -1,6 +1,6 @@
 # Visual style (v0.3)
 
-Five script-level keys control the look of a whole video. All of them are optional, are validated
+Six script-level keys control the look of a whole video. All of them are optional, are validated
 before rendering, round-trip through `Video.to_dict()` / YAML, and combine with every theme.
 
 ```yaml
@@ -9,12 +9,14 @@ font: Space Grotesk          # bundled font, overrides the theme font
 palette: { accent: "#ff2bd6" }  # override single theme colors
 background: { style: aurora, grain: 0.35, vignette: 0.6 }
 transition: dissolve          # how each scene's content leaves
+brand: { name: tu-marca, url: tu-web.dev, tag: sistemas }  # fixed header/footer
 scenes: [...]
 ```
 
 ```python
 Video(theme="cyber", font="Space Grotesk", palette={"accent": "#ff2bd6"},
-      background={"style": "aurora", "grain": 0.35, "vignette": 0.6}, transition="dissolve")
+      background={"style": "aurora", "grain": 0.35, "vignette": 0.6}, transition="dissolve",
+      brand={"name": "tu-marca", "url": "tu-web.dev", "tag": "sistemas"})
 ```
 
 Full example: [`examples/style_showcase.yaml`](../examples/style_showcase.yaml).
@@ -111,6 +113,34 @@ Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolv
 [`examples/transitions_fade.yaml`](../examples/transitions_fade.yaml),
 [`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
 [`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
+
+## `brand`: header and footer
+
+An optional signature frame, fixed for the whole video and in every format: a low header with
+`// name` on the left and `[ tag ]` in a thin box on the right, a low footer with the name on the
+left and the url on the right, each band divided from the stage by a thin full-width rule. The
+title and the stage shrink to fit between the rules (burned subtitles sit above the footer rule).
+Without `brand` nothing is drawn and the layout is exactly as before. Works with every theme;
+the texts use the theme's mono font, or JetBrains Mono when the theme has none.
+
+`brand: tu-marca` is shorthand for `{name: tu-marca}`.
+
+| Key | Default | Notes |
+|---|---|---|
+| `name` | required | non-empty string, header (`// name`) and footer left |
+| `url` | none | footer right, only when set |
+| `tag` | none | header right in a `[ tag ]` box, only when set |
+| `line_color` | `#3f5f5a` | hex color of both rules |
+| `line_opacity` | `0.3` | 0-1, opacity of both rules |
+
+```yaml
+theme: fruit
+brand: { name: tu-marca, url: tu-web.dev, tag: sistemas, line_opacity: 0.45 }
+```
+
+`to_dict()` / YAML write the name alone when only `name` is set, otherwise the mapping without
+default keys. Errors: `'brand' has unknown key 'x'; valid: name, url, tag, line_color, line_opacity`,
+`'brand.name' must be a non-empty string`, `'brand.line_opacity' must be a number between 0 and 1`.
 
 ## Rendering without saturating RAM
 
