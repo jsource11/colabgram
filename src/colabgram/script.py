@@ -22,7 +22,7 @@ from .themes import (
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "export", "transition", "brand", "scenes",
+    "export", "transition", "brand", "progress", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
@@ -38,6 +38,7 @@ BRAND_POSITIONS = ("top_left", "top_right", "bottom_left", "bottom_right")
 BRAND_SIZES = ("compact", "normal")
 BRAND_KEYS = (*BRAND_POSITIONS, "size", "line_color", "line_opacity")
 BRAND_DEFAULTS = {"size": "compact", "line_color": "#3f5f5a", "line_opacity": 0.3}
+PROGRESS_KEYS = ("color_from", "color_to")  # unset: the theme's secondary -> primary
 
 
 def _number(value: Any) -> bool:
@@ -174,6 +175,35 @@ def serialize_brand(brand: dict[str, Any]) -> Any:
     """Inverse of normalize_brand: the top_left text alone when nothing else is set."""
     out = {k: v for k, v in brand.items() if v is not None and BRAND_DEFAULTS.get(k) != v}
     return out["top_left"] if list(out) == ["top_left"] else out
+
+
+def normalize_progress(raw: Any) -> dict[str, Any] | None:
+    """Validate the ``progress`` key: ``true`` or a mapping of PROGRESS_KEYS (hex colors).
+
+    Returns ``None`` (absent or ``false``: no bar) or a dict with both keys (``None`` = the
+    theme's color).
+    """
+    if raw is None or raw is False:
+        return None
+    if raw is True:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ScriptError(f"'progress' must be true or a mapping with: {', '.join(PROGRESS_KEYS)}")
+    unknown = [k for k in raw if k not in PROGRESS_KEYS]
+    if unknown:
+        raise ScriptError(
+            f"'progress' has unknown key '{unknown[0]}'; valid: {', '.join(PROGRESS_KEYS)}"
+        )
+    return {
+        key: None if raw.get(key) is None else _hex_color(f"progress.{key}", raw[key])
+        for key in PROGRESS_KEYS
+    }
+
+
+def serialize_progress(progress: dict[str, Any]) -> Any:
+    """Inverse of normalize_progress: ``true`` when both colors are the theme's."""
+    out = {k: v for k, v in progress.items() if v is not None}
+    return out or True
 
 
 def normalize_font(raw: Any) -> str | None:
@@ -389,6 +419,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     if not isinstance(transition, str) or transition not in TRANSITIONS:
         raise ScriptError(f"unknown transition '{transition}'; valid: {', '.join(TRANSITIONS)}")
     brand = normalize_brand(data.get("brand"))
+    progress = normalize_progress(data.get("progress"))
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -408,6 +439,8 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     }
     if brand is not None:  # absent: the script is exactly as before the brand frame existed
         script["brand"] = brand
+    if progress is not None:  # absent: no bar, the script is exactly as before
+        script["progress"] = progress
     return script
 
 
@@ -437,6 +470,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["transition"] = script["transition"]
     if script.get("brand") is not None:
         out["brand"] = serialize_brand(script["brand"])
+    if script.get("progress") is not None:
+        out["progress"] = serialize_progress(script["progress"])
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

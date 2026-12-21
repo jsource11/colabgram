@@ -152,6 +152,36 @@ default, otherwise the mapping without unset or default keys. Errors:
 `'brand.top_left' must be a non-empty string`, `unknown brand size 'x'; valid: compact, normal`,
 `'brand.line_opacity' must be a number between 0 and 1`.
 
+## `progress`: top progress bar
+
+An optional thin full-width bar on the very top edge of the frame that fills as the video plays
+(scene by scene: while scene k of n plays it glides toward k/n, and it is full at the end). It is
+drawn once, never leaves with a scene, and sits above the header band when a `brand` is set. It
+takes no stage space: the title, the stage and the brand frame are exactly where they are
+without it. Without `progress` (or with `progress: false`) nothing is drawn. Works with every
+theme and format.
+
+`progress: true` uses a left-to-right gradient from the theme's `secondary` to its `primary`;
+a mapping sets either end:
+
+| Key | Default | Notes |
+|---|---|---|
+| `color_from` | theme `secondary` | hex color at the left end |
+| `color_to` | theme `primary` | hex color at the right end |
+
+```yaml
+theme: fruit
+progress: { color_from: "#8b7cf6", color_to: "#67d4e8" }  # or: progress: true
+scenes:
+  - title: Hola
+```
+
+`to_dict()` / YAML write `true` when both colors are the theme's, otherwise the mapping with the
+set keys, and omit `progress` when it is absent. Errors:
+`'progress' must be true or a mapping with: color_from, color_to`,
+`'progress' has unknown key 'x'; valid: color_from, color_to`,
+`'progress.color_from' must be a hex color like '#ff2e93', got 'red'`.
+
 ## Rendering without saturating RAM
 
 Renders are memory-hungry (up to ~2.7 GB per effects render). Close heavy apps and render one

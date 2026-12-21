@@ -74,9 +74,10 @@ class Video:
         export: list[str] | None = None,
         transition: str = DEFAULT_TRANSITION,
         brand: Any = None,
+        progress: Any = None,
     ) -> None:
         # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export/
-        # transition/brand through the script contract.
+        # transition/brand/progress through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -91,6 +92,7 @@ class Video:
                 "export": export,
                 "transition": transition,
                 "brand": brand,
+                "progress": progress,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -106,6 +108,7 @@ class Video:
         self.export: list[str] = script["export"]
         self.transition: str = script["transition"]
         self.brand: dict[str, Any] | None = script.get("brand")
+        self.progress: dict[str, Any] | None = script.get("progress")
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -205,6 +208,8 @@ class Video:
         }
         if self.brand is not None:
             script["brand"] = self.brand
+        if self.progress is not None:
+            script["progress"] = self.progress
         return script
 
     def to_dict(self) -> dict[str, Any]:
@@ -227,6 +232,7 @@ class Video:
         video.export = list(script.get("export") or [])
         video.transition = script.get("transition", DEFAULT_TRANSITION)
         video.brand = script.get("brand")
+        video.progress = script.get("progress")
         video._scenes = script["scenes"]
         return video
 

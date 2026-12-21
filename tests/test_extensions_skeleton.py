@@ -15,10 +15,16 @@ def test_new_packages_are_registered_last_in_order():
     assert EXTENSIONS[-4:] == NEW_PACKAGES
 
 
-def test_new_packages_declare_no_primitives_yet():
+def test_new_packages_declare_their_planned_primitives():
+    planned = {
+        "typo": ("headline", "section", "typewriter"),
+        "panels": ("cardlist", "numbered", "chips", "cta"),
+        "icons_pkg": ("hero", "tiles", "bignum", "stamp", "highlight"),
+        "motionfx": ("waveform", "orbit"),
+    }
     for package in NEW_PACKAGES:
         spec = importlib.import_module(f"colabgram.{package}.spec")
-        assert spec.PRIMITIVES == ()
+        assert tuple(p.name for p in spec.PRIMITIVES) == planned[package]
 
 
 def test_new_handler_modules_load_without_handlers():

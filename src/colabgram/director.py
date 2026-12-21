@@ -118,6 +118,16 @@ class Director:
             scene.add(*layers)
         if self.frame is not None:  # above the backdrop; scene exits never take it
             scene.add(self.frame)
+        # The optional progress bar: on the top edge (above any header band), no stage space.
+        self.progress_bar: Mobject | None = None
+        if script.get("progress"):
+            from .motionfx.bar import progress_bar
+
+            colors = script["progress"]
+            self.progress_bar = progress_bar(
+                colors["color_from"] or self.theme.secondary, colors["color_to"] or self.theme.primary
+            )
+            scene.add(self.progress_bar)
 
     # -- plumbing ---------------------------------------------------------------
     def t(self, seconds: float) -> float:
@@ -201,6 +211,8 @@ class Director:
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
+            if self.progress_bar is not None:  # it glides toward the end of this scene's share
+                self.progress_bar.goal = (index + 1) / len(scenes)
             if self.on_scene is not None:
                 self.on_scene(index, item)
             start = self.scene.renderer.time

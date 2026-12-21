@@ -68,7 +68,7 @@ def test_brand_is_a_valid_top_level_key():
         norm(marca="x")
     assert str(exc.value) == (
         "unknown top-level key 'marca'; valid: theme, pace, palette, font, background, music, "
-        "voice, subtitles, format, export, transition, brand, scenes"
+        "voice, subtitles, format, export, transition, brand, progress, scenes"
     )
 
 

@@ -1,0 +1,11 @@
+# motionfx showcase (v0.6.0): waveform, orbit and the progress bar, with placeholder texts.
+# Render with: colabgram render examples/motionfx_showcase.yaml
+theme: fruit
+progress: true
+brand: { top_left: "// tu-marca", bottom_right: tu-web.dev }
+scenes:
+  - title: { text: "Movimiento y diagramas", subtitle: "Texto de relleno" }
+  - waveform: { bars: 28, seconds: 3, label: "Tu voz, en ondas" }
+  - waveform: { bars: 16, color: secondary, seconds: 2 }
+  - orbit: { text: "Tu agente", nodes: [sun, moon], pill: "24/7" }
+  - orbit: { text: "Tu sistema", nodes: [cpu, database, cloud, mail], seconds: 3 }

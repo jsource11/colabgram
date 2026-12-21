@@ -309,6 +309,10 @@ The topics are built from reusable parametric engines, usable in your own script
 | `field` | electric field lines of charges and dipoles with a test charge, bar magnets attracting and repelling | [engines/field.md](engines/field.md) |
 | `box` | particles in a container: states of matter and heating changes, entropy and microstates | [engines/box.md](engines/box.md) |
 | `apparatus` | mirrors and rays, lever, pulley and incline, water-pipe analogy and circuit for Ohm's law | [engines/apparatus.md](engines/apparatus.md) |
+| `typo` | headlines with accent words and kicker, section labels, typewriter text with cursor (v0.6.0 style) | [engines/typo.md](engines/typo.md) |
+| `panels` | accent-bar card lists with status pills, numbered lists, chips, dashed call-to-action box | [engines/panels.md](engines/panels.md) |
+| `icons` | hero icon in a turning dashed ring, icon tiles, giant glowing numbers, tilted stamp, highlighter band | [engines/icons.md](engines/icons.md) |
+| `motionfx` | glowing waveform, orbit diagram with icon nodes, top progress bar option | [engines/motionfx.md](engines/motionfx.md) |
 | `network`, `backprop`, `attention` (neural) | neural networks, gradient flow, self-attention heatmaps | [neural.md](neural.md) |
 
 ## Roadmap
