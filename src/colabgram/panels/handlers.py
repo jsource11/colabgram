@@ -2,7 +2,7 @@
 
 Each primitive in ``spec.PRIMITIVES`` registers its handler here with ``@handler("<name>")``.
 Colors come from the theme roles; mono texts use ``theme.mono_font`` (or JetBrains Mono).
-Layout is computed first and fitted into the Director stage band (``d.fit``), then animated.
+Layout is computed first and scaled to use the Director stage band (``_fill``), then animated.
 """
 
 from __future__ import annotations
@@ -34,6 +34,14 @@ from ..icons import icon
 from .spec import ROLE_CYCLE, status_color
 
 PULSE_SECONDS, PULSE_CYCLES, PULSE_LOW = 2.4, 2, 0.35  # the glow dims to 35% twice
+FILL = 0.88  # the content grows to this share of the band width or height, whichever binds first
+MAX_GROW = 2.2  # ...but to at most 2.2x its built size (a 30 pt title tops at 66 pt)
+
+
+def _fill(d: Any, mob: VGroup) -> VGroup:
+    """Scale ``mob`` up or down to use the stage band (L33 P1), then center it there (``d.fit``)."""
+    grow = min(MAX_GROW, FILL * d.max_w / max(mob.width, 1e-6), FILL * d.max_h / max(mob.height, 1e-6))
+    return d.fit(mob.scale(grow))
 
 
 def _mono(d: Any, text: str, size: int, color: str, weight: str = "NORMAL") -> Text:
@@ -119,7 +127,7 @@ def cardlist(d: Any, items: list[dict[str, Any]], pulse: bool) -> None:
             content.add(pill.move_to(bg).align_to(bg.get_right() + LEFT * 0.3, RIGHT))
         cards.add(VGroup(VGroup(glow, bg, tint, bar), content))
     cards.arrange(DOWN, buff=0.24)
-    d.fit(cards)
+    _fill(d, cards)
 
     shells = []
     for i, (shell, content) in enumerate(cards):
@@ -149,7 +157,7 @@ def numbered(d: Any, items: list[str], colors: list[str]) -> None:
         body = d.text(item, 30, theme.text, width=48)
         rows.add(VGroup(number, dot, body).arrange(RIGHT, buff=0.22))
     rows.arrange(DOWN, buff=0.34, aligned_edge=LEFT)
-    d.fit(rows)
+    _fill(d, rows)
     for i, row in enumerate(rows):
         entrance = style.materialize(row, run_time=d.t(0.7), seed=i)
         d.scene.add(row)
@@ -177,7 +185,7 @@ def chips(d: Any, items: list[dict[str, Any]]) -> None:
     for row in lines:
         row.arrange(RIGHT, buff=space)
     lines.arrange(DOWN, buff=0.3)
-    d.fit(lines)
+    _fill(d, lines)
     anims = []
     for box in boxes:
         box.save_state()
@@ -211,7 +219,7 @@ def cta(d: Any, text: str, icon: str | None, color: str) -> None:  # noqa: A002 
     glow = style.halo(box, tint, layers=4, width=1.5) if theme.glow else VGroup()
     content.move_to(box)
     shell = VGroup(glow, box, border)
-    d.fit(VGroup(shell, content))
+    _fill(d, VGroup(shell, content))
     opening = style.unfold(shell, run_time=0.6)
     d.scene.add(shell)
     d.play(opening, run_time=0.6)

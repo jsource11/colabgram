@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from colabgram import ScriptError, Video
@@ -293,6 +294,40 @@ def _run_contained(layout_director, fmt, theme, brand, name, raw=None):
 def test_every_part_stays_inside_the_stage_band(name, fmt, brand, theme, layout_director):
     _, visible = _run_contained(layout_director, fmt, theme, brand, name)
     assert visible
+
+
+def _showcase_scene(name):
+    """The raw ``name`` scene of examples/panels_showcase.yaml (the content of the L33 render)."""
+    scenes = yaml.safe_load((ROOT / "examples/panels_showcase.yaml").read_text(encoding="utf-8"))
+    return next(s for s in scenes["scenes"] if name in s)
+
+
+@pytest.mark.parametrize("content", ["tests", "showcase"])
+@pytest.mark.parametrize("brand", [False, True], ids=["no-brand", "brand"])
+@pytest.mark.parametrize("fmt", FORMATS)
+@pytest.mark.parametrize("name", NAMES)
+def test_content_uses_the_stage_band(name, fmt, brand, content, layout_director):
+    """L33 P1: the content grows to use the band (not only shrinks): at least 70% of its width or
+    of its height, whichever binds first, and it stays inside it."""
+    raw = SCENES[name] if content == "tests" else _showcase_scene(name)
+    d, _ = _run_contained(layout_director, fmt, "fruit", brand, name, raw)
+    used = max(d.stage.width / d.max_w, d.stage.height / d.max_h)
+    assert used >= 0.7, (name, fmt, brand, round(d.stage.width / d.max_w, 2),
+                         round(d.stage.height / d.max_h, 2))
+
+
+@pytest.mark.parametrize("raw", [{"cardlist": ["Uno"]}, {"chips": ["ok"]}, {"cta": "GO"},
+                                 {"numbered": ["a", "b"]}])
+def test_a_single_short_item_grows_but_is_not_stretched_to_the_band(raw, layout_director):
+    from colabgram.panels.handlers import MAX_GROW
+
+    name = next(iter(raw))
+    d, _ = _run_contained(layout_director, "landscape", "fruit", False, name, raw)
+    assert d.stage.width < 0.6 * d.max_w and d.stage.height < 0.6 * d.max_h
+    texts = [m for m in d.stage.get_family() if type(m).__name__ in ("Text", "MarkupText")]
+    natural = {"cardlist": 30, "chips": 22, "cta": 36, "numbered": 30}[name]
+    biggest = max(t.font_size for t in texts)
+    assert natural * 1.5 < biggest <= natural * MAX_GROW + 1e-6
 
 
 def test_stage_is_cleared_between_two_panels(layout_director):
