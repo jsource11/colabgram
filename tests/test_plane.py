@@ -425,3 +425,61 @@ def test_complex_numbers_label_scene_stays_inside_the_stage_band(fmt, subtitles,
         HANDLERS["plane_complex"](d, **scene["params"])
         check()
     assert len(checks) > 10
+
+
+PLANE_TOPICS = ("vectors_2d", "complex_numbers", "eigenvalues_eigenvectors",
+                "matrix_transformations", "speed_vs_velocity")
+COMPACT_BRAND = {"top_left": "// tu-marca", "top_right": "sistemas",
+                 "bottom_left": "tu-marca", "bottom_right": "tu-web.dev"}
+
+
+@pytest.mark.parametrize("brand", [False, True], ids=["no-brand", "brand"])
+@pytest.mark.parametrize("subtitles", ["srt", "burn"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+@pytest.mark.parametrize("topic", PLANE_TOPICS)
+def test_tip_labels_stay_in_the_band_and_off_their_own_arrow(topic, fmt, subtitles, brand,
+                                                             layout_director, monkeypatch):
+    """Every arrow tip label of the plane scenes stays inside the stage band and its box (plus
+    a small clearance) never touches its own arrow, start -> tip (L28 A1)."""
+    import numpy as np
+    from manim import tempconfig
+
+    from colabgram.handlers import HANDLERS
+    from colabgram.library import topic_script
+    from colabgram.plane import handlers as H
+    from colabgram.render import frame_settings
+
+    clearance, eps = 0.05, 1e-6
+    raw = {**serialize_script(topic_script(topic)), "format": fmt, "subtitles": subtitles}
+    if brand:
+        raw["brand"] = dict(COMPACT_BRAND)
+    script = normalize_script(raw)
+    scenes = [(i, s) for i, s in enumerate(script["scenes"]) if s["type"].startswith("plane_")]
+    assert scenes
+    tip_label = H._tip_label
+    labels = []
+
+    def spy(d, tex, end, start, color):  # measured as built: a later dissolve scatters it
+        label = tip_label(d, tex, end, start, color)
+        box = (label.get_left()[0], label.get_bottom()[1], label.get_right()[0], label.get_top()[1])
+        labels.append((tex, np.array(start), np.array(end), box, d))
+        return label
+
+    monkeypatch.setattr(H, "_tip_label", spy)
+    problems = []
+    with tempconfig(frame_settings(fmt, "draft")):
+        for index, scene in scenes:
+            labels.clear()
+            d = layout_director(script)
+            HANDLERS[scene["type"]](d, **scene["params"])
+            assert labels
+            for tex, start, end, (left, bottom, right, top), ld in labels:
+                cx, cy = ld.stage_center[0], ld.stage_center[1]
+                inside = (cx - ld.max_w / 2 - eps <= left and right <= cx + ld.max_w / 2 + eps
+                          and cy - ld.max_h / 2 - eps <= bottom and top <= cy + ld.max_h / 2 + eps)
+                points = [start + (end - start) * t for t in np.linspace(0, 1, 401)]
+                touches = any(left - clearance < p[0] < right + clearance
+                              and bottom - clearance < p[1] < top + clearance for p in points)
+                if not inside or touches:
+                    problems.append((index + 1, tex, "outside" if not inside else "on arrow"))
+    assert not problems, problems

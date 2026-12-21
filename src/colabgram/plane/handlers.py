@@ -46,6 +46,7 @@ CAPTION_GAP = 0.3
 LABEL_SCALE = 0.55
 SIDE_SCALE = 0.62
 ARROW_WIDTH = 6
+TIP_CLEARANCE = 0.1  # a tip label pushed back into the stage band keeps this off its arrow
 
 
 # -- formatting ------------------------------------------------------------------------------
@@ -163,20 +164,58 @@ def _dashed(d: Any, segments: list[tuple], run_time: float = 0.8) -> VGroup:
     return dashed
 
 
+def _on_segment(label: VMobject, start: np.ndarray, end: np.ndarray, margin: float) -> bool:
+    """Whether the segment start -> end enters the label's box grown by ``margin``."""
+    low = label.get_corner(DOWN + LEFT)[:2] - margin
+    high = label.get_corner(UP + RIGHT)[:2] + margin
+    a, step = start[:2], (end - start)[:2]
+    t0, t1 = 0.0, 1.0
+    for k in range(2):  # Liang-Barsky clip against each axis slab
+        if abs(step[k]) < 1e-12:
+            if not low[k] <= a[k] <= high[k]:
+                return False
+            continue
+        ta, tb = sorted(((low[k] - a[k]) / step[k], (high[k] - a[k]) / step[k]))
+        t0, t1 = max(t0, ta), min(t1, tb)
+        if t0 > t1:
+            return False
+    return True
+
+
 def _tip_label(d: Any, tex: str, end: np.ndarray, start: np.ndarray, color: str) -> VGroup:
-    """Math label just past the tip, nudged sideways so it never sits on the arrow; it is
-    pushed back inside the stage band when the tip sits near its edge."""
+    """Math label just past the tip, nudged sideways so it never sits on the arrow. When the
+    tip sits near the stage band's edge the label is pushed back inside; if that puts it on
+    its own arrow it goes beside the arrow instead, on the first side (sliding back from the
+    tip) that fits in the band; it shrinks only when no place fits."""
     label = _math(tex, color)
     direction = end - start
     n = np.linalg.norm(direction)
     unit = direction / n if n > 1e-6 else UP
     side = np.array([-unit[1], unit[0], 0.0])
-    offset = 0.22 + max(label.width, label.height) / 2
-    label.move_to(end + unit * offset * 0.8 + side * 0.2)
     half = np.array([d.max_w / 2, d.max_h / 2, 0.0])
     low, high = d.stage_center - half, d.stage_center + half
-    label.shift(np.maximum(low - label.get_corner(DOWN + LEFT), 0)
-                - np.maximum(label.get_corner(UP + RIGHT) - high, 0))
+
+    def clamp() -> None:
+        label.shift(np.maximum(low - label.get_corner(DOWN + LEFT), 0)
+                    - np.maximum(label.get_corner(UP + RIGHT) - high, 0))
+
+    offset = 0.22 + max(label.width, label.height) / 2
+    label.move_to(end + unit * offset * 0.8 + side * 0.2)
+    placed = label.get_center()
+    clamp()
+    if np.allclose(label.get_center(), placed) or not _on_segment(label, start, end, TIP_CLEARANCE):
+        return label
+    for shrink in (1.0, 0.85, 0.85):  # full size, then 85% and 72%
+        label.scale(shrink)
+        reach = abs(side[0]) * label.width / 2 + abs(side[1]) * label.height / 2 + 0.2
+        for back in np.linspace(0.0, 0.6 * n, 4):
+            for sign in (1, -1):
+                label.move_to(end - unit * back + side * sign * reach)
+                clamp()
+                if not _on_segment(label, start, end, TIP_CLEARANCE):
+                    return label
+        label.move_to(end + unit * offset * 0.8 + side * 0.2)
+        clamp()
     return label
 
 
