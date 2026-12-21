@@ -9,14 +9,14 @@ font: Space Grotesk          # bundled font, overrides the theme font
 palette: { accent: "#ff2bd6" }  # override single theme colors
 background: { style: aurora, grain: 0.35, vignette: 0.6 }
 transition: dissolve          # how each scene's content leaves
-brand: { name: tu-marca, url: tu-web.dev, tag: sistemas }  # fixed header/footer
+brand: { top_left: "// tu-marca", bottom_right: tu-web.dev }  # fixed header/footer
 scenes: [...]
 ```
 
 ```python
 Video(theme="cyber", font="Space Grotesk", palette={"accent": "#ff2bd6"},
       background={"style": "aurora", "grain": 0.35, "vignette": 0.6}, transition="dissolve",
-      brand={"name": "tu-marca", "url": "tu-web.dev", "tag": "sistemas"})
+      brand={"top_left": "// tu-marca", "bottom_right": "tu-web.dev"})
 ```
 
 Full example: [`examples/style_showcase.yaml`](../examples/style_showcase.yaml).
@@ -116,31 +116,41 @@ Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolv
 
 ## `brand`: header and footer
 
-An optional signature frame, fixed for the whole video and in every format: a low header with
-`// name` on the left and `[ tag ]` in a thin box on the right, a low footer with the name on the
-left and the url on the right, each band divided from the stage by a thin full-width rule. The
-title and the stage shrink to fit between the rules (burned subtitles sit above the footer rule).
-Without `brand` nothing is drawn and the layout is exactly as before. Works with every theme;
-the texts use the theme's mono font, or JetBrains Mono when the theme has none.
+An optional signature frame, fixed for the whole video and in every format: up to four short
+texts, one per corner, each optional and independent (at least one). They are drawn verbatim
+(write `// ` yourself if you want it); `top_right` sits inside a thin box. A thin full-width
+rule divides each band from the stage. The header band (texts + rule) is drawn and its space
+reserved only when a top position is set, the footer band only when a bottom one is, so the
+stage keeps the space of an absent band. The title and the stage fit between the rules (burned
+subtitles sit above the footer rule). Without `brand` nothing is drawn and the layout is exactly
+as before. Works with every theme; the texts use the theme's mono font, or JetBrains Mono when the
+theme has none.
 
-`brand: tu-marca` is shorthand for `{name: tu-marca}`.
+`brand: "// tu-marca"` is shorthand for `{top_left: "// tu-marca"}`.
 
 | Key | Default | Notes |
 |---|---|---|
-| `name` | required | non-empty string, header (`// name`) and footer left |
-| `url` | none | footer right, only when set |
-| `tag` | none | header right in a `[ tag ]` box, only when set |
+| `top_left` | none | non-empty string, header left |
+| `top_right` | none | non-empty string, header right inside a thin box |
+| `bottom_left` | none | non-empty string, footer left |
+| `bottom_right` | none | non-empty string, footer right |
+| `size` | `compact` | `compact`: low bands (rule ~4% of the height from the edge in landscape, ~2.3% in vertical) and small text; `normal`: taller bands and larger text |
 | `line_color` | `#3f5f5a` | hex color of both rules |
 | `line_opacity` | `0.3` | 0-1, opacity of both rules |
 
 ```yaml
 theme: fruit
-brand: { name: tu-marca, url: tu-web.dev, tag: sistemas, line_opacity: 0.45 }
+brand: { top_left: "// tu-marca", top_right: sistemas, bottom_left: tu-marca, bottom_right: tu-web.dev }
+# one text up left and one down right only:
+# brand: { top_left: "// tu-marca", bottom_right: tu-web.dev, size: normal }
 ```
 
-`to_dict()` / YAML write the name alone when only `name` is set, otherwise the mapping without
-default keys. Errors: `'brand' has unknown key 'x'; valid: name, url, tag, line_color, line_opacity`,
-`'brand.name' must be a non-empty string`, `'brand.line_opacity' must be a number between 0 and 1`.
+`to_dict()` / YAML write the text alone when only `top_left` is set and `size`/`line_*` are
+default, otherwise the mapping without unset or default keys. Errors:
+`'brand' has unknown key 'x'; valid: top_left, top_right, bottom_left, bottom_right, size, line_color, line_opacity`,
+`'brand' needs at least one of: top_left, top_right, bottom_left, bottom_right`,
+`'brand.top_left' must be a non-empty string`, `unknown brand size 'x'; valid: compact, normal`,
+`'brand.line_opacity' must be a number between 0 and 1`.
 
 ## Rendering without saturating RAM
 

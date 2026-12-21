@@ -18,6 +18,8 @@ plain FadeIn on flat black):
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from manim import (
     DOWN,
@@ -568,44 +570,94 @@ def backdrop(theme: Theme, background: dict) -> list[Mobject]:
 
 
 BRAND_FONT = "JetBrains Mono"  # brand frame font when the theme has no mono font
-BRAND_MARGIN = 0.35  # frame edge to the brand texts
-BRAND_RULE_GAP = 0.12  # brand texts to their rule
+BRAND_LINE_WIDTH = 1.2  # stroke of the rules and of the top_right box
+BRAND_BOX_OPACITY = 0.7  # stroke opacity of the top_right box
+BRAND_BOX_CORNER = 0.05  # corner radius of the top_right box
 
 
-def brand_frame(brand: dict, theme: Theme, size: int) -> tuple[VGroup, Line, Line]:
+@dataclass(frozen=True)
+class BrandLayout:
+    """Brand frame sizes for one ``size`` in one frame shape (font points, scene units)."""
+
+    head_size: int  # font size of top_left / top_right
+    foot_size: int  # font size of bottom_left / bottom_right
+    head_band: float  # frame top to the header rule; the top texts are centered in it
+    foot_band: float  # frame bottom to the footer rule; the bottom texts are centered in it
+    inset: float  # frame side to the texts (to the box of top_right)
+    box_buff: float  # top_right text to its box
+    stage_gap: float  # a rule to the title, or to a card's margin
+
+
+# size -> frame shape ("landscape" 16:9, "narrow" vertical and square) -> layout.
+# compact follows the L21 reference frames (rule ~4% of the height in landscape, ~2.3% in
+# vertical, ~0.6x the normal text); normal keeps the first frame's sizes (b4ed245).
+BRAND_LAYOUTS = {
+    "compact": {
+        "landscape": BrandLayout(head_size=10, foot_size=9, head_band=0.32, foot_band=0.32,
+                                 inset=0.25, box_buff=0.05, stage_gap=0.15),
+        "narrow": BrandLayout(head_size=11, foot_size=10, head_band=0.33, foot_band=0.33,
+                              inset=0.25, box_buff=0.05, stage_gap=0.15),
+    },
+    "normal": {
+        "landscape": BrandLayout(head_size=16, foot_size=14, head_band=0.78, foot_band=0.54,
+                                 inset=0.35, box_buff=0.1, stage_gap=0.3),
+        "narrow": BrandLayout(head_size=18, foot_size=16, head_band=0.8, foot_band=0.56,
+                              inset=0.35, box_buff=0.1, stage_gap=0.3),
+    },
+}
+
+
+def brand_frame(
+    brand: dict, theme: Theme, layout: BrandLayout
+) -> tuple[VGroup, Line | None, Line | None]:
     """Fixed header/footer of a normalized ``brand``: (frame, header rule, footer rule).
 
-    Header ``// name`` left, ``[ tag ]`` right in a thin box; footer name left, url right; two
-    full-width rules in ``line_color``/``line_opacity``. ``size``: header font size.
+    Each set position is drawn verbatim at its corner (``top_right`` inside a thin box), in
+    ``theme.muted`` (the box in ``theme.secondary``). The header (texts + full-width rule) exists
+    only when a top position is set, the footer only when a bottom one is: an absent band's rule
+    is ``None``. Rules in ``line_color``/``line_opacity``.
     """
     from manim import SurroundingRectangle, Text
 
     font = theme.mono_font or BRAND_FONT
     hw, hh = config.frame_width / 2, config.frame_height / 2
+    left, right = -hw + layout.inset, hw - layout.inset  # x of the texts' outer edges
 
     def mono(text: str, font_size: int, color: str) -> Text:
         return Text(text, font=font, font_size=font_size, color=color)
 
-    head = VGroup(mono(f"// {brand['name']}", size, theme.muted))
-    head[0].move_to([-hw + BRAND_MARGIN + head[0].width / 2, hh - BRAND_MARGIN - head[0].height / 2, 0])
-    if brand["tag"]:
-        tag = mono(f"[ {brand['tag']} ]", size, theme.secondary)
-        box = SurroundingRectangle(tag, buff=0.1, corner_radius=0.05, color=theme.secondary)
-        box.set_stroke(width=1.2, opacity=0.7)
-        chip = VGroup(box, tag)
-        chip.move_to([hw - BRAND_MARGIN - chip.width / 2, head[0].get_y(), 0])
-        head.add(chip)
-    rule = Line([-hw, 0, 0], [hw, 0, 0], stroke_width=1.2, color=brand["line_color"])
-    rule.set_stroke(opacity=brand["line_opacity"])
-    header_rule = rule.copy().set_y(head.get_bottom()[1] - BRAND_RULE_GAP)
-    margin = BRAND_MARGIN * 0.8
-    foot = VGroup(mono(brand["name"], size - 2, theme.muted))
-    if brand["url"]:
-        foot.add(mono(brand["url"], size - 2, theme.muted))
-    for part, side in zip(foot, (-1, 1)):
-        part.move_to([side * (hw - margin - part.width / 2), -hh + margin + part.height / 2, 0])
-    footer_rule = rule.copy().set_y(foot.get_top()[1] + BRAND_RULE_GAP)
-    return VGroup(head, header_rule, foot, footer_rule), header_rule, footer_rule
+    def rule(y: float) -> Line:
+        line = Line([-hw, y, 0], [hw, y, 0], stroke_width=BRAND_LINE_WIDTH, color=brand["line_color"])
+        return line.set_stroke(opacity=brand["line_opacity"])
+
+    frame = VGroup()
+    header_rule = footer_rule = None
+    if brand["top_left"] or brand["top_right"]:
+        y = hh - layout.head_band / 2
+        if brand["top_left"]:
+            text = mono(brand["top_left"], layout.head_size, theme.muted)
+            frame.add(text.move_to([left + text.width / 2, y, 0]))
+        if brand["top_right"]:
+            text = mono(brand["top_right"], layout.head_size, theme.secondary)
+            box = SurroundingRectangle(
+                text, buff=layout.box_buff, corner_radius=BRAND_BOX_CORNER, color=theme.secondary
+            )
+            box.set_stroke(width=BRAND_LINE_WIDTH, opacity=BRAND_BOX_OPACITY)
+            chip = VGroup(box, text)
+            frame.add(chip.move_to([right - chip.width / 2, y, 0]))
+        header_rule = rule(hh - layout.head_band)
+        frame.add(header_rule)
+    if brand["bottom_left"] or brand["bottom_right"]:
+        y = -hh + layout.foot_band / 2
+        if brand["bottom_left"]:
+            text = mono(brand["bottom_left"], layout.foot_size, theme.muted)
+            frame.add(text.move_to([left + text.width / 2, y, 0]))
+        if brand["bottom_right"]:
+            text = mono(brand["bottom_right"], layout.foot_size, theme.muted)
+            frame.add(text.move_to([right - text.width / 2, y, 0]))
+        footer_rule = rule(-hh + layout.foot_band)
+        frame.add(footer_rule)
+    return frame, header_rule, footer_rule
 
 
 def accent_bar(width: float, theme: Theme) -> VGroup:

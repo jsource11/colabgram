@@ -34,8 +34,10 @@ PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
-BRAND_KEYS = ("name", "url", "tag", "line_color", "line_opacity")
-BRAND_DEFAULTS = {"line_color": "#3f5f5a", "line_opacity": 0.3}
+BRAND_POSITIONS = ("top_left", "top_right", "bottom_left", "bottom_right")
+BRAND_SIZES = ("compact", "normal")
+BRAND_KEYS = (*BRAND_POSITIONS, "size", "line_color", "line_opacity")
+BRAND_DEFAULTS = {"size": "compact", "line_color": "#3f5f5a", "line_opacity": 0.3}
 
 
 def _number(value: Any) -> bool:
@@ -133,28 +135,32 @@ def _hex_color(where: str, value: Any) -> str:
 
 
 def normalize_brand(raw: Any) -> dict[str, Any] | None:
-    """Validate the ``brand`` key: a name or {name, url, tag, line_color, line_opacity}.
+    """Validate the ``brand`` key: a text (top_left) or a mapping of BRAND_KEYS.
 
-    Returns ``None`` (no brand frame) or a dict with all five keys (url/tag ``None`` when unset).
+    Returns ``None`` (no brand frame) or a dict with every key of BRAND_KEYS, in that order
+    (positions ``None`` when unset; at least one is set).
     """
     if raw is None:
         return None
     if isinstance(raw, str):
-        raw = {"name": raw}
+        raw = {"top_left": raw}
     if not isinstance(raw, dict):
-        raise ScriptError(f"'brand' must be a name or a mapping with: {', '.join(BRAND_KEYS)}")
+        raise ScriptError(f"'brand' must be a text or a mapping with: {', '.join(BRAND_KEYS)}")
     unknown = [k for k in raw if k not in BRAND_KEYS]
     if unknown:
         raise ScriptError(f"'brand' has unknown key '{unknown[0]}'; valid: {', '.join(BRAND_KEYS)}")
-    name = raw.get("name")
-    if not isinstance(name, str) or not name.strip():
-        raise ScriptError("'brand.name' must be a non-empty string")
-    brand: dict[str, Any] = {"name": name}
-    for key in ("url", "tag"):
+    brand: dict[str, Any] = {}
+    for key in BRAND_POSITIONS:
         value = raw.get(key)
-        if value is not None and not isinstance(value, str):
-            raise ScriptError(f"'brand.{key}' must be a string")
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ScriptError(f"'brand.{key}' must be a non-empty string")
         brand[key] = value
+    if all(brand[key] is None for key in BRAND_POSITIONS):
+        raise ScriptError(f"'brand' needs at least one of: {', '.join(BRAND_POSITIONS)}")
+    size = raw.get("size", BRAND_DEFAULTS["size"])
+    if not isinstance(size, str) or size not in BRAND_SIZES:
+        raise ScriptError(f"unknown brand size '{size}'; valid: {', '.join(BRAND_SIZES)}")
+    brand["size"] = size
     color = raw.get("line_color", BRAND_DEFAULTS["line_color"])
     brand["line_color"] = _hex_color("brand.line_color", color)
     opacity = raw.get("line_opacity", BRAND_DEFAULTS["line_opacity"])
@@ -165,9 +171,9 @@ def normalize_brand(raw: Any) -> dict[str, Any] | None:
 
 
 def serialize_brand(brand: dict[str, Any]) -> Any:
-    """Inverse of normalize_brand: the name alone when nothing else is set."""
+    """Inverse of normalize_brand: the top_left text alone when nothing else is set."""
     out = {k: v for k, v in brand.items() if v is not None and BRAND_DEFAULTS.get(k) != v}
-    return out["name"] if len(out) == 1 else out
+    return out["top_left"] if list(out) == ["top_left"] else out
 
 
 def normalize_font(raw: Any) -> str | None:

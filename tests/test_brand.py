@@ -15,8 +15,13 @@ from colabgram.script import dump_script, normalize_script, serialize_script
 
 runner = CliRunner()
 FORMATS = ["landscape", "vertical", "square"]
-KEYS = "name, url, tag, line_color, line_opacity"
-FULL = {"name": "tu-marca", "url": "tu-web.dev", "tag": "sistemas"}
+SIZES = ["compact", "normal"]
+KEYS = "top_left, top_right, bottom_left, bottom_right, size, line_color, line_opacity"
+POSITIONS = "top_left, top_right, bottom_left, bottom_right"
+FULL = {"top_left": "// tu-marca", "top_right": "sistemas", "bottom_left": "tu-marca",
+        "bottom_right": "tu-web.dev"}
+DEFAULTS = {"size": "compact", "line_color": "#3f5f5a", "line_opacity": 0.3}
+NO_TEXT = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right"))
 
 
 def norm(**top):
@@ -25,23 +30,29 @@ def norm(**top):
 
 # -- validation ---------------------------------------------------------------------------
 @pytest.mark.parametrize(("raw", "message"), [
-    ({"name": "x", "web": "y"}, f"'brand' has unknown key 'web'; valid: {KEYS}"),
-    (5, f"'brand' must be a name or a mapping with: {KEYS}"),
-    (True, f"'brand' must be a name or a mapping with: {KEYS}"),
-    (["tu-marca"], f"'brand' must be a name or a mapping with: {KEYS}"),
-    ("", "'brand.name' must be a non-empty string"),
-    ("   ", "'brand.name' must be a non-empty string"),
-    ({}, "'brand.name' must be a non-empty string"),
-    ({"url": "tu-web.dev"}, "'brand.name' must be a non-empty string"),
-    ({"name": 3}, "'brand.name' must be a non-empty string"),
-    ({"name": "x", "url": 3}, "'brand.url' must be a string"),
-    ({"name": "x", "tag": ["a"]}, "'brand.tag' must be a string"),
-    ({"name": "x", "line_color": "teal"}, "'brand.line_color' must be a hex color like '#ff2e93', got 'teal'"),
-    ({"name": "x", "line_color": 12}, "'brand.line_color' must be a hex color like '#ff2e93', got 12"),
-    ({"name": "x", "line_opacity": 1.5}, "'brand.line_opacity' must be a number between 0 and 1"),
-    ({"name": "x", "line_opacity": -0.1}, "'brand.line_opacity' must be a number between 0 and 1"),
-    ({"name": "x", "line_opacity": "0.3"}, "'brand.line_opacity' must be a number between 0 and 1"),
-    ({"name": "x", "line_opacity": True}, "'brand.line_opacity' must be a number between 0 and 1"),
+    ({"top_left": "x", "name": "y"}, f"'brand' has unknown key 'name'; valid: {KEYS}"),
+    ({"top_left": "x", "url": "y"}, f"'brand' has unknown key 'url'; valid: {KEYS}"),
+    ({"top_left": "x", "tag": "y"}, f"'brand' has unknown key 'tag'; valid: {KEYS}"),
+    (5, f"'brand' must be a text or a mapping with: {KEYS}"),
+    (True, f"'brand' must be a text or a mapping with: {KEYS}"),
+    (["tu-marca"], f"'brand' must be a text or a mapping with: {KEYS}"),
+    ({}, f"'brand' needs at least one of: {POSITIONS}"),
+    ({"size": "normal"}, f"'brand' needs at least one of: {POSITIONS}"),
+    ({"top_left": None}, f"'brand' needs at least one of: {POSITIONS}"),
+    ("", "'brand.top_left' must be a non-empty string"),
+    ("   ", "'brand.top_left' must be a non-empty string"),
+    ({"top_left": 3}, "'brand.top_left' must be a non-empty string"),
+    ({"top_right": ""}, "'brand.top_right' must be a non-empty string"),
+    ({"bottom_left": ["a"]}, "'brand.bottom_left' must be a non-empty string"),
+    ({"top_left": "x", "bottom_right": " "}, "'brand.bottom_right' must be a non-empty string"),
+    ({"top_left": "x", "size": "big"}, "unknown brand size 'big'; valid: compact, normal"),
+    ({"top_left": "x", "size": 3}, "unknown brand size '3'; valid: compact, normal"),
+    ({"top_left": "x", "line_color": "teal"}, "'brand.line_color' must be a hex color like '#ff2e93', got 'teal'"),
+    ({"top_left": "x", "line_color": 12}, "'brand.line_color' must be a hex color like '#ff2e93', got 12"),
+    ({"top_left": "x", "line_opacity": 1.5}, "'brand.line_opacity' must be a number between 0 and 1"),
+    ({"top_left": "x", "line_opacity": -0.1}, "'brand.line_opacity' must be a number between 0 and 1"),
+    ({"top_left": "x", "line_opacity": "0.3"}, "'brand.line_opacity' must be a number between 0 and 1"),
+    ({"top_left": "x", "line_opacity": True}, "'brand.line_opacity' must be a number between 0 and 1"),
 ])
 def test_bad_brand_is_rejected_with_the_exact_message(raw, message):
     with pytest.raises(ScriptError) as exc:
@@ -62,16 +73,25 @@ def test_brand_is_a_valid_top_level_key():
 
 
 # -- normalized form ----------------------------------------------------------------------
-def test_shorthand_is_the_name_with_every_default():
-    assert norm(brand="tu-marca")["brand"] == {
-        "name": "tu-marca", "url": None, "tag": None, "line_color": "#3f5f5a", "line_opacity": 0.3,
-    }
+def test_shorthand_is_top_left_with_every_default_in_key_order():
+    brand = norm(brand="tu-marca")["brand"]
+    assert brand == {**NO_TEXT, "top_left": "tu-marca", **DEFAULTS}
+    assert list(brand) == KEYS.split(", ")
+
+
+@pytest.mark.parametrize("raw", [
+    {"top_left": "// tu-marca", "bottom_right": "tu-web.dev"},  # one up left, one down right
+    {"top_right": "sistemas"},
+    {"bottom_left": "tu-marca"},
+])
+def test_each_position_is_optional_and_independent(raw):
+    assert norm(brand=raw)["brand"] == {**NO_TEXT, **raw, **DEFAULTS}
 
 
 def test_mapping_keeps_its_values_and_normalizes_color_and_opacity():
-    raw = {**FULL, "line_color": "#2A8F7A", "line_opacity": 1}
+    raw = {**FULL, "size": "normal", "line_color": "#2A8F7A", "line_opacity": 1}
     brand = norm(brand=raw)["brand"]
-    assert brand == {**FULL, "line_color": "#2a8f7a", "line_opacity": 1.0}
+    assert brand == {**FULL, "size": "normal", "line_color": "#2a8f7a", "line_opacity": 1.0}
     assert isinstance(brand["line_opacity"], float)
 
 
@@ -88,12 +108,14 @@ def test_without_brand_the_script_is_exactly_as_before():
 # -- serialization ------------------------------------------------------------------------
 @pytest.mark.parametrize(("raw", "out"), [
     ("tu-marca", "tu-marca"),
-    ({"name": "tu-marca"}, "tu-marca"),
-    ({"name": "tu-marca", "line_color": "#3F5F5A", "line_opacity": 0.3}, "tu-marca"),
-    ({"name": "tu-marca", "url": "tu-web.dev"}, {"name": "tu-marca", "url": "tu-web.dev"}),
+    ({"top_left": "tu-marca"}, "tu-marca"),
+    ({"top_left": "tu-marca", "size": "compact", "line_color": "#3F5F5A", "line_opacity": 0.3}, "tu-marca"),
+    ({"bottom_right": "tu-web.dev"}, {"bottom_right": "tu-web.dev"}),
+    ({"top_left": "x", "bottom_right": "w"}, {"top_left": "x", "bottom_right": "w"}),
     (FULL, FULL),
-    ({"name": "x", "line_opacity": 0.5}, {"name": "x", "line_opacity": 0.5}),
-    ({"name": "x", "line_color": "#2a8f7a"}, {"name": "x", "line_color": "#2a8f7a"}),
+    ({"top_left": "x", "size": "normal"}, {"top_left": "x", "size": "normal"}),
+    ({"top_left": "x", "line_opacity": 0.5}, {"top_left": "x", "line_opacity": 0.5}),
+    ({"top_left": "x", "line_color": "#2a8f7a"}, {"top_left": "x", "line_color": "#2a8f7a"}),
 ])
 def test_serialize_shorthand_or_mapping_without_defaults(raw, out):
     script = norm(brand=raw)
@@ -107,10 +129,16 @@ def test_serialize_shorthand_or_mapping_without_defaults(raw, out):
     assert Video.from_dict(serialize_script(script)).to_dict() == serialize_script(script)
 
 
+def test_serialized_mapping_keeps_the_key_order():
+    raw = {"line_opacity": 0.5, "line_color": "#2a8f7a", "size": "normal", "bottom_right": "w",
+           "bottom_left": "z", "top_right": "y", "top_left": "x"}
+    assert list(serialize_script(norm(brand=raw))["brand"]) == KEYS.split(", ")
+
+
 # -- CLI -----------------------------------------------------------------------------------
 def test_check_accepts_a_brand_script(tmp_path):
     path = tmp_path / "marca.yaml"
-    path.write_text("theme: fruit\nbrand: {name: tu-marca, url: tu-web.dev}\nscenes:\n  - wait: 1\n",
+    path.write_text("theme: fruit\nbrand: {top_left: \"// tu-marca\", bottom_right: tu-web.dev}\nscenes:\n  - wait: 1\n",
                     encoding="utf-8")
     result = runner.invoke(app, ["check", str(path)])
     assert result.exit_code == 0
@@ -119,16 +147,16 @@ def test_check_accepts_a_brand_script(tmp_path):
 
 def test_check_reports_a_bad_brand(tmp_path):
     path = tmp_path / "bad.yaml"
-    path.write_text("brand: {name: tu-marca, line_opacity: 2}\nscenes:\n  - wait: 1\n", encoding="utf-8")
+    path.write_text("brand: {top_left: tu-marca, size: big}\nscenes:\n  - wait: 1\n", encoding="utf-8")
     result = runner.invoke(app, ["check", str(path)])
     assert result.exit_code == 1
     assert result.stdout == ""
-    assert result.stderr == "error: 'brand.line_opacity' must be a number between 0 and 1\n"
+    assert result.stderr == "error: unknown brand size 'big'; valid: compact, normal\n"
 
 
 def test_template_shows_a_commented_brand_line():
     lines = [line for line in TEMPLATE.splitlines() if line.startswith("# brand:")]
-    assert len(lines) == 1
+    assert len(lines) == 1 and "top_left" in lines[0] and "bottom_right" in lines[0]
     assert "brand" not in normalize_script(yaml.safe_load(TEMPLATE.format(name="x.yaml")))
 
 
@@ -217,47 +245,136 @@ def _texts(mob):
     return [m for m in mob.get_family() if isinstance(m, Text)]
 
 
+def _layout_of(size, fmt):
+    from colabgram.style import BRAND_LAYOUTS
+
+    return BRAND_LAYOUTS[size]["landscape" if fmt == "landscape" else "narrow"]
+
+
+# Edge-to-rule distances (scene units) the b4ed245 frame drew with name + url + tag.
+NORMAL_BANDS = {"landscape": (0.7786, 0.5437), "vertical": (0.8052, 0.5641), "square": (0.8052, 0.5641)}
+
+
+@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("fmt", FORMATS)
-def test_frame_draws_header_footer_and_full_width_rules(fmt, layout_director):
+def test_frame_draws_four_positions_and_full_width_rules(fmt, size, layout_director):
     from manim import ManimColor, config, tempconfig
 
     from colabgram.render import frame_settings
     from colabgram.themes import get_theme
 
     theme = get_theme("fruit")
-    script = normalize_script({"format": fmt, "theme": "fruit", "brand": FULL, "scenes": [{"wait": 0}]})
+    script = normalize_script({"format": fmt, "theme": "fruit", "brand": {**FULL, "size": size},
+                               "scenes": [{"wait": 0}]})
     with tempconfig(frame_settings(fmt, "draft")):
         d = layout_director(script)
         w, h = config.frame_width, config.frame_height
+    layout = _layout_of(size, fmt)
     texts = {t.text: t for t in _texts(d.frame)}
-    assert set(texts) == {"//tu-marca", "[sistemas]", "tu-marca", "tu-web.dev"}
-    size = 16 if fmt == "landscape" else 18
-    assert texts["//tu-marca"].font_size == pytest.approx(size)
-    assert texts["[sistemas]"].font_size == pytest.approx(size)
+    assert set(texts) == {"//tu-marca", "sistemas", "tu-marca", "tu-web.dev"}  # verbatim, no brackets
+    assert texts["//tu-marca"].font_size == pytest.approx(layout.head_size)
+    assert texts["sistemas"].font_size == pytest.approx(layout.head_size)
+    assert texts["tu-marca"].font_size == pytest.approx(layout.foot_size)
+    assert texts["tu-web.dev"].font_size == pytest.approx(layout.foot_size)
     assert all(t.font == "JetBrains Mono" for t in texts.values())
     hex_of = lambda t: ManimColor(t.get_fill_color()).to_hex().lower()  # noqa: E731
     assert hex_of(texts["//tu-marca"]) == theme.muted
-    assert hex_of(texts["[sistemas]"]) == theme.secondary
+    assert hex_of(texts["sistemas"]) == theme.secondary
     assert hex_of(texts["tu-marca"]) == hex_of(texts["tu-web.dev"]) == theme.muted
+    boxes = [m for m in d.frame.get_family() if type(m).__name__ == "SurroundingRectangle"]
+    assert len(boxes) == 1 and boxes[0].get_left()[0] < texts["sistemas"].get_left()[0]
+    assert boxes[0].get_right()[0] > texts["sistemas"].get_right()[0]
     for rule in (d.header_rule, d.footer_rule):
         assert rule.get_left()[0] == pytest.approx(-w / 2) and rule.get_right()[0] == pytest.approx(w / 2)
         assert ManimColor(rule.get_stroke_color()).to_hex().lower() == "#3f5f5a"
         assert rule.get_stroke_opacity() == pytest.approx(0.3)
         assert rule.get_stroke_width() == pytest.approx(1.2)
-    top, bottom = d.header_rule.get_y(), d.footer_rule.get_y()
-    assert h / 2 - 1.0 < top < h / 2 and -h / 2 < bottom < -h / 2 + 0.8  # low bands
-    assert texts["//tu-marca"].get_bottom()[1] > top and texts["[sistemas]"].get_left()[0] > 0
-    assert texts["tu-marca"].get_top()[1] < bottom and texts["tu-web.dev"].get_left()[0] > 0
+    head, foot = h / 2 - d.header_rule.get_y(), d.footer_rule.get_y() + h / 2
+    assert (head, foot) == pytest.approx((layout.head_band, layout.foot_band))
+    if size == "compact":  # the L21 reference frames: ~4% landscape, ~2.3% vertical, 0.32-0.4 units
+        assert 0.32 - 1e-9 <= head <= 0.4 and 0.32 - 1e-9 <= foot <= 0.4
+        share = {"landscape": 0.04, "vertical": 0.023, "square": 0.04}[fmt]
+        assert head / h == pytest.approx(share, abs=0.003) and foot / h == pytest.approx(share, abs=0.003)
+    else:  # the b4ed245 sizes
+        assert (head, foot) == pytest.approx(NORMAL_BANDS[fmt], abs=0.01)
+    for name in ("//tu-marca", "sistemas"):  # inside the header band, left and right
+        assert d.header_rule.get_y() < texts[name].get_bottom()[1] and texts[name].get_top()[1] < h / 2
+    assert boxes[0].get_bottom()[1] > d.header_rule.get_y() and boxes[0].get_top()[1] < h / 2
+    for name in ("tu-marca", "tu-web.dev"):
+        assert -h / 2 < texts[name].get_bottom()[1] and texts[name].get_top()[1] < d.footer_rule.get_y()
+    assert texts["//tu-marca"].get_right()[0] < 0 < boxes[0].get_left()[0]
+    assert texts["tu-marca"].get_right()[0] < 0 < texts["tu-web.dev"].get_left()[0]
+    assert texts["//tu-marca"].get_left()[0] == pytest.approx(-w / 2 + layout.inset)
+    assert boxes[0].get_right()[0] == pytest.approx(w / 2 - layout.inset)
+    assert texts["tu-marca"].get_left()[0] == pytest.approx(-w / 2 + layout.inset)
+    assert texts["tu-web.dev"].get_right()[0] == pytest.approx(w / 2 - layout.inset)
 
 
-def test_frame_without_tag_or_url_and_with_custom_rules(layout_director):
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_compact_is_the_default_and_smaller_than_normal(fmt, layout_director):
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+
+    with tempconfig(frame_settings(fmt, "draft")):
+        compact = layout_director(normalize_script({"format": fmt, "brand": FULL, "scenes": [{"wait": 0}]}))
+        normal = layout_director(normalize_script(
+            {"format": fmt, "brand": {**FULL, "size": "normal"}, "scenes": [{"wait": 0}]}))
+    small, big = _layout_of("compact", fmt), _layout_of("normal", fmt)
+    assert small.head_size / big.head_size == pytest.approx(0.6, abs=0.05)
+    assert small.foot_size / big.foot_size == pytest.approx(0.6, abs=0.05)
+    assert small.stage_gap < big.stage_gap
+    assert compact.header_rule.get_y() > normal.header_rule.get_y()
+    assert compact.footer_rule.get_y() < normal.footer_rule.get_y()
+    assert compact.max_h > normal.max_h
+    assert compact.footer_lift < normal.footer_lift
+
+
+@pytest.mark.parametrize(("fmt", "subs"), list(BEFORE))
+def test_only_top_positions_keep_the_bottom_of_the_stage(fmt, subs, layout_director):
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+
+    script = normalize_script({"format": fmt, "subtitles": subs,
+                               "brand": {"top_left": "// tu-marca", "top_right": "sistemas"},
+                               "scenes": [{"wait": 0}]})
+    with tempconfig(frame_settings(fmt, "draft")):
+        d = layout_director(script)
+    assert d.footer_rule is None and d.footer_lift == 0.0 and d.header_rule is not None
+    assert sorted(t.text for t in _texts(d.frame)) == ["//tu-marca", "sistemas"]
+    assert d.stage_bottom == pytest.approx(BEFORE[fmt, subs][0][3], abs=1e-6)
+    assert d.stage_center[1] + d.max_h / 2 < d.header_rule.get_y()
+
+
+@pytest.mark.parametrize(("fmt", "subs"), list(BEFORE))
+def test_only_bottom_positions_keep_the_top_of_the_stage(fmt, subs, layout_director):
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+
+    script = normalize_script({"format": fmt, "subtitles": subs,
+                               "brand": {"bottom_right": "tu-web.dev"}, "scenes": [{"wait": 0}]})
+    with tempconfig(frame_settings(fmt, "draft")):
+        d = layout_director(script)
+        assert d.header_rule is None and d.footer_rule is not None and d.footer_lift > 0
+        assert [t.text for t in _texts(d.frame)] == ["tu-web.dev"]
+        empty, titled = BEFORE[fmt, subs]
+        assert d.stage_center[1] + d.max_h / 2 == pytest.approx(empty[2] + empty[1] / 2, abs=1e-6)
+        d._title("Cómo funciona una caché", "subtítulo")
+        assert d.title.get_top()[1] == pytest.approx(titled[0], abs=1e-6)
+        assert d.stage_center[1] - d.max_h / 2 > d.footer_rule.get_y()
+
+
+def test_frame_with_one_position_and_custom_rules(layout_director):
     d = _director(layout_director, "landscape",
-                  brand={"name": "tu-marca", "line_color": "#2a8f7a", "line_opacity": 0.6})
+                  brand={"top_left": "tu-marca", "line_color": "#2a8f7a", "line_opacity": 0.6})
     from manim import ManimColor
 
-    assert sorted(t.text for t in _texts(d.frame)) == ["//tu-marca", "tu-marca"]
+    assert [t.text for t in _texts(d.frame)] == ["tu-marca"]
     assert ManimColor(d.header_rule.get_stroke_color()).to_hex().lower() == "#2a8f7a"
-    assert d.footer_rule.get_stroke_opacity() == pytest.approx(0.6)
+    assert d.header_rule.get_stroke_opacity() == pytest.approx(0.6)
+    assert d.footer_rule is None
 
 
 def test_frame_uses_the_theme_mono_font(layout_director):
@@ -277,16 +394,18 @@ def test_frame_uses_the_theme_mono_font(layout_director):
 
 
 # -- layout with brand: the stage band shrinks inside the rules --------------------------------
+@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("subs", ["srt", "burn"])
 @pytest.mark.parametrize("fmt", FORMATS)
-def test_stage_band_is_strictly_inside_the_rules(fmt, subs, layout_director):
+def test_stage_band_is_strictly_inside_the_rules(fmt, subs, size, layout_director):
     from manim import config, tempconfig
 
     from colabgram.director import CARD_MARGIN
     from colabgram.render import frame_settings
     from colabgram.voice.subtitles import burn_band
 
-    script = normalize_script({"format": fmt, "subtitles": subs, "brand": FULL, "scenes": [{"wait": 0}]})
+    script = normalize_script({"format": fmt, "subtitles": subs, "brand": {**FULL, "size": size},
+                               "scenes": [{"wait": 0}]})
     with tempconfig(frame_settings(fmt, "draft")):
         d = layout_director(script)
         plain = _layout(layout_director({**script, "brand": None}))

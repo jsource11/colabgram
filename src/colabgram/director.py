@@ -53,7 +53,6 @@ CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
 SAFE_MARGIN = 0.9  # frame edge to the stage fit area (top and bottom): a card's margin + air
 TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landscape, at most)
 TITLE_BUFF = 0.45  # frame top to the title
-BRAND_GAP = 0.3  # a brand rule to the title, or to a card's margin
 
 
 def wrap_width(width: int, frame_width: float) -> int:
@@ -84,20 +83,28 @@ class Director:
         self.max_w = config.frame_width - 1.6
         half = config.frame_height / 2
         # The optional brand frame: fixed header/footer for the whole video, the stage between.
+        # Each band exists only when one of its positions is set; an absent band keeps its space.
         self.frame: VGroup | None = None
+        self.header_rule: Mobject | None = None
+        self.footer_rule: Mobject | None = None
+        self.brand_gap = 0.0  # a brand rule to the title, or to a card's margin
         self.footer_lift = 0.0  # footer height / frame height: burned subtitles sit above it
         self.stage_top = half - SAFE_MARGIN
         self.stage_bottom = -half + SAFE_MARGIN
         floor = -half  # where the burned subtitles start
         if script.get("brand"):
-            size = 16 if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6 else 18
+            shape = "landscape" if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6 else "narrow"
+            layout = style.BRAND_LAYOUTS[script["brand"]["size"]][shape]
+            self.brand_gap = layout.stage_gap
             self.frame, self.header_rule, self.footer_rule = style.brand_frame(
-                script["brand"], self.theme, size
+                script["brand"], self.theme, layout
             )
-            self.stage_top = self.header_rule.get_y() - BRAND_GAP - CARD_MARGIN
-            floor = self.footer_rule.get_y()
-            self.stage_bottom = floor + BRAND_GAP + CARD_MARGIN
-            self.footer_lift = (floor + half) / config.frame_height
+            if self.header_rule is not None:
+                self.stage_top = self.header_rule.get_y() - self.brand_gap - CARD_MARGIN
+            if self.footer_rule is not None:
+                floor = self.footer_rule.get_y()
+                self.stage_bottom = floor + self.brand_gap + CARD_MARGIN
+                self.footer_lift = (floor + half) / config.frame_height
         if script.get("subtitles") == "burn":  # keep the burned-subtitle band free
             zone = burn_band(config.frame_width, config.frame_height) + CARD_MARGIN
             self.stage_bottom = max(self.stage_bottom, floor + zone)
@@ -238,8 +245,8 @@ class Director:
         if group.width > self.max_w:  # a long subtitle in a narrow frame
             group.scale_to_fit_width(self.max_w)
         group.to_edge(UP, buff=TITLE_BUFF)
-        if self.frame is not None:  # under the header rule
-            group.shift(UP * (self.header_rule.get_y() - BRAND_GAP - group.get_top()[1]))
+        if self.header_rule is not None:  # under the header rule
+            group.shift(UP * (self.header_rule.get_y() - self.brand_gap - group.get_top()[1]))
         self._stage_below(group)
 
         anims = []
@@ -265,7 +272,7 @@ class Director:
         wrap, start under the title's bottom.
         """
         top = config.frame_height / 2 - TITLE_BAND
-        if self.frame is not None:  # the same band, measured from the title under the header
+        if self.header_rule is not None:  # the same band, measured from the title under the header
             top = title.get_top()[1] - (TITLE_BAND - TITLE_BUFF)
         if config.frame_width < LANDSCAPE_FRAME_WIDTH - 1e-6:
             top = min(top, title.get_bottom()[1] - TITLE_GAP)
