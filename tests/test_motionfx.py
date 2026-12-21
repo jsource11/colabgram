@@ -481,3 +481,21 @@ def test_showcase_example_builds_in_every_format(fmt, layout_director):
         d = layout_director(script)
         d.run(script["scenes"])
         assert d.progress_bar in d.scene.mobjects
+
+
+@pytest.mark.parametrize("seconds", [0.5, 1.0, 3.0])
+def test_progress_bar_is_exactly_full_soon_after_the_last_goal(seconds):
+    """Review R3: an exponential glide never reaches 1.0; the bar must be full at the end."""
+    from manim import config
+
+    from colabgram.motionfx.bar import progress_bar
+
+    bar = progress_bar("#5fb3d9", "#d9b85c")
+    bar.goal = 2 / 3
+    for _ in range(int(2 * 15)):  # two seconds of the previous scene at 15 fps
+        bar.update(1 / 15)
+    bar.goal = 1.0
+    for _ in range(int(seconds * 15)):
+        bar.update(1 / 15)
+    assert bar.fraction == 1.0
+    assert bar.width == pytest.approx(config.frame_width)

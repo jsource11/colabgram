@@ -7,25 +7,32 @@ it, so it fills scene by scene and is full at the end. It takes no stage space.
 
 from __future__ import annotations
 
-from manim import RIGHT, Rectangle, VMobject, config
+from manim import RIGHT, Rectangle, VMobject, config, smooth
 
 PROGRESS_HEIGHT = 0.04  # scene units: a few pixels in every format
-PROGRESS_EASE = 1.0  # seconds: the bar covers ~63% of the way to its goal in this time
+PROGRESS_GLIDE = 0.4  # seconds: the bar reaches each new goal exactly in this time (smooth)
 MIN_FRACTION = 1e-3  # a bar is never zero-wide (stretching a zero width cannot grow back)
 
 
 def progress_bar(color_from: str, color_to: str) -> Rectangle:
     """Bar flush with the top-left corner, gradient ``color_from`` -> ``color_to`` (left to
-    right); its width follows ``bar.fraction`` of the frame width, eased toward ``bar.goal``."""
+    right); its width follows ``bar.fraction`` of the frame width, which glides to ``bar.goal``
+    in PROGRESS_GLIDE seconds and then equals it exactly."""
     bar = Rectangle(width=config.frame_width, height=PROGRESS_HEIGHT, stroke_width=0)
     bar.set_fill([color_from, color_to], opacity=1)
     bar.set_sheen_direction(RIGHT)
     bar.fraction = 0.0
     bar.goal = 0.0
+    bar.glide = (0.0, 0.0, 0.0)  # (start fraction, target, seconds since the target was set)
 
     def grow(mob: VMobject, dt: float) -> None:
-        if dt:
-            mob.fraction += (mob.goal - mob.fraction) * min(1.0, dt / PROGRESS_EASE)
+        start, target, elapsed = mob.glide
+        if mob.goal != target:  # a new scene began: glide from where the bar is now
+            start, target, elapsed = mob.fraction, mob.goal, 0.0
+        elapsed += dt
+        mob.glide = (start, target, elapsed)
+        alpha = min(1.0, elapsed / PROGRESS_GLIDE)
+        mob.fraction = target if alpha >= 1.0 else start + (target - start) * smooth(alpha)
         mob.stretch_to_fit_width(max(mob.fraction, MIN_FRACTION) * config.frame_width)
         mob.move_to([(mob.width - config.frame_width) / 2,
                      (config.frame_height - PROGRESS_HEIGHT) / 2, 0])
