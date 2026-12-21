@@ -367,7 +367,7 @@ def test_unknown_top_level_key_lists_progress():
         normalize_script({"bar": 1, "scenes": [{"wait": 1}]})
     assert str(exc.value) == (
         "unknown top-level key 'bar'; valid: theme, pace, palette, font, background, music, voice, "
-        "subtitles, format, export, transition, brand, progress, scenes"
+        "subtitles, format, export, transition, brand, progress, shorts, scenes"
     )
 
 

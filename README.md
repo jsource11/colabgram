@@ -200,7 +200,8 @@ Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as
 `palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),
 `music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)),
 `voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
-`brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `scenes`.
+`brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `progress` (optional top progress bar),
+`shorts` (`true` with `format: vertical`: bigger text, narrower margins, short look, see [docs/style.md](docs/style.md#shorts-short-layout-vertical)), `scenes`.
 Any scene may also carry `say:`, the text spoken during it.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,

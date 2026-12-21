@@ -114,18 +114,26 @@ class _Typing(Animation):
 # -- headline ------------------------------------------------------------------------------
 @handler("headline")
 def headline(d: Any, lines: list[str], accent: list[str], kicker: str | None,
-             subtitle: str | None, two_tone: bool, color: str) -> None:
+             subtitle: str | None, two_tone: bool, color: str, gradient: bool) -> None:
     d.clear_stage()
     theme = d.theme
     tint = d.role(color)
     hot = {word_key(w) for w in accent}
     width = wrap_width(26, config.frame_width)
     rows = VGroup()
+    flat = VGroup()  # rows with flat colors: their accent words glow
     for index, line in enumerate(lines):
         colored = two_tone and index == len(lines) - 1
+        ramp = gradient and (colored or not two_tone)  # an accent line: text white -> tint
         for row in textwrap.wrap(line, width) or [line]:
-            rows.add(MarkupText(_spans(row, hot, tint, theme.text, colored), font=theme.font,
-                                font_size=HEAD_SIZE, weight=BOLD, color=theme.text))
+            text = MarkupText(_spans(row, hot, tint, theme.text, colored), font=theme.font,
+                              font_size=HEAD_SIZE, weight=BOLD, color=theme.text)
+            if ramp:
+                glyphs = sorted(style.leaves(text), key=lambda g: g.get_center()[0])
+                VGroup(*glyphs).set_color_by_gradient(theme.text, tint)
+            else:
+                flat.add(text)
+            rows.add(text)
     rows.arrange(DOWN, buff=0.18)
     top = Text(f"// {kicker}", font=_mono(d), font_size=KICKER_SIZE, color=tint) if kicker else None
     caps = _caps(d, subtitle, CAPS_SIZE, theme.muted) if subtitle else None
@@ -134,7 +142,7 @@ def headline(d: Any, lines: list[str], accent: list[str], kicker: str | None,
             line.scale_to_fit_width(rows.width)
     layout = VGroup(*[m for m in (top, rows, caps) if m is not None]).arrange(DOWN, buff=0.4)
     d.fit(layout)
-    glow = _glow(d, _tinted(rows, tint), tint)
+    glow = _glow(d, _tinted(flat, tint), tint)
 
     if top is not None:
         entrance = style.materialize(top, run_time=d.t(0.6), seed=3)

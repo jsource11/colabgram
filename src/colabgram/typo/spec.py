@@ -81,6 +81,9 @@ PRIMITIVES: tuple[Primitive, ...] = (
             Param("two_tone", "bool", default=False, doc="Last line in `color` (needs 2+ lines)."),
             Param("color", "choice", default="primary", choices=COLOR_ROLES,
                   doc="Color of the accent words, the two-tone line and the kicker."),
+            Param("gradient", "bool", default=False,
+                  doc="Accent line(s) (the two-tone line, else every line) run from text white "
+                      "to `color`, left to right."),
         ),
         "Big headline: accent words, optional // kicker and letter-spaced caps subtitle.",
         check=_headline_check,

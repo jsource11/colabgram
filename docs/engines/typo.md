@@ -17,7 +17,10 @@ punctuation (`Para!` matches `para`).
 
 Big heavy lines in the theme font, centered. Accent words (and the last line with
 `two_tone`) are drawn in `color` and glow on glowing themes. A small mono `// kicker`
-line sits above, a letter-spaced muted caps `subtitle` below. Long lines wrap.
+line sits above, a letter-spaced muted caps `subtitle` below. Long lines wrap. With
+`gradient: true` the accent line(s) (the last line with `two_tone`, otherwise every line)
+run left to right from the theme's text white to `color` instead of flat colors (the shorts
+look; any format).
 
 | param | default | meaning |
 |---|---|---|
@@ -27,6 +30,7 @@ line sits above, a letter-spaced muted caps `subtitle` below. Long lines wrap.
 | `subtitle` | none | letter-spaced muted caps line under the lines (60 characters) |
 | `two_tone` | `false` | last line in `color` (needs at least 2 lines) |
 | `color` | `primary` | `primary`, `secondary` or `accent` |
+| `gradient` | `false` | accent line(s) run from text white to `color`, left to right |
 
 ```yaml
 - headline:
@@ -35,6 +39,7 @@ line sits above, a letter-spaced muted caps `subtitle` below. Long lines wrap.
     kicker: tu-tema
     subtitle: una dirección distinta
     two_tone: true
+- headline: { lines: ["Responde en", "milisegundos"], two_tone: true, gradient: true, color: accent }
 ```
 
 ## `section` (primary: `label`)
@@ -82,6 +87,7 @@ Checked before rendering, e.g.:
 - `scene 2 (headline): parameter 'lines' must be a text or a list of 1 to 3 lines (non-empty, one line, at most 60 characters each)`
 - `scene 2 (headline): accent 'c' is not a word of the lines`
 - `scene 2 (headline): 'two_tone' needs at least 2 lines`
+- `scene 2 (headline): parameter 'gradient' must be true or false`
 - `scene 1 (section): parameter 'label' must be a non-empty string of at most 40 characters on one line`
 - `scene 3 (typewriter): parameter 'text' must be a non-empty string of at most 200 characters`
 - `scene 3 (typewriter): highlight 'c' is not a word of the text`

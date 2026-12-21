@@ -65,12 +65,12 @@ def test_typo_specs_do_not_import_manim():
         (
             {"headline": "Hola mundo"},
             {"lines": ["Hola mundo"], "accent": [], "kicker": None, "subtitle": None,
-             "two_tone": False, "color": "primary"},
+             "two_tone": False, "color": "primary", "gradient": False},
         ),
         (
             {"headline": ["Línea uno", "Línea dos"]},
             {"lines": ["Línea uno", "Línea dos"], "accent": [], "kicker": None,
-             "subtitle": None, "two_tone": False, "color": "primary"},
+             "subtitle": None, "two_tone": False, "color": "primary", "gradient": False},
         ),
         ({"section": "03 · caché"}, {"label": "03 · caché", "color": "primary"}),
         (
@@ -138,7 +138,9 @@ ROLES = "must be one of: primary, secondary, accent"
         ({"headline": {"kicker": "a"}}, "scene 1 (headline): missing required parameter 'lines'"),
         ({"headline": {"lines": "a", "size": 3}},
          "scene 1 (headline): unknown parameter 'size'; valid: lines, accent, kicker, subtitle, "
-         "two_tone, color"),
+         "two_tone, color, gradient"),
+        ({"headline": {"lines": "a", "gradient": "yes"}},
+         "scene 1 (headline): parameter 'gradient' must be true or false"),
         # section
         ({"section": ""}, f"scene 1 (section): parameter 'label' {SHORT}"),
         ({"section": "x" * 41}, f"scene 1 (section): parameter 'label' {SHORT}"),
@@ -329,6 +331,50 @@ def test_headline_colors_follow_the_theme_roles(layout_director, monkeypatch):
     d, _ = _run_in_band("headline", {"lines": ["uno", "dos"]},
                         "landscape", False, "fruit", layout_director, monkeypatch)
     assert theme.primary not in _colors(d) and theme.text in _colors(d)
+
+
+def _channel_gap(a, b):
+    from manim import color_to_rgb
+
+    return max(abs(x - y) for x, y in zip(color_to_rgb(a), color_to_rgb(b)))
+
+
+@pytest.mark.parametrize("fmt", FORMATS)
+@pytest.mark.parametrize("two_tone", [False, True])
+def test_headline_gradient_runs_from_text_to_color(fmt, two_tone, layout_director, monkeypatch):
+    from colabgram import style
+    from colabgram.themes import get_theme
+
+    theme = get_theme("fruit")
+    params = {"lines": ["Responde en", "milisegundos"], "gradient": True, "two_tone": two_tone,
+              "color": "accent"}
+    d, _ = _run_in_band("headline", params, fmt, True, "fruit", layout_director, monkeypatch)
+    rows = d.stage[1][0]  # no kicker/subtitle: the layout holds only the rows
+    assert len(rows) == 2
+
+    for index, row in enumerate(rows):
+        glyphs = sorted(style.leaves(row), key=lambda g: g.get_center()[0])
+        colors = [g.get_fill_color().to_hex().lower() for g in glyphs]
+        if two_tone and index == 0:  # not an accent line: plain text
+            assert set(colors) == {theme.text}
+            continue
+        assert _channel_gap(colors[0], theme.text) < 0.02, colors
+        assert _channel_gap(colors[-1], theme.accent) < 0.02, colors
+        assert len(set(colors)) > 2  # in between: a run, not two flat colors
+        gaps = [_channel_gap(c, theme.accent) for c in colors]
+        assert gaps == sorted(gaps, reverse=True)  # left to right toward the color
+
+
+def test_headline_without_gradient_keeps_flat_colors(layout_director, monkeypatch):
+    from colabgram import style
+    from colabgram.themes import get_theme
+
+    theme = get_theme("fruit")
+    d, _ = _run_in_band("headline", {"lines": ["uno", "dos"], "two_tone": True},
+                        "vertical", False, "fruit", layout_director, monkeypatch)
+    rows = d.stage[1][0]  # no kicker/subtitle: the layout holds only the rows
+    assert {g.get_fill_color().to_hex().lower() for g in style.leaves(rows[1])} == {theme.primary}
+    assert {g.get_fill_color().to_hex().lower() for g in style.leaves(rows[0])} == {theme.text}
 
 
 def test_section_and_typewriter_colors_follow_the_theme_roles(layout_director, monkeypatch):

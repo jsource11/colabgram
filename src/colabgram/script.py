@@ -22,7 +22,7 @@ from .themes import (
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "export", "transition", "brand", "progress", "scenes",
+    "export", "transition", "brand", "progress", "shorts", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
@@ -420,6 +420,13 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         raise ScriptError(f"unknown transition '{transition}'; valid: {', '.join(TRANSITIONS)}")
     brand = normalize_brand(data.get("brand"))
     progress = normalize_progress(data.get("progress"))
+    shorts = data.get("shorts")
+    if shorts is None:  # like the other optional keys: null is absent
+        shorts = False
+    if not isinstance(shorts, bool):
+        raise ScriptError("'shorts' must be true or false")
+    if shorts and fmt != "vertical":
+        raise ScriptError("'shorts' needs format: vertical")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
@@ -441,6 +448,8 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         script["brand"] = brand
     if progress is not None:  # absent: no bar, the script is exactly as before
         script["progress"] = progress
+    if shorts:  # absent or false: the script is exactly as before
+        script["shorts"] = True
     return script
 
 
@@ -472,6 +481,8 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["brand"] = serialize_brand(script["brand"])
     if script.get("progress") is not None:
         out["progress"] = serialize_progress(script["progress"])
+    if script.get("shorts"):
+        out["shorts"] = True
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

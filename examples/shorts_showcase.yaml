@@ -1,0 +1,28 @@
+# colabgram v0.6.0 shorts layout: vertical + shorts, fruit theme, compact brand, progress bar
+# (placeholder texts). Render: colabgram render examples/shorts_showcase.yaml -q high
+# Docs: docs/style.md (shorts, brand, progress), docs/engines/typo.md, panels.md, icons.md
+theme: fruit
+format: vertical
+brand: { top_left: "// tu-marca", bottom_right: "tu-web.dev" }
+progress: true
+shorts: true
+scenes:
+  - section: "03 · caché"
+  - hero: { icon: bolt, label: "Tu producto", orbit: true }
+  - headline:
+      lines: ["Responde en", "milisegundos"]
+      kicker: tu-tema
+      two_tone: true
+      gradient: true
+      color: accent
+  - cardlist:
+      items:
+        - { title: "Agentes", subtitle: "multi agent", icon: cpu, status: "STABLE" }
+        - { title: "Revisión humana", subtitle: "needs you", icon: user, color: accent,
+            status: "NEEDS YOU", status_icon: user }
+        - { title: "Base de datos", subtitle: "siempre lista", icon: database }
+  - chips:
+      - "multi-agent"
+      - "streaming"
+      - { text: "STABLE", icon: check }
+  - stamp: { text: "nuevo", angle: -12 }

@@ -182,6 +182,31 @@ set keys, and omit `progress` when it is absent. Errors:
 `'progress' has unknown key 'x'; valid: color_from, color_to`,
 `'progress.color_from' must be a hex color like '#ff2e93', got 'red'`.
 
+## `shorts`: short layout (vertical)
+
+`shorts: true` gives a `vertical` video the short look: the title, body text, bullets,
+captions and the engine labels drawn through the Director's text helper are 1.3x bigger
+(`SHORTS_TEXT_SCALE`, wrapping sooner so lines still fit), the side margins are narrower (the
+stage is the frame width minus 1.0 instead of minus 1.6) and the title sits a bit lower, with
+more air above it. Everything stays inside the stage band and the `brand` bands. It only
+means something with `format: vertical`; without `shorts` (or with `shorts: false`) every
+size and position is exactly as before. Pairs well with the `typo` headline `gradient`
+(see [engines/typo.md](engines/typo.md)).
+
+```yaml
+format: vertical
+shorts: true
+theme: fruit
+scenes:
+  - title: Hola
+```
+
+`Video(format="vertical", shorts=True)`; `to_dict()` / YAML write `shorts: true` after
+`progress` and omit it when false. Errors (also when `colabgram render --format landscape` or
+`--format square` overrides the format of a shorts script; exit code 1, nothing rendered):
+`'shorts' must be true or false`, `'shorts' needs format: vertical`.
+Full example: [`examples/shorts_showcase.yaml`](../examples/shorts_showcase.yaml).
+
 ## Rendering without saturating RAM
 
 Renders are memory-hungry (up to ~2.7 GB per effects render). Close heavy apps and render one

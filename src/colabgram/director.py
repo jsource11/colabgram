@@ -53,6 +53,11 @@ CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
 SAFE_MARGIN = 0.9  # frame edge to the stage fit area (top and bottom): a card's margin + air
 TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landscape, at most)
 TITLE_BUFF = 0.45  # frame top to the title
+SIDE_MARGIN = 1.6  # frame width - stage width
+# shorts: true (vertical only): the short look
+SHORTS_TEXT_SCALE = 1.3  # title and Director text helper sizes grow this much
+SHORTS_SIDE_MARGIN = 1.0  # narrower side margins: a wider stage
+SHORTS_TITLE_DROP = 0.35  # the title sits this much lower, with more air above it
 
 
 def wrap_width(width: int, frame_width: float) -> int:
@@ -80,7 +85,10 @@ class Director:
         self.transition = script.get("transition", DEFAULT_TRANSITION)  # how the stage leaves
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
-        self.max_w = config.frame_width - 1.6
+        shorts = bool(script.get("shorts"))
+        self.text_scale = SHORTS_TEXT_SCALE if shorts else 1.0
+        self.title_drop = SHORTS_TITLE_DROP if shorts else 0.0
+        self.max_w = config.frame_width - (SHORTS_SIDE_MARGIN if shorts else SIDE_MARGIN)
         half = config.frame_height / 2
         # The optional brand frame: fixed header/footer for the whole video, the stage between.
         # Each band exists only when one of its positions is set; an absent band keeps its space.
@@ -139,6 +147,9 @@ class Director:
 
     def text(self, value: str, size: int, color: str | None = None, width: int = 44) -> Text:
         width = wrap_width(width, config.frame_width)
+        if self.text_scale != 1.0:  # shorts: bigger letters, so fewer of them per line
+            size *= self.text_scale
+            width = max(1, round(width / self.text_scale))
         wrapped = "\n".join(textwrap.fill(line, width) for line in value.splitlines() or [""])
         return Text(
             wrapped,
@@ -243,7 +254,7 @@ class Director:
         head = MarkupText(
             f'<span letter_spacing="4096">{escape(text.upper())}</span>',
             font=self.theme.font,
-            font_size=38,
+            font_size=38 * self.text_scale,
             weight=BOLD,
             color=self.theme.text,
         )
@@ -256,9 +267,10 @@ class Director:
         group = VGroup(*parts).arrange(DOWN, buff=0.2)
         if group.width > self.max_w:  # a long subtitle in a narrow frame
             group.scale_to_fit_width(self.max_w)
-        group.to_edge(UP, buff=TITLE_BUFF)
+        group.to_edge(UP, buff=TITLE_BUFF + self.title_drop)
         if self.header_rule is not None:  # under the header rule
-            group.shift(UP * (self.header_rule.get_y() - self.brand_gap - group.get_top()[1]))
+            ceiling = self.header_rule.get_y() - self.brand_gap - self.title_drop
+            group.shift(UP * (ceiling - group.get_top()[1]))
         self._stage_below(group)
 
         anims = []

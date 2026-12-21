@@ -75,9 +75,10 @@ class Video:
         transition: str = DEFAULT_TRANSITION,
         brand: Any = None,
         progress: Any = None,
+        shorts: Any = False,
     ) -> None:
         # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export/
-        # transition/brand/progress through the script contract.
+        # transition/brand/progress/shorts through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -93,6 +94,7 @@ class Video:
                 "transition": transition,
                 "brand": brand,
                 "progress": progress,
+                "shorts": shorts,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -109,6 +111,7 @@ class Video:
         self.transition: str = script["transition"]
         self.brand: dict[str, Any] | None = script.get("brand")
         self.progress: dict[str, Any] | None = script.get("progress")
+        self.shorts: bool = script.get("shorts", False)
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -210,6 +213,8 @@ class Video:
             script["brand"] = self.brand
         if self.progress is not None:
             script["progress"] = self.progress
+        if self.shorts:
+            script["shorts"] = True
         return script
 
     def to_dict(self) -> dict[str, Any]:
@@ -233,6 +238,7 @@ class Video:
         video.transition = script.get("transition", DEFAULT_TRANSITION)
         video.brand = script.get("brand")
         video.progress = script.get("progress")
+        video.shorts = script.get("shorts", False)
         video._scenes = script["scenes"]
         return video
 
