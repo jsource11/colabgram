@@ -10,19 +10,21 @@ from __future__ import annotations
 from manim import RIGHT, Rectangle, VMobject, config, smooth
 
 PROGRESS_HEIGHT = 0.04  # scene units: a few pixels in every format
-PROGRESS_GLIDE = 0.4  # seconds: the bar reaches each new goal exactly in this time (smooth)
+PROGRESS_GLIDE = 0.3  # seconds at pace 1: the bar reaches each new goal exactly in this time;
+# shorter than the closing wait (0.4 s at pace 1) so the bar is full before the video ends
 MIN_FRACTION = 1e-3  # a bar is never zero-wide (stretching a zero width cannot grow back)
 
 
-def progress_bar(color_from: str, color_to: str) -> Rectangle:
+def progress_bar(color_from: str, color_to: str, glide: float = PROGRESS_GLIDE) -> Rectangle:
     """Bar flush with the top-left corner, gradient ``color_from`` -> ``color_to`` (left to
     right); its width follows ``bar.fraction`` of the frame width, which glides to ``bar.goal``
-    in PROGRESS_GLIDE seconds and then equals it exactly."""
+    in ``glide`` seconds (the Director scales it by the pace) and then equals it exactly."""
     bar = Rectangle(width=config.frame_width, height=PROGRESS_HEIGHT, stroke_width=0)
     bar.set_fill([color_from, color_to], opacity=1)
     bar.set_sheen_direction(RIGHT)
     bar.fraction = 0.0
     bar.goal = 0.0
+    bar.glide_time = glide
     bar.glide = (0.0, 0.0, 0.0)  # (start fraction, target, seconds since the target was set)
 
     def grow(mob: VMobject, dt: float) -> None:
@@ -31,7 +33,7 @@ def progress_bar(color_from: str, color_to: str) -> Rectangle:
             start, target, elapsed = mob.fraction, mob.goal, 0.0
         elapsed += dt
         mob.glide = (start, target, elapsed)
-        alpha = min(1.0, elapsed / PROGRESS_GLIDE)
+        alpha = min(1.0, elapsed / mob.glide_time)
         mob.fraction = target if alpha >= 1.0 else start + (target - start) * smooth(alpha)
         mob.stretch_to_fit_width(max(mob.fraction, MIN_FRACTION) * config.frame_width)
         mob.move_to([(mob.width - config.frame_width) / 2,

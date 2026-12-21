@@ -539,3 +539,17 @@ def test_progress_bar_is_exactly_full_soon_after_the_last_goal(seconds):
         bar.update(1 / 15)
     assert bar.fraction == 1.0
     assert bar.width == pytest.approx(config.frame_width)
+
+
+@pytest.mark.parametrize("pace", [0.5, 1.0, 2.0])
+def test_progress_bar_glide_follows_the_pace_and_ends_inside_the_closing_wait(pace, layout_director):
+    """Verify L35: the glide must scale with pace and finish within the closing wait t(0.4)."""
+    script = normalize_script({"theme": "fruit", "pace": pace, "progress": True, "scenes": [{"wait": 1}]})
+    d = layout_director(script)
+    bar = d.progress_bar
+    assert bar.glide_time == pytest.approx(d.t(0.3))
+    assert bar.glide_time < d.t(0.4)
+    bar.goal = 1.0
+    for _ in range(round(d.t(0.4) * 15)):  # the closing wait at 15 fps
+        bar.update(1 / 15)
+    assert bar.fraction == 1.0

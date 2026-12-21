@@ -129,11 +129,13 @@ class Director:
         # The optional progress bar: on the top edge (above any header band), no stage space.
         self.progress_bar: Mobject | None = None
         if script.get("progress"):
-            from .motionfx.bar import progress_bar
+            from .motionfx.bar import PROGRESS_GLIDE, progress_bar
 
             colors = script["progress"]
             self.progress_bar = progress_bar(
-                colors["color_from"] or self.theme.secondary, colors["color_to"] or self.theme.primary
+                colors["color_from"] or self.theme.secondary,
+                colors["color_to"] or self.theme.primary,
+                glide=self.t(PROGRESS_GLIDE),
             )
             scene.add(self.progress_bar)
 
