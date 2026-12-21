@@ -224,6 +224,46 @@ def test_scene_stays_inside_the_stage_band(kind, raw, fmt, brand, layout_directo
     assert d.stage is not None
 
 
+def _band_use(d):
+    """(width / max_w, height / max_h) of the visible stage parts' bounding box."""
+    parts = [p for p in d.stage.get_family() if p.has_points()
+             and (p.get_stroke_opacity() > 0 or p.get_fill_opacity() > 0)]
+    left = min(p.get_left()[0] for p in parts)
+    right = max(p.get_right()[0] for p in parts)
+    low = min(p.get_bottom()[1] for p in parts)
+    high = max(p.get_top()[1] for p in parts)
+    return (right - left) / d.max_w, (high - low) / d.max_h
+
+
+@pytest.mark.parametrize("brand", [None, COMPACT_BRAND], ids=["no-brand", "brand"])
+@pytest.mark.parametrize("fmt", FORMATS)
+@pytest.mark.parametrize(("kind", "raw"), CASES)
+def test_scene_uses_the_stage_band(kind, raw, fmt, brand, layout_director, monkeypatch):
+    """L33 P4: the content grows into the band too, not only shrinks: it takes at least 70% of
+    the band width or of the band height, whichever binds first."""
+    d = _run(layout_director, monkeypatch, fmt, kind, raw, brand=brand, probe=False)
+    w, h = _band_use(d)
+    assert w >= 0.7 or h >= 0.7, (kind, fmt, round(w, 3), round(h, 3))
+
+
+@pytest.mark.parametrize("fmt", FORMATS)
+@pytest.mark.parametrize(("kind", "raw", "natural"), [
+    ("waveform", {"bars": 8, "label": "Voz"}, 28),
+    ("orbit", {"text": "A", "nodes": ["sun"]}, 40),
+])
+def test_short_texts_and_icons_do_not_grow_past_their_cap(kind, raw, natural, fmt, layout_director,
+                                                           monkeypatch):
+    """A single short item fills the band with its shapes, not with huge text or icons."""
+    from colabgram.motionfx.handlers import NODE_RADIUS, TEXT_GROW
+
+    d = _run(layout_director, monkeypatch, fmt, kind, raw, probe=False)
+    word = d.stage.label
+    plain = d.text(word.text, natural, d.theme.text)
+    assert word.height <= plain.height * TEXT_GROW + 1e-6
+    for node in getattr(d.stage, "nodes", []):
+        assert node.width <= 2 * NODE_RADIUS * TEXT_GROW * 1.3  # disc plus its halo
+
+
 @pytest.mark.parametrize(("kind", "raw"), CASES[::3] + CASES[1::3])
 def test_everything_left_on_the_scene_belongs_to_the_stage(kind, raw, layout_director, monkeypatch):
     d = _run(layout_director, monkeypatch, "landscape", kind, raw, probe=False)
