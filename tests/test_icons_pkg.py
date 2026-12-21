@@ -278,6 +278,75 @@ def test_primitive_stays_inside_the_stage_band(case, fmt, brand, theme, layout_d
     assert all(id(p) in on_scene for p in stages[-1].get_family() if p.has_points())
 
 
+# -- band use: content grows (not only shrinks) to use the stage band (L33 P2) -------------------
+BAND_USE_CASES = {
+    "hero": LAYOUT_CASES["hero"],
+    "hero_plain": LAYOUT_CASES["hero_plain"],
+    "tiles": LAYOUT_CASES["tiles"],
+    "tiles_row": LAYOUT_CASES["tiles_row"],
+    "tiles_showcase": [{"tiles": [{"icon": n, "label": t} for n, t in
+                                   (("mail", "Correo"), ("calendar", "Agenda"),
+                                    ("database", "Datos"), ("cloud", "Nube"))]}],
+    "bignum": LAYOUT_CASES["bignum"],
+    "bignum_long": LAYOUT_CASES["bignum_long"],
+    "highlight": LAYOUT_CASES["highlight"],
+    "highlight_short": [{"highlight": "Texto de ejemplo destacado"}],
+}
+
+
+@pytest.mark.parametrize("brand", [False, True], ids=["no_brand", "brand"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+@pytest.mark.parametrize("case", list(BAND_USE_CASES))
+def test_content_uses_the_stage_band(case, fmt, brand, layout_director, monkeypatch):
+    d, stages, _ = run_inside_band(layout_director, monkeypatch, BAND_USE_CASES[case], fmt,
+                                   "fruit", brand)
+    use_w, use_h = stages[-1].width / d.max_w, stages[-1].height / d.max_h
+    assert max(use_w, use_h) >= 0.7, (round(use_w, 3), round(use_h, 3))
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_a_single_short_item_does_not_grow_absurdly(fmt, layout_director, monkeypatch):
+    from manim import Text
+
+    d, stages, _ = run_inside_band(layout_director, monkeypatch, [{"tiles": ["cpu"]}], fmt,
+                                   "fruit", False)
+    assert stages[-1].height <= 0.5 * d.max_h and stages[-1].width <= 0.5 * d.max_w
+    d, stages, _ = run_inside_band(layout_director, monkeypatch, [{"bignum": "1"}], fmt,
+                                   "fruit", False)
+    texts = [p for p in stages[-1].get_family() if isinstance(p, Text)]
+    assert texts and max(t.height for t in texts) <= 0.6 * d.max_h
+
+
+# -- stamp keeps clear of the stage's text (L33 P3) ---------------------------------------------
+STAMP_OVER_TEXT = {
+    "hero_label": [{"hero": {"icon": "cpu", "label": "Tu producto", "orbit": True}},
+                   {"stamp": {"text": "nuevo", "angle": -12}}],
+    "tiles_labels": BAND_USE_CASES["tiles_showcase"] + [{"stamp": "aprobado"}],
+    "bignum_label": LAYOUT_CASES["bignum"] + [{"stamp": {"text": "estable", "angle": 20}}],
+    "highlight": BAND_USE_CASES["highlight_short"] + [{"stamp": "ok"}],
+}
+
+
+@pytest.mark.parametrize("brand", [False, True], ids=["no_brand", "brand"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+@pytest.mark.parametrize("case", list(STAMP_OVER_TEXT))
+def test_stamp_does_not_cover_the_stage_text(case, fmt, brand, layout_director, monkeypatch):
+    from manim import MarkupText, Text
+
+    d, stages, _ = run_inside_band(layout_director, monkeypatch, STAMP_OVER_TEXT[case], fmt,
+                                   "fruit", brand)
+    under, stamped = stages
+    badge = next(m for m in stamped.submobjects if m is not under)
+    texts = [p for p in under.get_family() if isinstance(p, (Text, MarkupText))]
+    assert texts
+    bx0, by0, bx1, by1 = badge.get_left()[0], badge.get_bottom()[1], badge.get_right()[0], badge.get_top()[1]
+    for t in texts:
+        apart = (bx1 <= t.get_left()[0] or t.get_right()[0] <= bx0
+                 or by1 <= t.get_bottom()[1] or t.get_top()[1] <= by0)
+        assert apart, ((bx0, by0, bx1, by1), (t.get_left()[0], t.get_bottom()[1],
+                                             t.get_right()[0], t.get_top()[1]))
+
+
 def test_stamp_keeps_the_current_stage(layout_director, monkeypatch):
     d, stages, _ = run_inside_band(layout_director, monkeypatch, LAYOUT_CASES["stamp_over_hero"],
                                    "landscape", "fruit", False)

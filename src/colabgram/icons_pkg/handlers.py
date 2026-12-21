@@ -30,6 +30,7 @@ from manim import (
     Restore,
     Rotate,
     RoundedRectangle,
+    SingleStringMathTex,
     Text,
     VGroup,
     VMobject,
@@ -43,6 +44,15 @@ from ..handlers import handler
 from ..icons import icon as line_icon
 
 FX_TIME = 1.0  # seconds held after an effect without a label
+FILL = 0.85  # share of the stage band's width or height (whichever binds first) content takes
+
+
+def _fill(d: Any, mob: Any, most: float) -> Any:
+    """Scale ``mob`` up or down to ``FILL`` of the stage band, at most ``most`` times its
+    designed size (a single short item stays readable, not huge), then center it there."""
+    factor = min(most, FILL * d.max_w / max(mob.width, 1e-6), FILL * d.max_h / max(mob.height, 1e-6))
+    mob.scale(factor)
+    return d.fit(mob)
 
 
 def _mono_caps(d: Any, text: str, size: int, color: str) -> MarkupText:
@@ -97,7 +107,7 @@ def hero(d: Any, icon: str, label: str | None, color: str, orbit: bool, seconds:
     medal = VGroup(reach, glow, disc, glyph, ring, dots)
     cap = _mono_caps(d, label, 26, theme.text) if label else None
     VGroup(medal, *([cap] if cap else [])).arrange(DOWN, buff=0.45)
-    d.fit(VGroup(medal, *([cap] if cap else [])))
+    _fill(d, VGroup(medal, *([cap] if cap else [])), most=2.0)
     center = disc.get_center()
 
     core = VGroup(glow, disc)
@@ -149,7 +159,7 @@ def tiles(d: Any, items: list[Any], columns: int | None, color: str) -> None:
         labels.append(label)
     cols = min(columns or _auto_columns(d, len(items)), len(items))
     cells.arrange_in_grid(cols=cols, buff=(0.6, 0.5))
-    d.fit(cells)
+    _fill(d, cells, most=1.8)
 
     for box, glyph, label in zip(boxes, glyphs, labels):
         opening = _appear(box)
@@ -195,7 +205,7 @@ def bignum(d: Any, text: str, prefix: str | None, label: str | None, swoosh: boo
                               np.array([word.get_right()[0], y + 0.15, 0.0]), theme.accent)
     cap = _mono_caps(d, label, 30, theme.muted) if label else None
     body = VGroup(word, *([curve, head] if swoosh else []))
-    d.fit(VGroup(body, *([cap] if cap else [])).arrange(DOWN, buff=0.45))
+    _fill(d, VGroup(body, *([cap] if cap else [])).arrange(DOWN, buff=0.45), most=1.6)
     glow = style.halo(main, tint, layers=5, width=4.0) if theme.glow else VGroup()
 
     entrance = style.materialize(word, run_time=d.t(1.0))
@@ -231,24 +241,57 @@ def stamp(d: Any, text: str, angle: float, color: str) -> None:
     badge = VGroup(glow, outer, inner, word).rotate(angle * DEGREES)
     badge.scale(min(1.0, d.max_w * 0.7 / badge.width, d.max_h * 0.35 / badge.height))
 
-    left = d.stage_center[0] - d.max_w / 2
-    right = d.stage_center[0] + d.max_w / 2
-    low = d.stage_center[1] - d.max_h / 2
-    high = d.stage_center[1] + d.max_h / 2
     under = d.stage
     if under is None:
         badge.move_to(d.stage_center)
-    else:  # over the lower right corner of what is on stage, kept inside the band
-        badge.move_to(under.get_corner(DOWN + RIGHT) + LEFT * badge.width * 0.3)
-        x = min(max(badge.get_left()[0], left), right - badge.width) - badge.get_left()[0]
-        y = min(max(badge.get_bottom()[1], low), high - badge.height) - badge.get_bottom()[1]
-        badge.shift(np.array([x, y, 0.0]))
+    else:
+        _place_clear_of_text(d, badge, under)
 
     slam = _appear(badge, 2.4)
     d.scene.add(badge)
     d.play(slam, run_time=0.45)
     d.stage = badge if under is None else VGroup(under, badge)
     _hold(d, None)
+
+
+def _box(mob: Any) -> tuple[float, float, float, float]:
+    return mob.get_left()[0], mob.get_bottom()[1], mob.get_right()[0], mob.get_top()[1]
+
+
+def _overlap(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    """Area shared by two (left, bottom, right, top) boxes."""
+    return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _place_clear_of_text(d: Any, badge: Any, under: Any) -> None:
+    """Put ``badge`` inside the stage band where it covers none of ``under``'s text: first over
+    the lower right corner of ``under``, then each corner of the band; when every spot covers
+    text the badge shrinks (down to 40%) and tries again, else the least covering spot wins."""
+    left, right = d.stage_center[0] - d.max_w / 2, d.stage_center[0] + d.max_w / 2
+    low, high = d.stage_center[1] - d.max_h / 2, d.stage_center[1] + d.max_h / 2
+    texts = [_box(p) for p in under.get_family()
+             if isinstance(p, (Text, MarkupText, SingleStringMathTex))]
+
+    def spots() -> list[np.ndarray]:
+        w, h = badge.width, badge.height
+        x0, y0 = under.get_corner(DOWN + RIGHT)[:2]
+        x0 -= w * 0.3
+        wanted = [(x0, y0)] + [(x, y) for y in (low + h / 2, high - h / 2)
+                               for x in (right - w / 2, left + w / 2)]
+        return [np.array([min(max(x, left + w / 2), right - w / 2),
+                          min(max(y, low + h / 2), high - h / 2), 0.0]) for x, y in wanted]
+
+    best = None
+    for _ in range(5):
+        for spot in spots():
+            badge.move_to(spot)
+            covered = sum(_overlap(_box(badge), t) for t in texts)
+            if covered == 0.0:
+                return
+            if best is None or covered < best[0]:
+                best = (covered, spot, badge.width)
+        badge.scale(0.8)
+    badge.scale(best[2] / badge.width).move_to(best[1])
 
 
 # -- highlight ----------------------------------------------------------------------------------
@@ -263,7 +306,7 @@ def highlight(d: Any, text: str, color: str) -> None:
     band = RoundedRectangle(corner_radius=0.18, width=words.width + 0.7, height=words.height + 0.45)
     band.set_fill(tint, opacity=1).set_stroke(width=0).move_to(words)
     glow = style.halo(band, tint, layers=4, width=3.0) if theme.glow else VGroup()
-    d.fit(VGroup(glow, band, words))
+    _fill(d, VGroup(glow, band, words), most=1.5)
 
     marker = VGroup(glow, band)
     marker.save_state()

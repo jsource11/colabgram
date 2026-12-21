@@ -88,8 +88,9 @@ scenes:
 | `color` | `accent` | border, text and glow color |
 
 A double-bordered mono caps stamp slams in from big and transparent. It keeps the current
-stage and lands over its lower right corner (always inside the stage band); with nothing on
-stage it lands in the center.
+stage and lands over its lower right corner, or in the first free corner of the stage band when
+that would cover text (shrinking if no corner is free); it always stays inside the band. With
+nothing on stage it lands in the center.
 
 ```yaml
 theme: fruit
