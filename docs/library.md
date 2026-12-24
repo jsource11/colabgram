@@ -321,6 +321,6 @@ The library grows one AnimG category per release:
 
 - **0.5.0** Math: engines + 34 topics
 - **0.5.1** Computer Science: 5 new engines + 28 topics
-- **0.5.2** Physics: 5 new engines + 20 2D topics *(this release)*; `quantum_superposition` and
+- **0.5.2** Physics: 5 new engines + 20 2D topics (latest library release); `quantum_superposition` and
   `maxwells_equations` move to 0.8.0
-- **0.5.3** Chemistry, Biology and Economics
+- **0.5.3** Chemistry, Biology and Economics (moved after 1.0: 0.6 style, 0.7 generate, 0.8 motion and 1.0 Studio come first)
