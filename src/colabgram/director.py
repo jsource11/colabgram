@@ -53,6 +53,7 @@ CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
 SAFE_MARGIN = 0.9  # frame edge to the stage fit area (top and bottom): a card's margin + air
 TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landscape, at most)
 TITLE_BUFF = 0.45  # frame top to the title
+CLOSING_WAIT = 0.4  # seconds at pace 1 the last frame holds after the stage clears
 SIDE_MARGIN = 1.6  # frame width - stage width
 # shorts: true (vertical only): the short look
 SHORTS_TEXT_SCALE = 1.3  # title and Director text helper sizes grow this much
@@ -248,7 +249,11 @@ class Director:
             self.scene_ends.append(self.scene.renderer.time)
         self.clear_stage()
         self.retire_title()
-        self.scene.wait(self.t(0.4))
+        if self.progress_bar is not None:  # full on every frame of the closing wait
+            from .motionfx.bar import finish_glide
+
+            finish_glide(self.progress_bar)
+        self.scene.wait(self.t(CLOSING_WAIT))
 
     # -- primitives ---------------------------------------------------------------
     def _title(self, text: str, subtitle: str | None) -> None:

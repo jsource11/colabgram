@@ -10,8 +10,7 @@ from __future__ import annotations
 from manim import RIGHT, Rectangle, VMobject, config, smooth
 
 PROGRESS_HEIGHT = 0.04  # scene units: a few pixels in every format
-PROGRESS_GLIDE = 0.3  # seconds at pace 1: the bar reaches each new goal exactly in this time;
-# shorter than the closing wait (0.4 s at pace 1) so the bar is full before the video ends
+PROGRESS_GLIDE = 0.3  # seconds at pace 1: the bar reaches each new goal exactly in this time
 MIN_FRACTION = 1e-3  # a bar is never zero-wide (stretching a zero width cannot grow back)
 
 
@@ -42,3 +41,11 @@ def progress_bar(color_from: str, color_to: str, glide: float = PROGRESS_GLIDE) 
     grow(bar, 0.0)
     bar.add_updater(grow)
     return bar
+
+
+def finish_glide(bar: Rectangle) -> None:
+    """End the current glide now, so the bar shows its goal exactly from the next frame on.
+    The Director calls it before the closing wait: at a low frame rate and a fast pace that
+    wait has too few frames to finish the glide (Manim's first frame advances 0 s)."""
+    bar.glide = (bar.goal, bar.goal, bar.glide_time)
+    bar.update(0.0)

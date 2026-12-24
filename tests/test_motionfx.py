@@ -463,6 +463,35 @@ def test_progress_bar_grows_scene_by_scene_and_survives_the_exits(layout_directo
         assert d.progress_bar in d.scene.mobjects and d.frame in d.scene.mobjects
 
 
+@pytest.mark.parametrize("quality", ["draft", "medium", "high"])
+@pytest.mark.parametrize("pace", [0.5, 1.0, 2.0])
+@pytest.mark.parametrize("waits", [[0], [1, 0.1], [0.5, 0.5, 0.05]])
+def test_progress_bar_is_full_on_the_last_frame_with_manim_frame_timing(quality, pace, waits,
+                                                                       layout_director):
+    """Verify T5 item 4: Manim draws frames at arange(0, run_time, 1/fps) and the first frame
+    of each wait advances 0 s, so a short closing wait at 15 fps gives the glide too little time."""
+    import numpy as np
+    from manim import config, tempconfig
+
+    from colabgram.render import frame_settings
+
+    script = normalize_script({"theme": "fruit", "pace": pace, "progress": True,
+                               "scenes": [{"wait": w} for w in waits]})
+    with tempconfig(frame_settings("landscape", quality)):
+        d = layout_director(script)
+
+        def wait(duration=1.0, **_):  # Manim's frame timing for a wait
+            last = 0.0
+            for t in np.arange(0, duration, 1 / config.frame_rate):
+                d.progress_bar.update(t - last)
+                last = t
+
+        d.scene.wait = wait
+        d.run(script["scenes"])
+        assert d.progress_bar.fraction == 1.0
+        assert d.progress_bar.width == pytest.approx(config.frame_width)
+
+
 # -- CLI template, docs and example ---------------------------------------------------------------
 def test_cli_template_documents_progress_and_its_example_validates():
     text = TEMPLATE.format(name="x.yaml")

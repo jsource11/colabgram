@@ -343,11 +343,12 @@ def _topic_ids():
     return list(topics())
 
 
+@pytest.mark.parametrize("subtitles", ["srt", "burn"])
 @pytest.mark.parametrize("topic_id", _topic_ids())
-def test_library_template_in_shorts_stays_inside_the_band(topic_id, layout_director):
+def test_library_template_in_shorts_stays_inside_the_band(topic_id, subtitles, layout_director):
     from colabgram.library import topic_script
 
     raw = {**serialize_script(topic_script(topic_id)), "format": "vertical", "shorts": True,
-           "brand": dict(COMPACT_BRAND)}
+           "brand": dict(COMPACT_BRAND), "subtitles": subtitles}
     problems = _template_problems(layout_director, normalize_script(raw))
     assert problems == [], problems
