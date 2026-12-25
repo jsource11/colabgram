@@ -190,6 +190,9 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
     raise AssertionError(param.kind)
 
 
+SCENE_KEYS = ("say", "pace", "hold")  # optional keys next to a scene's primitive
+
+
 def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
     """Validate one serialized scene and return its normalized form.
 
@@ -247,29 +250,30 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
     return with_scene_keys(where, scene, extras)
 
 
-SCENE_KEYS = ("say", "pace", "hold")  # optional keys next to a scene's primitive
-
-
 def with_scene_keys(where: str, scene: dict[str, Any], extras: dict[str, Any]) -> dict[str, Any]:
     """``scene`` plus the validated optional keys of ``extras``; defaults are left out."""
     scene = {key: value for key, value in scene.items() if key not in SCENE_KEYS}
     for key in SCENE_KEYS:  # fixed order, so serialized scenes read the same every time
-        value = extras.get(key)
-        if value is None:
-            continue
-        if key == "say":
-            scene["say"] = check_say(where, value)
-        elif key == "pace":
-            if not _finite_number(value) or value <= 0:
-                raise ScriptError(f"{where}: 'pace' must be a number > 0 (2 = twice as slow)")
-            if value != 1:
-                scene["pace"] = float(value)
-        else:
-            if not _finite_number(value) or value < 0:
-                raise ScriptError(f"{where}: 'hold' must be a number of seconds >= 0")
-            if value > 0:
-                scene["hold"] = float(value)
+        if extras.get(key) is not None:  # a YAML null means "not set", as for say before
+            value = check_scene_key(where, key, extras[key])
+            if value is not None:
+                scene[key] = value
     return scene
+
+
+def check_scene_key(where: str, key: str, value: Any) -> Any:
+    """The normalized value of one optional scene key, or None for its default."""
+    if key == "say":
+        return check_say(where, value)
+    if key == "pace":
+        if not _finite_number(value) or value <= 0:
+            raise ScriptError(f"{where}: 'pace' must be a number > 0 (2 = twice as slow)")
+        return float(value) if value != 1 else None
+    if key == "hold":
+        if not _finite_number(value) or value < 0:
+            raise ScriptError(f"{where}: 'hold' must be a number of seconds >= 0")
+        return float(value) if value > 0 else None
+    raise KeyError(key)
 
 
 def _finite_number(value: Any) -> bool:

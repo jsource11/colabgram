@@ -5,7 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from .primitives import SCENE_KEYS, ScriptError, normalize_scene, with_scene_keys
+from .primitives import (
+    SCENE_KEYS,
+    ScriptError,
+    check_scene_key,
+    normalize_scene,
+    with_scene_keys,
+)
 from .script import (
     DEFAULT_TRANSITION,
     dump_script,
@@ -51,6 +57,7 @@ class SceneRef:
 
     def _scene_key(self, key: str, value: Any) -> "SceneRef":
         where = f"scene {self._index + 1} ({self.scene['type']})"
+        check_scene_key(where, key, value)  # None fails here: the API has no "unset" call
         extras = {k: self.scene[k] for k in SCENE_KEYS if k in self.scene}
         extras[key] = value
         self._video._scenes[self._index] = with_scene_keys(where, self.scene, extras)

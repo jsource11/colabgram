@@ -30,7 +30,7 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 
 ## Tasks
 
-- T1 [S4] Per-scene `pace` and `hold`: validation, round-trip, Video API, `generate` catalog, docs (README, docs/style.md), tests.
+- T1 [S4] Per-scene `pace` and `hold`: validation, round-trip, Video API, `generate` catalog, docs (README, docs/style.md), tests. Commits: 6d7ffc3, review advisories fix (next commit).
 - T2 [S5] Shared step helper + `step_hold`: centralize step waits in step primitives (bullets, flow, graph/tree traversals; list fixed in T2), fix the `_bullets` hold, docs, tests.
 - T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests.
 - T4 [S6] Design checkpoint with the user: `say` segments to steps (rules, errors, subtitles, mix).
@@ -42,3 +42,5 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 - L1 (user, verbatim): "si las pruebas son despues, luego tenemos que seguir la planificación de las versiones" then chose "0.8.0 continuidad + tiempos, 0.8.1 3D (Recomendado)".
 - L2 (user choices): S3-S6 above.
 - L3 explore (my2gllhm): scene loop `director.py:226-256`; 105 `clear_stage()` call sites; stage is one opaque VGroup; durations are literals in handlers; only global `pace`, `wait` scenes and voice stretching exist; per-scene keys follow `say`; new top-level keys need a `generate/catalog.py` entry or the generator raises KeyError.
+- L4 T1 committed by accident on local main (a checkout to main happened between 95382ef and the T1 commit); not pushed. Cherry-picked to the feature branch as 6d7ffc3 and local main reset to origin/main.
+- L5 native review review-e5ed86143c74a33f approved T1 with advisories: R1 no upper bound on pace/hold (left: global pace and wait have none either); R2 implicit hold branch and SCENE_KEYS defined after use (fixed); R3 pace/hold null ignored in YAML (kept: matches say); R3 Video API say/pace/hold(None) silently dropped the key, say(None) raised before (fixed: raises again, scene unchanged).

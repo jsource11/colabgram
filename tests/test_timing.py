@@ -103,3 +103,18 @@ def test_director_scales_the_scene_and_adds_the_hold(layout_director):
     # scene 1: wait 1 * 1.5 * 2, then hold 0.5 * 1.5 * 2; scene 2: back to the global pace
     assert clock.waits[:3] == [3.0, 1.5, 1.5]
     assert d.pace == 1.5
+
+
+@pytest.mark.parametrize(("method", "message"), [
+    ("say", "scene 1 (text): 'say' must be a non-empty text"),
+    ("pace", "scene 1 (text): 'pace' must be a number > 0 (2 = twice as slow)"),
+    ("hold", "scene 1 (text): 'hold' must be a number of seconds >= 0"),
+])
+def test_video_api_none_fails_and_keeps_the_scene(method, message):
+    v = Video()
+    ref = v.text("hola").say("Hola").pace(2).hold(1)
+    before = v.to_dict()
+    with pytest.raises(ScriptError) as exc:
+        getattr(ref, method)(None)
+    assert str(exc.value) == message
+    assert v.to_dict() == before
