@@ -203,7 +203,6 @@ def flow_steps(d: Any, steps: list[str], start: str, end: str, caption: str | No
         _show(d, nodes[i + 1], 0.6, seed=i)
     d.scene.wait(d.t(0.4))
     _mark(d, nodes[0])  # the computer follows every step, exactly in order
-    d.begin_steps()
     for i, (line, _) in enumerate(links):
         _travel(d, line, 0.45)
         _mark(d, nodes[i + 1])
@@ -358,7 +357,6 @@ def flow_pipeline(d: Any, examples: list[list[str]], labels: list[str], caption:
     _show(d, VGroup(*[VGroup(b, hd) for b, hd in zip(boxes, heads)]), 0.9)
     _draw(d, links, theme.primary)
     live: list[Mobject] = []
-    d.begin_steps()
     for e, ex in enumerate(contents):
         if live:  # the previous example leaves before the next one enters
             old = VGroup(*live)
@@ -475,7 +473,6 @@ def flow_sequence(d: Any, messages: list[str], left: str, right: str, caption: s
 
     _show(d, VGroup(*heads), 0.8)
     _show(d, lifelines, 0.6, seed=4)
-    d.begin_steps()
     for i, ((direction, _), arrow, label) in enumerate(zip(parsed, arrows, labels)):
         color = theme.primary if direction == "right" else theme.secondary
         _draw(d, [arrow], color, run_time=0.8)  # the pen tip is the packet on the wire

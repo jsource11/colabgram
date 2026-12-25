@@ -64,34 +64,19 @@ def preflight(voice: dict[str, str]) -> Path | None:
     return folder / f"{name}.onnx"
 
 
-def _spoken(texts: list[Any]) -> list[tuple[int, str, str]]:
-    """(scene index, file stem, text) to speak, in order; a list of phrases gives one per phrase."""
-    out = []
-    for index, text in enumerate(texts):
-        if isinstance(text, list):
-            out += [(index, f"say-{index}-{j}", phrase) for j, phrase in enumerate(text)]
-        elif text:
-            out.append((index, f"say-{index}", text))
-    return out
-
-
-def _grouped(texts: list[Any], clips: list[Path]) -> list[Any]:
-    """The clips of ``_spoken(texts)`` back per scene: a list of phrases gets a list of clips."""
-    made = iter(clips)
-    return [[next(made) for _ in text] if isinstance(text, list) else next(made) if text else None
-            for text in texts]
-
-
 def _edge_save(text: str, voice: str, path: Path, rate: str) -> None:
     import edge_tts
 
     edge_tts.Communicate(text, voice, rate=rate).save_sync(str(path))
 
 
-def _synth_edge(texts: list[Any], voice: dict[str, Any], model: Path | None, speed: float, workdir: Path) -> list[Any]:
-    clips: list[Path] = []
-    for index, stem, text in _spoken(texts):
-        path = workdir / f"{stem}.mp3"
+def _synth_edge(texts: list[str | None], voice: dict[str, Any], model: Path | None, speed: float, workdir: Path) -> list[Path | None]:
+    clips: list[Path | None] = []
+    for index, text in enumerate(texts):
+        if not text:
+            clips.append(None)
+            continue
+        path = workdir / f"say-{index}.mp3"
         try:
             _edge_save(text, voice["voice"], path, f"{round((speed - 1) * 100):+d}%")
         except Exception as exc:  # noqa: BLE001 - aiohttp/edge errors vary by version
@@ -100,15 +85,18 @@ def _synth_edge(texts: list[Any], voice: dict[str, Any], model: Path | None, spe
                 "check your internet connection or use voice: piper (offline)"
             ) from None
         clips.append(path)
-    return _grouped(texts, clips)
+    return clips
 
 
-def _synth_piper(texts: list[Any], voice: dict[str, Any], model: Path | None, speed: float, workdir: Path) -> list[Any]:
+def _synth_piper(texts: list[str | None], voice: dict[str, Any], model: Path | None, speed: float, workdir: Path) -> list[Path | None]:
     piper_voice = None
     piper_config = None
-    clips: list[Path] = []
-    for _index, stem, text in _spoken(texts):
-        path = workdir / f"{stem}.wav"
+    clips: list[Path | None] = []
+    for index, text in enumerate(texts):
+        if not text:
+            clips.append(None)
+            continue
+        path = workdir / f"say-{index}.wav"
         try:
             if piper_voice is None:
                 from piper_tts import PiperVoice
@@ -126,7 +114,7 @@ def _synth_piper(texts: list[Any], voice: dict[str, Any], model: Path | None, sp
                 "use a voice name like 'es_MX-ald-medium' or a valid model"
             ) from None
         clips.append(path)
-    return _grouped(texts, clips)
+    return clips
 
 
 def omnivoice_device() -> str:
@@ -178,7 +166,7 @@ def _write_wav(path: Path, samples: Any, rate: int) -> None:
         wav_file.writeframes(pcm.tobytes())
 
 
-def _synth_omnivoice(texts: list[Any], voice: dict[str, Any], prompt_path: Path | None, speed: float, workdir: Path) -> list[Any]:
+def _synth_omnivoice(texts: list[str | None], voice: dict[str, Any], prompt_path: Path | None, speed: float, workdir: Path) -> list[Path | None]:
     """Speak each sentence of a scene separately and join them with ``pause_ms`` of silence."""
     import numpy as np
 
@@ -212,8 +200,11 @@ def _synth_omnivoice(texts: list[Any], voice: dict[str, Any], prompt_path: Path 
         if error:
             raise ScriptError(error)
         pause = np.zeros(model.sampling_rate * voice.get("pause_ms", DEFAULT_PAUSE_MS) // 1000, dtype=np.float32)
-        clips: list[Path] = []
-        for index, stem, text in _spoken(texts):
+        clips: list[Path | None] = []
+        for index, text in enumerate(texts):
+            if not text:
+                clips.append(None)
+                continue
             parts: list[Any] = []
             for sentence in re.split(BREAKS[0], text.strip()):
                 if parts:
@@ -227,10 +218,10 @@ def _synth_omnivoice(texts: list[Any], voice: dict[str, Any], prompt_path: Path 
                     )
                 if error:
                     raise ScriptError(error)
-            path = workdir / f"{stem}.wav"
+            path = workdir / f"say-{index}.wav"
             _write_wav(path, np.concatenate(parts), model.sampling_rate)
             clips.append(path)
-        return _grouped(texts, clips)
+        return clips
     finally:
         model = prompt = None  # drop the model and prompt tensors before emptying the GPU cache
         _omnivoice_release(device)
@@ -239,11 +230,8 @@ def _synth_omnivoice(texts: list[Any], voice: dict[str, Any], prompt_path: Path 
 SYNTHS = {"edge": _synth_edge, "piper": _synth_piper, "omnivoice": _synth_omnivoice}
 
 
-def synthesize_all(texts: list[Any], voice: dict[str, Any], workdir: str | Path) -> list[Any]:
-    """Write one audio clip per non-empty text (scene order); ``None`` where a scene is silent.
-
-    A scene whose text is a list of phrases gets a list with one clip per phrase.
-    """
+def synthesize_all(texts: list[str | None], voice: dict[str, Any], workdir: str | Path) -> list[Path | None]:
+    """Write one audio clip per non-empty text (scene order); ``None`` where a scene is silent."""
     from . import DEFAULT_SPEEDS
 
     model = preflight(voice)

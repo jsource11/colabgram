@@ -215,9 +215,7 @@ Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as
 `voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
 `brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `progress` (optional top progress bar),
 `shorts` (`true` with `format: vertical`: bigger text, narrower margins, short look, see [docs/style.md](docs/style.md#shorts-short-layout-vertical)), `scenes`.
-Any scene may also carry `say:`, the text spoken during it (or a list with one phrase per step in
-bullets, flows and traversals, each step waiting for its phrase; see
-[docs/voice.md](docs/voice.md#say-as-a-list-one-phrase-per-step)), `pace:` / `hold:` for its own
+Any scene may also carry `say:`, the text spoken during it, `pace:` / `hold:` for its own
 speed and a still pause at its end, and `step_hold:` for the pause between its steps in bullets,
 flows and traversals (see [docs/style.md](docs/style.md#scene-timing-pace-hold-and-step_hold)).
 `keep: true` makes a scene's content morph into the next scene's instead of leaving (between

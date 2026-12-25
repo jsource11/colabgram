@@ -260,8 +260,6 @@ def with_scene_keys(where: str, scene: dict[str, Any], extras: dict[str, Any]) -
             value = check_scene_key(where, key, extras[key])
             if value is not None:
                 scene[key] = value
-    if isinstance(scene.get("say"), list):
-        check_say_steps(where, scene)
     return scene
 
 
@@ -293,56 +291,10 @@ def _finite_number(value: Any) -> bool:
             and math.isfinite(value))
 
 
-def check_say(where: str, say: Any) -> str | list[str]:
-    """A text, or a list of texts: one phrase per step (counted in ``check_say_steps``)."""
-    if isinstance(say, list):
-        if not say or not all(isinstance(p, str) and p.strip() for p in say):
-            raise ScriptError(f"{where}: 'say' as a list must hold one non-empty text per step")
-        return [p.strip() for p in say]
+def check_say(where: str, say: Any) -> str:
     if not isinstance(say, str) or not say.strip():
         raise ScriptError(f"{where}: 'say' must be a non-empty text")
     return say.strip()
-
-
-def _traversal_steps(params: dict[str, Any]) -> int:
-    from .graph.spec import bfs_steps, dfs_steps, graph_nodes
-
-    names = graph_nodes(params["nodes"], params["edges"])
-    walk = bfs_steps if params["mode"] == "bfs" else dfs_steps
-    return len(walk(names, params["edges"], params["start"] or names[0]))
-
-
-def _dijkstra_steps(params: dict[str, Any]) -> int:
-    from .graph.spec import dijkstra_steps, graph_nodes
-
-    names = graph_nodes(params["nodes"], params["edges"])
-    start = params["start"] or names[0]
-    return len(dijkstra_steps(names, params["edges"], start, params["directed"])[0])
-
-
-# The steps of each step primitive: one per Director.step_pause call of its handler.
-STEP_COUNTS: dict[str, Callable[[dict[str, Any]], int]] = {
-    "bullets": lambda p: len(p["items"]),
-    "flow_steps": lambda p: len(p["steps"]) + 1,  # each step, then the end pill
-    "flow_sequence": lambda p: len(p["messages"]),
-    "flow_pipeline": lambda p: len(p["examples"]),
-    "graph_traversal": _traversal_steps,
-    "graph_dijkstra": _dijkstra_steps,
-}
-
-
-def check_say_steps(where: str, scene: dict[str, Any]) -> None:
-    """A list ``say`` needs a step primitive with exactly one step per phrase."""
-    if scene["type"] not in STEP_COUNTS:
-        raise ScriptError(
-            f"{where}: 'say' as a list needs a primitive with steps: {', '.join(STEP_COUNTS)}"
-        )
-    phrases, steps = len(scene["say"]), STEP_COUNTS[scene["type"]](scene["params"])
-    if phrases != steps:
-        raise ScriptError(
-            f"{where}: 'say' has {phrases} phrase{'s' if phrases != 1 else ''} "
-            f"but the scene has {steps} step{'s' if steps != 1 else ''}"
-        )
 
 
 def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:

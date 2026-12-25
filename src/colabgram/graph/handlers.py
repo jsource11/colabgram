@@ -402,7 +402,6 @@ def graph_traversal(d: Any, edges: list[str], nodes: list[str] | None, start: st
         anims += [chips[m].animate.move_to(slot_of(i)) for i, m in enumerate(shown)]
         return anims
 
-    d.begin_steps()
     if bfs:
         d.play(drawing.circles[start].animate.set_stroke(theme.primary), *push(start), run_time=0.6)
         for step in steps:
@@ -496,7 +495,6 @@ def graph_dijkstra(d: Any, edges: list[str], nodes: list[str] | None, start: str
     live.append(hchips[(start, 0)])
     marker = _marker(d, drawing.r)
 
-    d.begin_steps()
     for k, step in enumerate(steps):
         u = step["pop"]
         top = (u, step["dist"])
