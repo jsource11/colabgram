@@ -206,7 +206,7 @@ def flow_steps(d: Any, steps: list[str], start: str, end: str, caption: str | No
     for i, (line, _) in enumerate(links):
         _travel(d, line, 0.45)
         _mark(d, nodes[i + 1])
-        d.step_pause(0.0)
+        d.step_pause(0.0)  # no built-in pause: only a scene step_hold adds one
     if cap:
         _show(d, cap, 0.7, seed=3)
     d.stage = VGroup(card, layout)

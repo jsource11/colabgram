@@ -236,3 +236,40 @@ def test_step_primitives_without_step_hold_keep_their_timing(layout_director):
     assert _waits(layout_director, bfs) == [0.2] * 3 + [1.2, 0.4]
     dfs = {"graph_traversal": {"edges": ["A-B", "B-C"], "mode": "dfs"}}
     assert _waits(layout_director, dfs) == [0.15] * 6 + [1.2, 0.4]
+
+
+def test_dijkstra_pipeline_steps_step_hold_and_defaults(layout_director):  # S5
+    dj = {"graph_dijkstra": ["A-B:4", "A-C:2", "C-B:1", "B-D:5"]}
+    assert _waits(layout_director, dj) == [0.2] * 4 + [1.2, 0.4]
+    assert _waits(layout_director, {**dj, "step_hold": 0.7, "pace": 2}, pace=1.5) == [2.1] * 4 + [3.6, 0.6]
+    pipe = {"flow_pipeline": [["2 + 3", "Sumar", "5"], ["4 + 1", "Sumar", "5"], ["1+1", "Sumar", "2"]]}
+    assert _waits(layout_director, pipe) == [0.6] * 3 + [1.0, 0.4]
+    assert _waits(layout_director, {**pipe, "step_hold": 0}) == [1.0, 0.4]
+    steps = {"flow_steps": ["leer", "pensar", "hacer"]}
+    assert _waits(layout_director, steps) == [0.4, 1.0, 0.4]
+    assert _waits(layout_director, {**steps, "step_hold": 0.7}) == [0.4] + [0.7] * 4 + [1.0, 0.4]
+
+
+def test_step_hold_resets_after_a_failing_scene(layout_director):  # S5
+    script = norm({"bullets": ["a"], "step_hold": 2, "pace": 2}, pace=1.5)
+    d = layout_director(script)
+    seen = []
+
+    def boom(*_a, **_k):
+        seen.append((d.step_hold, d.pace))
+        raise ScriptError("bad")
+
+    d._bullets = boom
+    with pytest.raises(ScriptError, match=r"^scene 1 \(bullets\): bad$"):
+        d.run(script["scenes"])
+    assert seen == [(2.0, 3.0)] and d.step_hold is None and d.pace == 1.5
+
+
+def test_check_reports_bad_step_hold(tmp_path):  # S5
+    p = tmp_path / "s.yaml"
+    p.write_text("scenes:\n  - title: Hola\n  - bullets: [a, b]\n    step_hold: -1\n")
+    before = p.read_bytes()
+    res = runner.invoke(app, ["check", str(p)])
+    assert res.exit_code == 1
+    assert res.stderr == "error: scene 2 (bullets): 'step_hold' must be a number of seconds >= 0\n"
+    assert p.read_bytes() == before
