@@ -26,10 +26,8 @@ from manim import (
     Dot,
     Line,
     Rectangle,
-    ReplacementTransform,
     Restore,
     StreamLines,
-    TransformMatchingShapes,
     UpdateFromAlphaFunc,
     VGroup,
     VMobject,
@@ -95,12 +93,7 @@ def morph(d: Any, steps: list[str], mode: str, caption: str | None) -> None:
     d.scene.wait(d.t(0.9))
 
     for nxt in shapes[1:]:
-        many = len(style.leaves(current)) > 1 and len(style.leaves(nxt)) > 1
-        change = (
-            TransformMatchingShapes(current, nxt, path_arc=0.9, rate_func=style.snap)
-            if many
-            else ReplacementTransform(current, nxt, path_arc=0.6, rate_func=style.snap)
-        )
+        change = style.morph(current, nxt)
         sweep = _band(d, card.get_left()[0], card.get_right()[0], card.get_center()[1],
                       card.height, run_time=d.t(1.2))
         d.play(change, sweep, run_time=1.2)

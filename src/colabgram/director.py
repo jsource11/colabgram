@@ -41,7 +41,7 @@ from .handlers import HANDLERS, load_extensions
 from .mathtext import build_equation
 from .primitives import ScriptError
 from .safe_math import ExpressionError, sample_domain
-from .script import DEFAULT_TRANSITION
+from .script import DEFAULT_TRANSITION, keep_carries
 from .themes import DEFAULT_BACKGROUND, resolve_theme
 from .voice.subtitles import burn_band
 
@@ -55,6 +55,7 @@ TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landsca
 TITLE_BUFF = 0.45  # frame top to the title
 CLOSING_WAIT = 0.4  # seconds at pace 1 the last frame holds after the stage clears
 SIDE_MARGIN = 1.6  # frame width - stage width
+KEEP_MORPH = 1.2  # seconds at pace 1 a kept stage takes to morph into the next scene's
 # shorts: true (vertical only): the short look
 SHORTS_TEXT_SCALE = 1.3  # title and Director text helper sizes grow this much
 SHORTS_SIDE_MARGIN = 1.0  # narrower side margins: a wider stage
@@ -85,6 +86,8 @@ class Director:
         self.pace = script["pace"]
         self.step_hold: float | None = None  # the running scene's pause between steps, if set
         self.transition = script.get("transition", DEFAULT_TRANSITION)  # how the stage leaves
+        self.carry = False  # the running scene takes over the kept stage of the previous one
+        self.kept: Mobject | None = None  # that stage, between clear_stage and the morph
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
         shorts = bool(script.get("shorts"))
@@ -201,6 +204,8 @@ class Director:
         self.scene.remove(*mob.get_family())
 
     def clear_stage(self) -> None:
+        if self.stage is not None and self.carry:  # keep: it stays until the new content morphs it
+            self.kept, self.stage, self.carry = self.stage, None, False
         if self.stage is not None:
             self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=0.9)
             self._remove(self.stage)
@@ -221,6 +226,8 @@ class Director:
         """
         self.fit(content, card=True)
         card = style.glass_card(content, self.theme)
+        if self.morph_kept(VGroup(card, content)):
+            return
         opening = style.unfold(card)
         self.scene.add(card)
         self.play(opening, run_time=0.6)
@@ -228,6 +235,23 @@ class Director:
         self.scene.add(content)
         self.play(entrance)
         self.stage = VGroup(card, content)
+
+    def morph_kept(self, stage: Mobject) -> bool:
+        """Morph the kept stage of the previous scene into ``stage``, laid out and finished.
+
+        False (nothing played) when no stage was kept: the caller plays its own entrance.
+        """
+        kept, self.kept = self.kept, None
+        if kept is None:
+            return False
+        self._remove(kept)  # its parts were added one by one: one group, so the morph can take it
+        self.scene.add(kept)
+        self.play(style.morph(kept, stage), run_time=KEEP_MORPH)
+        self._remove(kept)
+        self._remove(stage)
+        self.scene.add(stage)
+        self.stage = stage
+        return True
 
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
@@ -240,6 +264,7 @@ class Director:
             base_pace = self.pace
             self.pace = base_pace * item.get("pace", 1.0)  # the scene's own speed; the previous content leaves at it too
             self.step_hold = item.get("step_hold")
+            self.carry = index > 0 and keep_carries(scenes, index - 1)
             try:
                 if item["type"] != "title":
                     self.retire_title()  # a title shows only during its own scene
@@ -255,6 +280,7 @@ class Director:
             finally:
                 self.pace = base_pace
                 self.step_hold = None
+                self.carry, self.kept = False, None
             spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
             self.voice_starts.append(start if spoken else None)
             if spoken:  # the scene lasts at least as long as its voice, plus a breath
@@ -398,24 +424,26 @@ class Director:
         graph = VMobject().set_points_smoothly([axes.c2p(x, y) for x, y in zip(xs, ys)])
         graph.set_stroke(stroke, width=4)
         glow = style.halo(graph, stroke) if self.theme.glow else VGroup()
-
-        axes_in = style.materialize(axes, run_time=self.t(0.9))
-        self.scene.add(axes)
-        self.play(axes_in)
-        self.play(style.light_trace(graph, self.theme, stroke, run_time=self.t(1.8)))
-        glow.save_state()
-        glow.set_opacity(0)
-        self.scene.add(glow)
-        self.play(Restore(glow), run_time=0.5)
         stage = VGroup(axes, glow, graph)
         if label:
             text, _ = build_equation(label, stroke, [], stroke, scale=0.8)
             text.next_to(graph.get_end(), UP + LEFT, buff=0.2)
             text.shift(DOWN * max(0.0, text.get_top()[1] - (self.stage_center[1] + self.max_h / 2)))
-            entrance = style.materialize(text, run_time=self.t(0.8))
-            self.scene.add(text)
-            self.play(entrance)
             stage.add(text)
+
+        if not self.morph_kept(stage):
+            axes_in = style.materialize(axes, run_time=self.t(0.9))
+            self.scene.add(axes)
+            self.play(axes_in)
+            self.play(style.light_trace(graph, self.theme, stroke, run_time=self.t(1.8)))
+            glow.save_state()
+            glow.set_opacity(0)
+            self.scene.add(glow)
+            self.play(Restore(glow), run_time=0.5)
+            if label:
+                entrance = style.materialize(text, run_time=self.t(0.8))
+                self.scene.add(text)
+                self.play(entrance)
         dot, run = style.comet(graph, self.theme.accent, run_time=self.t(1.6))
         self.scene.add(dot)
         self.play(run)
@@ -439,6 +467,12 @@ class Director:
             content.add(self.text(label, 30))
             content.arrange(DOWN, buff=0.4)
         self.fit(content)
+        if self.kept is not None:  # keep: the kept stage morphs into the finished shape
+            shape.set_fill(stroke, opacity=0.18)
+            glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
+            self.morph_kept(VGroup(glow, content))
+            self.scene.wait(self.t(0.5))
+            return
         self.play(style.light_trace(shape, self.theme, stroke, run_time=self.t(1.6)))
         glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
         glow.save_state()

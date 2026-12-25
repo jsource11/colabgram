@@ -31,6 +31,7 @@ FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
 EXPORTS = ("gif", "thumbnail")  # extra files written next to the mp4
 TRANSITIONS = ("sweep", "dissolve", "fade", "particles", "dissolve_particles")  # how a scene's content leaves
 DEFAULT_TRANSITION = "dissolve"
+KEEP_TYPES = ("equation", "shape", "plot", "text")  # primitives a kept stage carries between
 EDGE_VOICE = re.compile(r"[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)?-\w+Neural")
 PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
@@ -495,6 +496,35 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
     if script.get("shorts"):
         out["shorts"] = True
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
+    return out
+
+
+def keep_carries(scenes: list[dict[str, Any]], index: int) -> bool:
+    """Whether scene ``index`` hands its stage to the next scene (``keep`` on a safe pair)."""
+    return (
+        bool(scenes[index].get("keep"))
+        and index + 1 < len(scenes)
+        and scenes[index]["type"] in KEEP_TYPES
+        and scenes[index + 1]["type"] in KEEP_TYPES
+    )
+
+
+def keep_warnings(script: dict[str, Any]) -> list[str]:
+    """One message per ``keep`` that cannot carry over: those scenes use the transition."""
+    scenes = script["scenes"]
+    out = []
+    for index, scene in enumerate(scenes):
+        if not scene.get("keep") or keep_carries(scenes, index):
+            continue
+        where = f"scene {index + 1} ({scene['type']})"
+        if index + 1 == len(scenes):
+            out.append(f"{where}: 'keep' has no next scene")
+        else:
+            types = ", ".join(KEEP_TYPES[:-1]) + f" and {KEEP_TYPES[-1]}"
+            out.append(
+                f"{where}: 'keep' carries only {types} into the next one; "
+                f"scene {index + 2} ({scenes[index + 1]['type']}) starts fresh"
+            )
     return out
 
 

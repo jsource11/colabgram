@@ -218,6 +218,8 @@ Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as
 Any scene may also carry `say:`, the text spoken during it, `pace:` / `hold:` for its own
 speed and a still pause at its end, and `step_hold:` for the pause between its steps in bullets,
 flows and traversals (see [docs/style.md](docs/style.md#scene-timing-pace-hold-and-step_hold)).
+`keep: true` makes a scene's content morph into the next scene's instead of leaving (between
+`equation`, `shape`, `plot` and `text`; see [docs/style.md](docs/style.md#continuity-keep)).
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted

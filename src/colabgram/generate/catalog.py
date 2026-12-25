@@ -87,8 +87,9 @@ def describe_top_level() -> str:
         "shorts": "optional true/false; true needs format: vertical",
         "scenes": "required non-empty list; each item is '- <primitive>: {params}' or "
         "'- <primitive>: <primary value>', plus optional 'say: <narration>', "
-        "'pace: <multiplier, 2 = twice as slow>', 'hold: <seconds still at the end>' and "
-        "'step_hold: <seconds paused between steps, 0 = none>'",
+        "'pace: <multiplier, 2 = twice as slow>', 'hold: <seconds still at the end>', "
+        "'step_hold: <seconds paused between steps, 0 = none>' and "
+        "'keep: true' (morphs into the next scene; only between equation, shape, plot and text)",
     }
     return "\n".join(f"- {key}: {keys[key]}" for key in TOP_LEVEL_KEYS)
 

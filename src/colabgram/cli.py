@@ -9,7 +9,7 @@ import typer
 from .audio import PRESETS, synthesize, write_wav
 from .fonts import FONTS
 from .primitives import PRIMITIVES, ScriptError
-from .script import FORMATS, load_script, normalize_script, read_script_data
+from .script import FORMATS, keep_warnings, load_script, normalize_script, read_script_data
 from .themes import BACKGROUNDS, THEMES
 from .video import QUALITIES, Video
 
@@ -91,6 +91,8 @@ def check(script: Path = typer.Argument(..., help="YAML script to validate.")) -
         data = load_script(script)
     except ScriptError as exc:
         _fail(str(exc))
+    for message in keep_warnings(data):  # advice only: the script still renders
+        typer.secho(f"warning: {message}", fg=typer.colors.YELLOW, err=True)
     typer.echo(f"ok: {len(data['scenes'])} scenes, theme {data['theme']}")
 
 
