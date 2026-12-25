@@ -324,13 +324,14 @@ def test_surrounding_whitespace_of_the_key_is_ignored(env):  # S3: a pasted key 
     assert fake.requests[0][0].get_header("Authorization") == f"Bearer {KEY}"
 
 
-@pytest.mark.parametrize("host", ["0.0.0.0", "127.0.0.1:11434"])
-def test_ollama_host_without_scheme(env, host):  # S2
+@pytest.mark.parametrize(("host", "url"), [("0.0.0.0", "http://0.0.0.0:11434/api/chat"),
+                                         ("127.0.0.1:11434", "http://127.0.0.1:11434/api/chat")])
+def test_ollama_host_without_scheme(env, host, url):  # S2
     env.setenv("OLLAMA_HOST", host)
     fake = FakeUrlopen({"message": {"content": "ok"}})
     env.setattr(providers.urllib.request, "urlopen", fake)
     assert complete("ollama", None, "SYS", MESSAGES) == "ok"
-    assert fake.requests[0][0].full_url == f"http://{host}/api/chat"
+    assert fake.requests[0][0].full_url == url
 
 
 def test_truncated_http_response_is_a_generate_error(env):  # S2
