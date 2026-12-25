@@ -11,6 +11,7 @@ The serialized (script) form is ``{<primitive>: {...explicit params...}}`` or
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -192,12 +193,13 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
 def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
     """Validate one serialized scene and return its normalized form.
 
-    Besides its primitive, a scene may carry ``say``: the voice-over spoken during it.
+    Besides its primitive, a scene may carry ``say`` (the voice-over spoken during it),
+    ``pace`` (a multiplier of the script's pace) and ``hold`` (seconds held at its end).
     """
-    say = None
-    if isinstance(raw, dict) and "say" in raw:
+    extras: dict[str, Any] = {}
+    if isinstance(raw, dict) and any(key in raw for key in SCENE_KEYS):
         raw = dict(raw)
-        say = raw.pop("say")
+        extras = {key: raw.pop(key) for key in SCENE_KEYS if key in raw}
     if not isinstance(raw, dict) or len(raw) != 1:
         raise ScriptError(
             f"{_where(index, None)}: must be a mapping with exactly one primitive, "
@@ -242,9 +244,37 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
         except ExpressionError as exc:
             raise ScriptError(f"{where}: parameter 'fn' {exc}") from None
     scene = {"type": kind, "params": params}
-    if say is not None:
-        scene["say"] = check_say(where, say)
+    return with_scene_keys(where, scene, extras)
+
+
+SCENE_KEYS = ("say", "pace", "hold")  # optional keys next to a scene's primitive
+
+
+def with_scene_keys(where: str, scene: dict[str, Any], extras: dict[str, Any]) -> dict[str, Any]:
+    """``scene`` plus the validated optional keys of ``extras``; defaults are left out."""
+    scene = {key: value for key, value in scene.items() if key not in SCENE_KEYS}
+    for key in SCENE_KEYS:  # fixed order, so serialized scenes read the same every time
+        value = extras.get(key)
+        if value is None:
+            continue
+        if key == "say":
+            scene["say"] = check_say(where, value)
+        elif key == "pace":
+            if not _finite_number(value) or value <= 0:
+                raise ScriptError(f"{where}: 'pace' must be a number > 0 (2 = twice as slow)")
+            if value != 1:
+                scene["pace"] = float(value)
+        else:
+            if not _finite_number(value) or value < 0:
+                raise ScriptError(f"{where}: 'hold' must be a number of seconds >= 0")
+            if value > 0:
+                scene["hold"] = float(value)
     return scene
+
+
+def _finite_number(value: Any) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
 
 
 def check_say(where: str, say: Any) -> str:
@@ -262,8 +292,7 @@ def serialize_scene(scene: dict[str, Any]) -> dict[str, Any]:
         if value is not None and value != prim.param_map[name].default
     }
     out: dict[str, Any] = {scene["type"]: explicit}
-    if scene.get("say"):
-        out["say"] = scene["say"]
+    out.update((key, scene[key]) for key in SCENE_KEYS if key in scene)
     return out
 
 

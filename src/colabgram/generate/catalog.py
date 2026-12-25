@@ -86,7 +86,8 @@ def describe_top_level() -> str:
         "progress": f"optional true, or mapping with {', '.join(PROGRESS_KEYS)} (hex colors)",
         "shorts": "optional true/false; true needs format: vertical",
         "scenes": "required non-empty list; each item is '- <primitive>: {params}' or "
-        "'- <primitive>: <primary value>', plus an optional 'say: <narration>'",
+        "'- <primitive>: <primary value>', plus optional 'say: <narration>', "
+        "'pace: <multiplier, 2 = twice as slow>' and 'hold: <seconds still at the end>'",
     }
     return "\n".join(f"- {key}: {keys[key]}" for key in TOP_LEVEL_KEYS)
 

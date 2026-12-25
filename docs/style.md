@@ -114,6 +114,27 @@ Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolv
 [`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
 [`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
 
+## Scene timing: `pace` and `hold`
+
+Two optional keys next to a scene's primitive tune that scene alone:
+
+```yaml
+pace: 1.2                       # the whole video, as before
+scenes:
+  - equation: { tex: "a^2+b^2=c^2" }
+    pace: 1.5                   # this scene 1.5x slower: 1.2 * 1.5
+    hold: 2                     # then 2 s still (scaled by the pace: 2 * 1.8)
+  - text: "Siguiente idea"      # back to pace 1.2, no hold
+```
+
+- `pace` multiplies the script's `pace` for that scene, including the exit of the previous
+  scene's content, which happens as the scene starts. It must be a number > 0; `1` is the default.
+- `hold` adds seconds of stillness after the scene's animations, before the next scene. It must
+  be a number >= 0; `0` is the default. A voice longer than the scene still stretches it.
+- Video API: `v.equation("a^2+b^2=c^2").pace(1.5).hold(2)`.
+
+Errors fail before rendering, e.g. `scene 1 (text): 'hold' must be a number of seconds >= 0`.
+
 ## `brand`: header and footer
 
 An optional signature frame, fixed for the whole video and in every format: up to four short

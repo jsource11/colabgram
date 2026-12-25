@@ -215,7 +215,8 @@ Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as
 `voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
 `brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `progress` (optional top progress bar),
 `shorts` (`true` with `format: vertical`: bigger text, narrower margins, short look, see [docs/style.md](docs/style.md#shorts-short-layout-vertical)), `scenes`.
-Any scene may also carry `say:`, the text spoken during it.
+Any scene may also carry `say:`, the text spoken during it, and `pace:` / `hold:` for its own
+speed and a still pause at its end (see [docs/style.md](docs/style.md#scene-timing-pace-and-hold)).
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted

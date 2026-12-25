@@ -230,16 +230,22 @@ class Director:
             if self.on_scene is not None:
                 self.on_scene(index, item)
             start = self.scene.renderer.time
-            if item["type"] != "title":
-                self.retire_title()  # a title shows only during its own scene
+            base_pace = self.pace
+            self.pace = base_pace * item.get("pace", 1.0)  # the scene's own speed; the previous content leaves at it too
             try:
+                if item["type"] != "title":
+                    self.retire_title()  # a title shows only during its own scene
                 builtin = getattr(self, f"_{item['type']}", None)
                 if builtin is not None:
                     builtin(**item["params"])
                 else:
                     HANDLERS[item["type"]](self, **item["params"])
+                if item.get("hold"):
+                    self.scene.wait(self.t(item["hold"]))
             except ScriptError as exc:
                 raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
+            finally:
+                self.pace = base_pace
             spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
             self.voice_starts.append(start if spoken else None)
             if spoken:  # the scene lasts at least as long as its voice, plus a breath
