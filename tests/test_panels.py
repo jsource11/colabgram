@@ -434,3 +434,31 @@ def test_pulse_breathes_the_glow_without_moving_anything(layout_director):
     assert mid < start - 1e-3 and abs(end - start) < 1e-6
     assert all(np.allclose(a, b) for a, b in zip(start_pts, mid_pts))
     assert all(np.allclose(a, b) for a, b in zip(start_pts, end_pts))
+
+
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_card_draws_only_icon_title_and_pill(fmt, layout_director):  # v0.6.0 L42
+    from manim import MarkupText, Text, tempconfig
+
+    from colabgram.handlers import HANDLERS
+    from colabgram.render import frame_settings
+    from colabgram.script import normalize_script
+
+    script = normalize_script({"theme": "fruit", "format": fmt, "scenes": [
+        {"cardlist": [{"title": "Agentes", "icon": "cpu", "status": "STABLE"}]}]})
+    scene = script["scenes"][0]
+    with tempconfig(frame_settings(fmt, "draft")):
+        d = layout_director(script)
+        HANDLERS[scene["type"]](d, **scene["params"])
+        texts = [m for m in d.stage.get_family() if isinstance(m, (Text, MarkupText))]
+    assert [m.text for m in texts] == ["Agentes", "STABLE"]
+    assert not any(isinstance(m, MarkupText) for m in texts)
+
+
+def test_check_rejects_card_subtitle(tmp_path):  # v0.6.0 L42, CLI path
+    f = tmp_path / "s.yaml"
+    f.write_text('scenes:\n  - cardlist: [{ title: "A", subtitle: "x" }]\n')
+    res = CliRunner().invoke(app, ["check", str(f)])
+    assert res.exit_code == 1
+    assert ("scene 1 (cardlist): parameter 'items' card 1: unknown key 'subtitle'; "
+            "valid: title, icon, color, status, status_icon") in res.output
