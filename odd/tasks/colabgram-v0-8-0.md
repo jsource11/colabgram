@@ -31,7 +31,7 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 ## Tasks
 
 - T1 [S4] Per-scene `pace` and `hold`: validation, round-trip, Video API, `generate` catalog, docs (README, docs/style.md), tests. Commits: 6d7ffc3, review advisories fix (next commit).
-- T2 [S5] Shared step helper + `step_hold`: centralize step waits in step primitives (bullets, flow, graph/tree traversals; list fixed in T2), fix the `_bullets` hold, docs, tests.
+- T2 [S5] Shared step helper + `step_hold`: centralize step waits in step primitives (bullets, flow, graph/tree traversals; list fixed in T2), fix the `_bullets` hold, docs, tests. Commit: 8bd56d3 (bullets, flow_steps, flow_sequence, flow_pipeline, graph_traversal BFS/DFS, graph_dijkstra).
 - T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests.
 - T4 [S6] Design checkpoint with the user: `say` segments to steps (rules, errors, subtitles, mix).
 - T5 [S6] Voice-synced steps per T4; docs, tests.
