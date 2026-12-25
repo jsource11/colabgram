@@ -267,3 +267,77 @@ def test_answer_that_is_not_json(env):
     with pytest.raises(GenerateError) as excinfo:
         complete("openai", "m", "SYS", MESSAGES)
     assert str(excinfo.value) == "openai returned an invalid answer (not JSON)"
+
+
+# --- verify T2 (S2, S3): redaction before truncation, no key in the exception chain -------
+@pytest.mark.parametrize("pad", [150, 190, 199])
+def test_http_error_key_straddling_limit_is_redacted(env, pad):  # S3
+    env.setenv("OPENAI_API_KEY", KEY)
+    env.setattr(providers.urllib.request, "urlopen",
+                FakeUrlopen(http_error(401, {"error": {"message": "p" * pad + " " + KEY}})))
+    with pytest.raises(GenerateError) as exc:
+        complete("openai", None, "SYS", MESSAGES)
+    assert KEY[:8] not in str(exc.value)
+
+
+def _chain(error):
+    seen, e = [], error
+    while e is not None:
+        seen.append(repr(e) + repr(e.args) + repr(getattr(e, "reason", "")))
+        e = e.__cause__ or e.__context__
+    return "".join(seen)
+
+
+def test_connection_error_key_not_in_context(env):  # S3
+    env.setenv("ANTHROPIC_API_KEY", KEY)
+    env.setattr(providers.urllib.request, "urlopen",
+                FakeUrlopen(urllib.error.URLError("proxy said " + KEY)))
+    with pytest.raises(GenerateError) as exc:
+        complete("anthropic", None, "SYS", MESSAGES)
+    assert KEY not in _chain(exc.value)
+
+
+@pytest.mark.parametrize("value", ["  ", "\t\n"])
+def test_blank_key_counts_as_missing(env, value):  # S3
+    env.setenv("ANTHROPIC_API_KEY", value)
+    with pytest.raises(GenerateError) as exc:
+        complete("anthropic", None, "SYS", MESSAGES)
+    assert str(exc.value) == "set ANTHROPIC_API_KEY to use --provider anthropic"
+
+
+@pytest.mark.parametrize("bad", [KEY + "\nx", KEY + "\u00e9\u2603"])
+def test_key_with_invalid_characters_fails_before_request(env, bad):  # S3
+    env.setenv("OPENAI_API_KEY", bad)
+    fake = FakeUrlopen({"choices": [{"message": {"content": "ok"}}]})
+    env.setattr(providers.urllib.request, "urlopen", fake)
+    with pytest.raises(GenerateError) as exc:
+        complete("openai", None, "SYS", MESSAGES)
+    assert str(exc.value) == "OPENAI_API_KEY contains characters an HTTP header cannot carry"
+    assert fake.requests == [] and KEY not in _chain(exc.value)
+
+
+def test_surrounding_whitespace_of_the_key_is_ignored(env):  # S3: a pasted key often ends in \n
+    env.setenv("OPENAI_API_KEY", f" {KEY}\n")
+    fake = FakeUrlopen({"choices": [{"message": {"content": "ok"}}]})
+    env.setattr(providers.urllib.request, "urlopen", fake)
+    assert complete("openai", None, "SYS", MESSAGES) == "ok"
+    assert fake.requests[0][0].get_header("Authorization") == f"Bearer {KEY}"
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "127.0.0.1:11434"])
+def test_ollama_host_without_scheme(env, host):  # S2
+    env.setenv("OLLAMA_HOST", host)
+    fake = FakeUrlopen({"message": {"content": "ok"}})
+    env.setattr(providers.urllib.request, "urlopen", fake)
+    assert complete("ollama", None, "SYS", MESSAGES) == "ok"
+    assert fake.requests[0][0].full_url == f"http://{host}/api/chat"
+
+
+def test_truncated_http_response_is_a_generate_error(env):  # S2
+    import http.client
+
+    env.setenv("ANTHROPIC_API_KEY", KEY)
+    env.setattr(providers.urllib.request, "urlopen", FakeUrlopen(http.client.IncompleteRead(b"x")))
+    with pytest.raises(GenerateError) as exc:
+        complete("anthropic", None, "SYS", MESSAGES)
+    assert str(exc.value).startswith("anthropic request failed: IncompleteRead")
