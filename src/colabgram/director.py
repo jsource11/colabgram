@@ -163,13 +163,10 @@ class Director:
         starts with the next step.
         """
         if self.phrases is not None:
-            if not self.phrase_starts:
-                raise RuntimeError("a step primitive must call Director.begin_steps() first")
             k = len(self.phrase_starts) - 1
             remaining = self.phrase_starts[k] + self.phrases[k] - self.scene.renderer.time
-            frames = math.ceil(remaining * config.frame_rate - 1e-6)  # whole frames, never short
-            if frames > 0:
-                self.scene.wait(frames / config.frame_rate)
+            if remaining > 1 / config.frame_rate:
+                self.scene.wait(remaining)
             if k + 1 < len(self.phrases):
                 self.phrase_starts.append(self.scene.renderer.time)
             return
