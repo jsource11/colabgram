@@ -1,0 +1,44 @@
+# colabgram v0.8.0 — continuity between scenes and finer timing
+
+Roadmap: 0.7.0 generate (closing) -> 0.8.0 continuity + timing (this) -> 0.8.1 real 3D -> 1.0 Studio -> 0.5.3.
+Every new key is optional, round-trips through `serialize_script`/`dump_script`, the Video API and the `generate` catalog, and a script without it renders exactly as in 0.7.0.
+
+## Specs
+
+- S1 Request (README roadmap, 0.8): "continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh".
+- S2 Request (README roadmap, 0.8): "finer timing control: per-step pacing and holds closer to hand-made animation".
+- S3 Continuity (user choice, verbatim): "keep: true por escena + pares seguros (Recomendado)" — "La escena marca keep y la siguiente transforma lo que había en su contenido nuevo. Arranca con ecuación, figura, gráfica y texto; los demás pares usan la transición normal con un aviso claro." Example:
+  ```yaml
+  scenes:
+    - equation: {tex: "a^2+b^2"}
+      keep: true
+    - equation: {tex: "c^2"}   # se transforma
+  ```
+- S4 Timing (user choice, verbatim): "pace y hold por escena (Recomendado)" — "Claves opcionales en cada escena: velocidad propia (multiplica el pace global) y pausa extra al final. Barato y Studio lo puede editar en la línea de tiempo."
+- S5 Timing (user choice, verbatim): "Pausas por paso (step_hold)" — "En primitivos con pasos (bullets, flujos, recorridos): pausa entre pasos. Hay que centralizar los tiempos fijos de muchos handlers."
+- S6 Timing (user choice, verbatim): "Pasos sincronizados con la voz" — "Partir say en segmentos y alinear cada paso con su frase. Lo más parecido a lo hecho a mano, pero toca TTS, mezcla y subtítulos."
+- S7 0.8.1 (out of scope here): "real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics".
+
+## Design (agent decisions, to refine per task; map: L3)
+
+- Per-scene keys follow the `say` pattern in `primitives.py:192-266` (pop, validate, attach, re-emit only when not default).
+- S4: `Director.run` (`director.py:226-256`) applies the scene `pace` as a multiplier of the global one and waits `hold` seconds (times effective pace) after the scene, before voice stretching is measured.
+- S5: one shared step helper on the Director replaces the literal waits between steps; `step_hold` is a per-scene key read by that helper, so handlers do not each grow a parameter. Fix the `_bullets` hold that reads the comprehension's leaked `item` (`director.py:339`).
+- S3: `keep: true` sets a hand-off slot; the next scene's `clear_stage()` (`director.py:196-200`) skips the exit when the pair is supported and the entrance transforms the kept stage into the new content (reuse `fx morph`: `fx/handlers.py:62,100-102`). Unsupported pair or last scene: `check` prints a warning naming both types and the normal transition runs.
+- S6: `say` also accepts a list; with `step_hold`-capable primitives each segment starts a step; TTS, the mix and subtitles get per-segment starts (`render.py:100-150`). Exact rules are decided in T5 with the user before coding.
+- Renders only through `scripts/render_jobs.py` by the parent (render-jobs skill); workers run `-m "not render"`.
+
+## Tasks
+
+- T1 [S4] Per-scene `pace` and `hold`: validation, round-trip, Video API, `generate` catalog, docs (README, docs/style.md), tests.
+- T2 [S5] Shared step helper + `step_hold`: centralize step waits in step primitives (bullets, flow, graph/tree traversals; list fixed in T2), fix the `_bullets` hold, docs, tests.
+- T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests.
+- T4 [S6] Design checkpoint with the user: `say` segments to steps (rules, errors, subtitles, mix).
+- T5 [S6] Voice-synced steps per T4; docs, tests.
+- T6 Render checks (parent, one job at a time), showcase video, version 0.8.0.
+
+## Log
+
+- L1 (user, verbatim): "si las pruebas son despues, luego tenemos que seguir la planificación de las versiones" then chose "0.8.0 continuidad + tiempos, 0.8.1 3D (Recomendado)".
+- L2 (user choices): S3-S6 above.
+- L3 explore (my2gllhm): scene loop `director.py:226-256`; 105 `clear_stage()` call sites; stage is one opaque VGroup; durations are literals in handlers; only global `pace`, `wait` scenes and voice stretching exist; per-scene keys follow `say`; new top-level keys need a `generate/catalog.py` entry or the generator raises KeyError.
