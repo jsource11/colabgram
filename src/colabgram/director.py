@@ -467,23 +467,23 @@ class Director:
             content.add(self.text(label, 30))
             content.arrange(DOWN, buff=0.4)
         self.fit(content)
+        fill = 0.18  # the finished shape's fill opacity
         if self.kept is not None:  # keep: the kept stage morphs into the finished shape
-            shape.set_fill(stroke, opacity=0.18)
+            shape.set_fill(stroke, opacity=fill)
             glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
             self.morph_kept(VGroup(glow, content))
-            self.scene.wait(self.t(0.5))
-            return
-        self.play(style.light_trace(shape, self.theme, stroke, run_time=self.t(1.6)))
-        glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
-        glow.save_state()
-        glow.set_opacity(0)
-        self.scene.add(glow)
-        anims = [Restore(glow), shape.animate.set_fill(stroke, opacity=0.18)]
-        if label:
-            anims.append(style.materialize(content[1], run_time=self.t(0.8)))
-            self.scene.add(content[1])
-        self.play(AnimationGroup(*anims), run_time=0.8)
-        self.stage = VGroup(glow, content)
+        else:
+            self.play(style.light_trace(shape, self.theme, stroke, run_time=self.t(1.6)))
+            glow = style.halo(shape, stroke) if self.theme.glow else VGroup()
+            glow.save_state()
+            glow.set_opacity(0)
+            self.scene.add(glow)
+            anims = [Restore(glow), shape.animate.set_fill(stroke, opacity=fill)]
+            if label:
+                anims.append(style.materialize(content[1], run_time=self.t(0.8)))
+                self.scene.add(content[1])
+            self.play(AnimationGroup(*anims), run_time=0.8)
+            self.stage = VGroup(glow, content)
         self.scene.wait(self.t(0.5))
 
     def _wait(self, seconds: float) -> None:

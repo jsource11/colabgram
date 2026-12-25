@@ -203,3 +203,18 @@ def test_unsupported_keep_plays_the_normal_transition(layout_director, monkeypat
     kept = [{**scenes[0], "keep": True}, *scenes[1:]]
     played, exits, _ = _record(layout_director, kept, monkeypatch)
     assert played == plain and len(exits) == len(plain_exits)
+
+
+@pytest.mark.parametrize(("first", "second"), [("x", "x**2"), ("x**2", "x"), ("sin(x)", "x"),
+                                               ("x**2", "x**3")])
+def test_keep_plot_into_plot_with_other_axes(layout_director, first, second):  # S3
+    script = normalize_script({"scenes": [{"plot": first, "keep": True}, {"plot": second},
+                                          {"wait": 1}]})
+    layout_director(script).run(script["scenes"])  # crashed: zip() in TransformMatchingShapes
+
+
+def test_keep_plot_range_change(layout_director):  # S3
+    script = normalize_script({"scenes": [
+        {"plot": {"fn": "x", "range": [-5, 5]}, "keep": True},
+        {"plot": {"fn": "x", "range": [-10, 10]}}]})
+    layout_director(script).run(script["scenes"])
