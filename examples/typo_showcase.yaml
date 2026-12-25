@@ -1,0 +1,19 @@
+# colabgram v0.6.0 typo effects: headline, section, typewriter (placeholder texts).
+# Docs: docs/engines/typo.md
+theme: fruit
+format: landscape
+brand: { top_left: "// tu-marca", bottom_right: "tu-web.dev" }
+scenes:
+  - section: "01 · introducción"
+  - headline:
+      lines: ["Un agente que", "nunca deja de trabajar"]
+      accent: [agente]
+      kicker: tu-tema
+      subtitle: una dirección distinta
+      two_tone: true
+  - typewriter:
+      text: "Ahora con more voice capabilities y menos latencia."
+      highlight: [voice, latencia]
+  - section: { label: "02 · detalles", color: accent }
+  - headline: { lines: "Texto de relleno", accent: [relleno], color: secondary }
+  - typewriter: "colabgram render tu-video.yaml"

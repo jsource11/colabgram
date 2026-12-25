@@ -134,7 +134,8 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
                 progress.start("subtítulos")
                 burned = Path(media) / "burned.mp4"
                 size = None if fmt == "landscape" else (frame["pixel_width"], frame["pixel_height"])
-                subtitles.burn(target, srt, resolve_theme(script), burned, size=size)
+                subtitles.burn(target, srt, resolve_theme(script), burned, size=size,
+                               lift=scene.director.footer_lift if scene.director else 0.0)
                 shutil.move(str(burned), target)
         if "gif" in export:
             progress.start("GIF")

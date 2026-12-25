@@ -271,6 +271,8 @@ EXTENSIONS = (
     "fx", "neural", "numberline", "grid", "axes", "plane", "geometry", "tree",
     "array", "graph", "flow", "bits", "stack",
     "motion", "wave", "field", "box", "apparatus",
+    # v0.6.0 effects; ``icons`` lives in ``icons_pkg`` (``icons.py`` is the line-icon set).
+    "typo", "panels", "icons_pkg", "motionfx",
 )
 
 

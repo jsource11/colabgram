@@ -18,6 +18,8 @@ plain FadeIn on flat black):
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from manim import (
     DOWN,
@@ -491,6 +493,31 @@ def grid(theme: Theme, spacing: float = 0.8) -> VGroup:
     return VGroup(radial_light(theme), lines)
 
 
+def _side_glow(color: str, point: list[float], radius: float = 3.2) -> VGroup:
+    """Ten concentric faint discs: a soft round glow centered on ``point``."""
+    return VGroup(
+        *[
+            Circle(radius=radius * k / 10, stroke_width=0).set_fill(color, opacity=0.009).move_to(point)
+            for k in range(10, 0, -1)
+        ]
+    )
+
+
+def terminal(theme: Theme, spacing: float = 0.5) -> VGroup:
+    """Static terminal backdrop: a faint grid and two soft side glows (no updaters)."""
+    w, h = config.frame_width, config.frame_height
+    nx, ny = int(np.ceil(w / 2 / spacing)), int(np.ceil(h / 2 / spacing))
+    xs, ys = np.arange(-nx, nx + 1) * spacing, np.arange(-ny, ny + 1) * spacing
+    line_color = ManimColor(theme.background).interpolate(ManimColor(theme.muted), 0.1)
+    lines = VGroup(
+        *[Line([x, ys[0], 0], [x, ys[-1], 0]) for x in xs],
+        *[Line([xs[0], y, 0], [xs[-1], y, 0]) for y in ys],
+    ).set_stroke(line_color, width=1, opacity=0.2)
+    left = _side_glow(theme.background_light, [-w / 2, h * 0.175, 0])
+    right = _side_glow(theme.secondary, [w / 2, -h * 0.2, 0])
+    return VGroup(lines, left, right)
+
+
 def film_grain(amount: float, size: tuple[int, int] | None = None, seed: int = 0) -> ImageMobject:
     """Monochrome noise overlay that changes every frame (square grains in every format)."""
     w, h = size or _frame_pixels(384)
@@ -529,6 +556,7 @@ def backdrop(theme: Theme, background: dict) -> list[Mobject]:
         "aurora": aurora,
         "grid": grid,
         "plain": None,
+        "terminal": terminal,
     }
     layers: list[Mobject] = []
     build = builders[background["style"]]
@@ -539,6 +567,97 @@ def backdrop(theme: Theme, background: dict) -> list[Mobject]:
     if background["grain"] > 0:
         layers.append(film_grain(background["grain"]).set_z_index(IN_FRONT + 1))
     return layers
+
+
+BRAND_FONT = "JetBrains Mono"  # brand frame font when the theme has no mono font
+BRAND_LINE_WIDTH = 1.2  # stroke of the rules and of the top_right box
+BRAND_BOX_OPACITY = 0.7  # stroke opacity of the top_right box
+BRAND_BOX_CORNER = 0.05  # corner radius of the top_right box
+
+
+@dataclass(frozen=True)
+class BrandLayout:
+    """Brand frame sizes for one ``size`` in one frame shape (font points, scene units)."""
+
+    head_size: int  # font size of top_left / top_right
+    foot_size: int  # font size of bottom_left / bottom_right
+    head_band: float  # frame top to the header rule; the top texts are centered in it
+    foot_band: float  # frame bottom to the footer rule; the bottom texts are centered in it
+    inset: float  # frame side to the texts (to the box of top_right)
+    box_buff: float  # top_right text to its box
+    stage_gap: float  # a rule to the title, or to a card's margin
+
+
+# size -> frame shape ("landscape" 16:9, "narrow" vertical and square) -> layout.
+# compact follows the L21 reference frames (rule ~4% of the height in landscape, ~2.3% in
+# vertical, ~0.6x the normal text); normal keeps the first frame's sizes (b4ed245).
+BRAND_LAYOUTS = {
+    "compact": {
+        "landscape": BrandLayout(head_size=10, foot_size=9, head_band=0.32, foot_band=0.32,
+                                 inset=0.25, box_buff=0.05, stage_gap=0.15),
+        "narrow": BrandLayout(head_size=11, foot_size=10, head_band=0.33, foot_band=0.33,
+                              inset=0.25, box_buff=0.05, stage_gap=0.15),
+    },
+    "normal": {
+        "landscape": BrandLayout(head_size=16, foot_size=14, head_band=0.78, foot_band=0.54,
+                                 inset=0.35, box_buff=0.1, stage_gap=0.3),
+        "narrow": BrandLayout(head_size=18, foot_size=16, head_band=0.8, foot_band=0.56,
+                              inset=0.35, box_buff=0.1, stage_gap=0.3),
+    },
+}
+
+
+def brand_frame(
+    brand: dict, theme: Theme, layout: BrandLayout
+) -> tuple[VGroup, Line | None, Line | None]:
+    """Fixed header/footer of a normalized ``brand``: (frame, header rule, footer rule).
+
+    Each set position is drawn verbatim at its corner (``top_right`` inside a thin box), in
+    ``theme.muted`` (the box in ``theme.secondary``). The header (texts + full-width rule) exists
+    only when a top position is set, the footer only when a bottom one is: an absent band's rule
+    is ``None``. Rules in ``line_color``/``line_opacity``.
+    """
+    from manim import SurroundingRectangle, Text
+
+    font = theme.mono_font or BRAND_FONT
+    hw, hh = config.frame_width / 2, config.frame_height / 2
+    left, right = -hw + layout.inset, hw - layout.inset  # x of the texts' outer edges
+
+    def mono(text: str, font_size: int, color: str) -> Text:
+        return Text(text, font=font, font_size=font_size, color=color)
+
+    def rule(y: float) -> Line:
+        line = Line([-hw, y, 0], [hw, y, 0], stroke_width=BRAND_LINE_WIDTH, color=brand["line_color"])
+        return line.set_stroke(opacity=brand["line_opacity"])
+
+    frame = VGroup()
+    header_rule = footer_rule = None
+    if brand["top_left"] or brand["top_right"]:
+        y = hh - layout.head_band / 2
+        if brand["top_left"]:
+            text = mono(brand["top_left"], layout.head_size, theme.muted)
+            frame.add(text.move_to([left + text.width / 2, y, 0]))
+        if brand["top_right"]:
+            text = mono(brand["top_right"], layout.head_size, theme.secondary)
+            box = SurroundingRectangle(
+                text, buff=layout.box_buff, corner_radius=BRAND_BOX_CORNER, color=theme.secondary
+            )
+            box.set_stroke(width=BRAND_LINE_WIDTH, opacity=BRAND_BOX_OPACITY)
+            chip = VGroup(box, text)
+            frame.add(chip.move_to([right - chip.width / 2, y, 0]))
+        header_rule = rule(hh - layout.head_band)
+        frame.add(header_rule)
+    if brand["bottom_left"] or brand["bottom_right"]:
+        y = -hh + layout.foot_band / 2
+        if brand["bottom_left"]:
+            text = mono(brand["bottom_left"], layout.foot_size, theme.muted)
+            frame.add(text.move_to([left + text.width / 2, y, 0]))
+        if brand["bottom_right"]:
+            text = mono(brand["bottom_right"], layout.foot_size, theme.muted)
+            frame.add(text.move_to([right - text.width / 2, y, 0]))
+        footer_rule = rule(-hh + layout.foot_band)
+        frame.add(footer_rule)
+    return frame, header_rule, footer_rule
 
 
 def accent_bar(width: float, theme: Theme) -> VGroup:
@@ -555,6 +674,7 @@ def comet(path: VMobject, color: str, run_time: float = 1.4) -> tuple[VGroup, An
 __all__ = [
     "AnimationGroup",
     "accent_bar",
+    "brand_frame",
     "comet",
     "constellation",
     "dissolve",

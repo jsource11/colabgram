@@ -1,0 +1,20 @@
+# colabgram render examples/panels_showcase.yaml -q high
+# Placeholder texts (S4): replace them with your own brand and content.
+theme: fruit
+brand: { top_left: "// tu-marca", bottom_right: "tu-web.dev" }
+scenes:
+  - title: { text: "Tarjetas y chips", subtitle: "v0.6.0" }
+  - cardlist:
+      items:
+        - { title: "Agentes", icon: cpu, status: "STABLE" }
+        - { title: "Revisión humana", icon: user, color: accent,
+            status: "NEEDS YOU", status_icon: user }
+        - { title: "Base de datos", icon: database }
+      pulse: true
+  - numbered: ["Leer el ticket", "Escribir la prueba", "Hacer el cambio", "Revisar el diff"]
+  - chips:
+      - "multi-agent"
+      - "streaming"
+      - { text: "STABLE", icon: check }
+      - { text: "NEEDS YOU", icon: user }
+  - cta: { text: "Eso es una guía", icon: shield }

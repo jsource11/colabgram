@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.5.2-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.5.2">
+  <img src="https://img.shields.io/badge/version-0.6.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.6.0">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 
@@ -166,7 +166,7 @@ colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
 colabgram render guion.yaml --format vertical --gif --thumbnail   # social outputs
-colabgram themes                         # aurora, synth, ink, neon, cyber, candy
+colabgram themes                         # aurora, synth, ink, neon, cyber, candy, fruit
 colabgram fonts                          # bundled OFL fonts
 colabgram backgrounds                    # background styles
 colabgram primitives                     # primitives and their parameters
@@ -195,11 +195,17 @@ Scripts are validated before rendering; errors name the scene, e.g.
 | `wait` | `- wait: 2` | `seconds` |
 | `morph`, `counter`, `particles`, `kinetic`, `field`, `zoom` | | visual effects, see [docs/effects.md](docs/effects.md) |
 | `network`, `backprop`, `conv` | | neural networks, see [docs/neural.md](docs/neural.md) |
+| `headline`, `section`, `typewriter` | | titles with accent words, gradient, kicker and section labels, typed mono text, see [docs/engines/typo.md](docs/engines/typo.md) |
+| `cardlist`, `numbered`, `chips`, `cta` | | glowing cards with status pills, numbered lists, chips, dashed call-to-action box, see [docs/engines/panels.md](docs/engines/panels.md) |
+| `hero`, `tiles`, `bignum`, `stamp`, `highlight` | | icon in a dashed ring, icon tiles, giant glowing number, tilted stamp, highlighter band, see [docs/engines/icons.md](docs/engines/icons.md) |
+| `waveform`, `orbit` | | audio waveform, orbit diagram, see [docs/engines/motionfx.md](docs/engines/motionfx.md) |
 
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
 `palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),
 `music` (original procedural presets or your own audio file, see [docs/music.md](docs/music.md)),
-`voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)), `scenes`.
+`voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
+`brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `progress` (optional top progress bar),
+`shorts` (`true` with `format: vertical`: bigger text, narrower margins, short look, see [docs/style.md](docs/style.md#shorts-short-layout-vertical)), `scenes`.
 Any scene may also carry `say:`, the text spoken during it.
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
@@ -217,6 +223,7 @@ expressions undefined inside the range (e.g. `log(x)` on `[-3, 3]`) fail before 
 | `neon` | night club neon: acid green, hot pink, cyan on black |
 | `cyber` | cyberpunk HUD: cyan, signal yellow, red alerts on deep blue |
 | `candy` | bright pop: hot pink, violet, mint on light blush |
+| `fruit` | terminal noir: muted gold, sky, coral on near-black with a faint grid |
 
 Override any color with `palette`, pick a bundled font and a background: [docs/style.md](docs/style.md).
 
@@ -240,15 +247,15 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.5** topic library: narrated, editable topics, one category per release ([docs/library.md](docs/library.md))
   - **0.5.0** Math: engines + 34 topics
   - **0.5.1** Computer Science: 28 topics
-  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8) *(this release)*
-  - **0.5.3** Chemistry, Biology and Economics
-- **0.6** neon terminal style, brand frame, new animations, shorts layout (opt-in per video)
+  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8)
+- **0.6** terminal noir style, all opt-in per video: theme `fruit` and background `terminal`, `brand` header/footer, `progress` bar, `shorts` layout, new primitives (`typo`, `panels`, `icons`, `motionfx`) *(this release)*
 - **0.7** `colabgram generate "prompt"`: LLM writes a validated script
 - **0.8** Motion upgrades:
   - real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
   - continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh
   - finer timing control: per-step pacing and holds closer to hand-made animation
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
+- **0.5.3** Chemistry, Biology and Economics (topic library, moved after 1.0)
 
 ## Contributing
 

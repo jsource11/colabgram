@@ -27,7 +27,7 @@ def test_cli_themes_lists_bright_themes_after_originals():
     result = runner.invoke(app, ["themes"])
     assert result.exit_code == 0
     names = [line.split()[0] for line in result.stdout.splitlines()]
-    assert names == ["aurora", "synth", "ink", "neon", "cyber", "candy"]
+    assert names == ["aurora", "synth", "ink", "neon", "cyber", "candy", "fruit"]
 
 
 # -- S3 palette override ---------------------------------------------------------
@@ -222,7 +222,7 @@ def test_each_bundled_font_is_really_used_not_a_fallback(tmp_path, monkeypatch):
 
 
 # -- S1 backgrounds, grain, vignette ---------------------------------------------
-STYLES = ["constellation", "gradient", "aurora", "grid", "plain"]
+STYLES = ["constellation", "gradient", "aurora", "grid", "plain", "terminal"]
 
 
 def test_background_shorthand_mapping_defaults_and_round_trip(tmp_path):

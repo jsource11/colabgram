@@ -52,6 +52,13 @@ TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's marg
 CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
 SAFE_MARGIN = 0.9  # frame edge to the stage fit area (top and bottom): a card's margin + air
 TITLE_BAND = 2.0  # frame top to the stage fit area while a title shows (landscape, at most)
+TITLE_BUFF = 0.45  # frame top to the title
+CLOSING_WAIT = 0.4  # seconds at pace 1 the last frame holds after the stage clears
+SIDE_MARGIN = 1.6  # frame width - stage width
+# shorts: true (vertical only): the short look
+SHORTS_TEXT_SCALE = 1.3  # title and Director text helper sizes grow this much
+SHORTS_SIDE_MARGIN = 1.0  # narrower side margins: a wider stage
+SHORTS_TITLE_DROP = 0.35  # the title sits this much lower, with more air above it
 
 
 def wrap_width(width: int, frame_width: float) -> int:
@@ -79,13 +86,38 @@ class Director:
         self.transition = script.get("transition", DEFAULT_TRANSITION)  # how the stage leaves
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
-        self.max_w = config.frame_width - 1.6
+        shorts = bool(script.get("shorts"))
+        self.text_scale = SHORTS_TEXT_SCALE if shorts else 1.0
+        self.title_drop = SHORTS_TITLE_DROP if shorts else 0.0
+        self.max_w = config.frame_width - (SHORTS_SIDE_MARGIN if shorts else SIDE_MARGIN)
         half = config.frame_height / 2
+        # The optional brand frame: fixed header/footer for the whole video, the stage between.
+        # Each band exists only when one of its positions is set; an absent band keeps its space.
+        self.frame: VGroup | None = None
+        self.header_rule: Mobject | None = None
+        self.footer_rule: Mobject | None = None
+        self.brand_gap = 0.0  # a brand rule to the title, or to a card's margin
+        self.footer_lift = 0.0  # footer height / frame height: burned subtitles sit above it
+        self.stage_top = half - SAFE_MARGIN
         self.stage_bottom = -half + SAFE_MARGIN
+        floor = -half  # where the burned subtitles start
+        if script.get("brand"):
+            shape = "landscape" if config.frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6 else "narrow"
+            layout = style.BRAND_LAYOUTS[script["brand"]["size"]][shape]
+            self.brand_gap = layout.stage_gap
+            self.frame, self.header_rule, self.footer_rule = style.brand_frame(
+                script["brand"], self.theme, layout
+            )
+            if self.header_rule is not None:
+                self.stage_top = self.header_rule.get_y() - self.brand_gap - CARD_MARGIN
+            if self.footer_rule is not None:
+                floor = self.footer_rule.get_y()
+                self.stage_bottom = floor + self.brand_gap + CARD_MARGIN
+                self.footer_lift = (floor + half) / config.frame_height
         if script.get("subtitles") == "burn":  # keep the burned-subtitle band free
             zone = burn_band(config.frame_width, config.frame_height) + CARD_MARGIN
-            self.stage_bottom = max(self.stage_bottom, -half + zone)
-        self._stage_area(half - SAFE_MARGIN)  # no title shows: the whole frame
+            self.stage_bottom = max(self.stage_bottom, floor + zone)
+        self._stage_area(self.stage_top)  # no title shows: the whole frame
 
         load_extensions()
         scene.camera.background_color = self.theme.background
@@ -93,6 +125,20 @@ class Director:
         layers = style.backdrop(self.theme, background)
         if layers:
             scene.add(*layers)
+        if self.frame is not None:  # above the backdrop; scene exits never take it
+            scene.add(self.frame)
+        # The optional progress bar: on the top edge (above any header band), no stage space.
+        self.progress_bar: Mobject | None = None
+        if script.get("progress"):
+            from .motionfx.bar import PROGRESS_GLIDE, progress_bar
+
+            colors = script["progress"]
+            self.progress_bar = progress_bar(
+                colors["color_from"] or self.theme.secondary,
+                colors["color_to"] or self.theme.primary,
+                glide=self.t(PROGRESS_GLIDE),
+            )
+            scene.add(self.progress_bar)
 
     # -- plumbing ---------------------------------------------------------------
     def t(self, seconds: float) -> float:
@@ -104,6 +150,9 @@ class Director:
 
     def text(self, value: str, size: int, color: str | None = None, width: int = 44) -> Text:
         width = wrap_width(width, config.frame_width)
+        if self.text_scale != 1.0:  # shorts: bigger letters, so fewer of them per line
+            size *= self.text_scale
+            width = max(1, round(width / self.text_scale))
         wrapped = "\n".join(textwrap.fill(line, width) for line in value.splitlines() or [""])
         return Text(
             wrapped,
@@ -156,7 +205,7 @@ class Director:
             self.play(style.dissolve(self.title), run_time=0.7)
             self._remove(self.title)
             self.title = None
-        self._stage_area(config.frame_height / 2 - SAFE_MARGIN)
+        self._stage_area(self.stage_top)
 
     def show_on_card(self, content: Mobject, run_time: float = 1.2) -> None:
         """Fit ``content``, unfold a glass card around it, then materialize it.
@@ -176,6 +225,8 @@ class Director:
     # -- entry point --------------------------------------------------------------
     def run(self, scenes: list[dict[str, Any]]) -> None:
         for index, item in enumerate(scenes):
+            if self.progress_bar is not None:  # it glides toward the end of this scene's share
+                self.progress_bar.goal = (index + 1) / len(scenes)
             if self.on_scene is not None:
                 self.on_scene(index, item)
             start = self.scene.renderer.time
@@ -198,7 +249,11 @@ class Director:
             self.scene_ends.append(self.scene.renderer.time)
         self.clear_stage()
         self.retire_title()
-        self.scene.wait(self.t(0.4))
+        if self.progress_bar is not None:  # full on every frame of the closing wait
+            from .motionfx.bar import finish_glide
+
+            finish_glide(self.progress_bar)
+        self.scene.wait(self.t(CLOSING_WAIT))
 
     # -- primitives ---------------------------------------------------------------
     def _title(self, text: str, subtitle: str | None) -> None:
@@ -206,7 +261,7 @@ class Director:
         head = MarkupText(
             f'<span letter_spacing="4096">{escape(text.upper())}</span>',
             font=self.theme.font,
-            font_size=38,
+            font_size=38 * self.text_scale,
             weight=BOLD,
             color=self.theme.text,
         )
@@ -219,7 +274,10 @@ class Director:
         group = VGroup(*parts).arrange(DOWN, buff=0.2)
         if group.width > self.max_w:  # a long subtitle in a narrow frame
             group.scale_to_fit_width(self.max_w)
-        group.to_edge(UP, buff=0.45)
+        group.to_edge(UP, buff=TITLE_BUFF + self.title_drop)
+        if self.header_rule is not None:  # under the header rule
+            ceiling = self.header_rule.get_y() - self.brand_gap - self.title_drop
+            group.shift(UP * (ceiling - group.get_top()[1]))
         self._stage_below(group)
 
         anims = []
@@ -245,6 +303,8 @@ class Director:
         wrap, start under the title's bottom.
         """
         top = config.frame_height / 2 - TITLE_BAND
+        if self.header_rule is not None:  # the same band, measured from the title under the header
+            top = title.get_top()[1] - (TITLE_BAND - TITLE_BUFF)
         if config.frame_width < LANDSCAPE_FRAME_WIDTH - 1e-6:
             top = min(top, title.get_bottom()[1] - TITLE_GAP)
         self._stage_area(top)

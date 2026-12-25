@@ -365,3 +365,121 @@ def test_handlers_build_dry(tmp_path, monkeypatch, fmt, theme):
         director = Director(scene, script)
         director.run(script["scenes"])
         assert director.stage is None
+
+
+@pytest.mark.parametrize("subtitles", ["srt", "burn"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+def test_complex_numbers_label_scene_stays_inside_the_stage_band(fmt, subtitles, layout_director,
+                                                                 monkeypatch):
+    """complex_numbers scene 5 (circle and the e^{i\\theta} label, L20): after every animation
+    each visible part the scene added stays inside the Director's stage band (a glass card may
+    reach CARD_MARGIN past it, the room the Director keeps for cards)."""
+    from manim import tempconfig
+
+    from colabgram import style
+    from colabgram.director import CARD_MARGIN
+    from colabgram.handlers import HANDLERS
+    from colabgram.library import topic_script
+    from colabgram.render import frame_settings
+
+    script = topic_script("complex_numbers")
+    scene = script["scenes"][4]
+    assert scene["type"] == "plane_complex" and scene["params"]["circle"] and scene["params"]["label"]
+    script = normalize_script({**serialize_script(script), "format": fmt, "subtitles": subtitles})
+    eps = 1e-6
+    cards = set()
+    glass_card = style.glass_card
+
+    def recorded_card(*args, **kwargs):
+        card = glass_card(*args, **kwargs)
+        cards.update(id(p) for p in card.get_family())
+        return card
+
+    monkeypatch.setattr(style, "glass_card", recorded_card)
+    with tempconfig(frame_settings(fmt, "draft")):
+        d = layout_director(script)
+        backdrop = {id(p) for m in d.scene.mobjects for p in m.get_family()}
+        low, high = d.stage_center[1] - d.max_h / 2, d.stage_center[1] + d.max_h / 2
+        left, right = d.stage_center[0] - d.max_w / 2, d.stage_center[0] + d.max_w / 2
+        jump = d.play
+        checks = []
+
+        def check():
+            for part in d.scene.get_mobject_family_members():
+                if id(part) in backdrop or not part.has_points():
+                    continue
+                if part.get_stroke_opacity() == 0 and part.get_fill_opacity() == 0:
+                    continue
+                box = (part.get_left()[0], part.get_bottom()[1], part.get_right()[0], part.get_top()[1])
+                room = eps + (CARD_MARGIN if id(part) in cards else 0.0)
+                inside = (left - room <= box[0] and box[2] <= right + room
+                          and low - room <= box[1] and box[3] <= high + room)
+                assert inside, (type(part).__name__, box, (left, low, right, high))
+            checks.append(1)
+
+        def play(*anims, run_time=None):
+            jump(*anims, run_time=run_time)
+            check()
+
+        d.play = play
+        HANDLERS["plane_complex"](d, **scene["params"])
+        check()
+    assert len(checks) > 10
+
+
+PLANE_TOPICS = ("vectors_2d", "complex_numbers", "eigenvalues_eigenvectors",
+                "matrix_transformations", "speed_vs_velocity")
+COMPACT_BRAND = {"top_left": "// tu-marca", "top_right": "sistemas",
+                 "bottom_left": "tu-marca", "bottom_right": "tu-web.dev"}
+
+
+@pytest.mark.parametrize("brand", [False, True], ids=["no-brand", "brand"])
+@pytest.mark.parametrize("subtitles", ["srt", "burn"])
+@pytest.mark.parametrize("fmt", ["landscape", "vertical", "square"])
+@pytest.mark.parametrize("topic", PLANE_TOPICS)
+def test_tip_labels_stay_in_the_band_and_off_their_own_arrow(topic, fmt, subtitles, brand,
+                                                             layout_director, monkeypatch):
+    """Every arrow tip label of the plane scenes stays inside the stage band and its box (plus
+    a small clearance) never touches its own arrow, start -> tip (L28 A1)."""
+    import numpy as np
+    from manim import tempconfig
+
+    from colabgram.handlers import HANDLERS
+    from colabgram.library import topic_script
+    from colabgram.plane import handlers as H
+    from colabgram.render import frame_settings
+
+    clearance, eps = 0.05, 1e-6
+    raw = {**serialize_script(topic_script(topic)), "format": fmt, "subtitles": subtitles}
+    if brand:
+        raw["brand"] = dict(COMPACT_BRAND)
+    script = normalize_script(raw)
+    scenes = [(i, s) for i, s in enumerate(script["scenes"]) if s["type"].startswith("plane_")]
+    assert scenes
+    tip_label = H._tip_label
+    labels = []
+
+    def spy(d, tex, end, start, color):  # measured as built: a later dissolve scatters it
+        label = tip_label(d, tex, end, start, color)
+        box = (label.get_left()[0], label.get_bottom()[1], label.get_right()[0], label.get_top()[1])
+        labels.append((tex, np.array(start), np.array(end), box, d))
+        return label
+
+    monkeypatch.setattr(H, "_tip_label", spy)
+    problems = []
+    with tempconfig(frame_settings(fmt, "draft")):
+        for index, scene in scenes:
+            labels.clear()
+            d = layout_director(script)
+            HANDLERS[scene["type"]](d, **scene["params"])
+            assert labels
+            for tex, start, end, (left, bottom, right, top), ld in labels:
+                cx, cy = ld.stage_center[0], ld.stage_center[1]
+                inside = (cx - ld.max_w / 2 - eps <= left and right <= cx + ld.max_w / 2 + eps
+                          and cy - ld.max_h / 2 - eps <= bottom and top <= cy + ld.max_h / 2 + eps)
+                points = [start + (end - start) * t for t in np.linspace(0, 1, 401)]
+                touches = any(left - clearance < p[0] < right + clearance
+                              and bottom - clearance < p[1] < top + clearance for p in points)
+                if not inside or touches:
+                    problems.append((index + 1, tex, "outside" if not inside else "on arrow"))
+    assert not problems, problems

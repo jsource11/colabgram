@@ -21,9 +21,12 @@ app = typer.Typer(
 
 TEMPLATE = """\
 # colabgram script — render with: colabgram render {name}
-theme: aurora        # aurora | synth | ink | neon | cyber | candy
-# background: aurora # optional: constellation | gradient | aurora | grid | plain
+theme: aurora        # aurora | synth | ink | neon | cyber | candy | fruit
+# background: aurora # optional: constellation | gradient | aurora | grid | plain | terminal
 # font: Inter        # optional: Inter | Montserrat | Space Grotesk | JetBrains Mono | Poppins | Bebas Neue
+# brand: tu-marca    # optional header/footer: a text (top left) or {{ top_left: tu-marca, bottom_right: tu-web.dev }}; also top_right (boxed), bottom_left, size: compact | normal
+# progress: true     # optional thin bar on the top edge that fills with the video; or {{ color_from: "#8b7cf6", color_to: "#67d4e8" }}
+# shorts: true       # optional, needs format: vertical: bigger text, narrower side margins, title lower (short look)
 pace: 1.0            # 2.0 = twice as slow
 music: ambient       # ambient | curious | uplifting | focus | your licensed file.mp3; remove for silence
 scenes:

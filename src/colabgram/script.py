@@ -17,11 +17,12 @@ from .themes import (
     PALETTE_ROLES,
     UnknownThemeError,
     get_theme,
+    theme_background,
 )
 
 TOP_LEVEL_KEYS = (
     "theme", "pace", "palette", "font", "background", "music", "voice", "subtitles", "format",
-    "export", "transition", "scenes",
+    "export", "transition", "brand", "progress", "shorts", "scenes",
 )
 SUBTITLE_MODES = ("srt", "burn")  # srt: sidecar file only; burn: also drawn into the video
 FORMATS = ("landscape", "vertical", "square")  # 16:9, 9:16, 1:1
@@ -33,6 +34,11 @@ PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
+BRAND_POSITIONS = ("top_left", "top_right", "bottom_left", "bottom_right")
+BRAND_SIZES = ("compact", "normal")
+BRAND_KEYS = (*BRAND_POSITIONS, "size", "line_color", "line_opacity")
+BRAND_DEFAULTS = {"size": "compact", "line_color": "#3f5f5a", "line_opacity": 0.3}
+PROGRESS_KEYS = ("color_from", "color_to")  # unset: the theme's secondary -> primary
 
 
 def _number(value: Any) -> bool:
@@ -116,12 +122,88 @@ def normalize_palette(raw: Any) -> dict[str, str] | None:
             raise ScriptError(
                 f"'palette' has unknown color role '{role}'; valid: {', '.join(PALETTE_ROLES)}"
             )
-        color = value.lower() if isinstance(value, str) else None
-        if color is None or not HEX_COLOR.fullmatch(color):
-            shown = f"'{value}'" if isinstance(value, str) else repr(value)
-            raise ScriptError(f"'palette.{role}' must be a hex color like '#ff2e93', got {shown}")
-        palette[role] = color
+        palette[role] = _hex_color(f"palette.{role}", value)
     return palette or None
+
+
+def _hex_color(where: str, value: Any) -> str:
+    """``value`` as a lowercase hex color, or the error naming the key ``where``."""
+    color = value.lower() if isinstance(value, str) else None
+    if color is None or not HEX_COLOR.fullmatch(color):
+        shown = f"'{value}'" if isinstance(value, str) else repr(value)
+        raise ScriptError(f"'{where}' must be a hex color like '#ff2e93', got {shown}")
+    return color
+
+
+def normalize_brand(raw: Any) -> dict[str, Any] | None:
+    """Validate the ``brand`` key: a text (top_left) or a mapping of BRAND_KEYS.
+
+    Returns ``None`` (no brand frame) or a dict with every key of BRAND_KEYS, in that order
+    (positions ``None`` when unset; at least one is set).
+    """
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        raw = {"top_left": raw}
+    if not isinstance(raw, dict):
+        raise ScriptError(f"'brand' must be a text or a mapping with: {', '.join(BRAND_KEYS)}")
+    unknown = [k for k in raw if k not in BRAND_KEYS]
+    if unknown:
+        raise ScriptError(f"'brand' has unknown key '{unknown[0]}'; valid: {', '.join(BRAND_KEYS)}")
+    brand: dict[str, Any] = {}
+    for key in BRAND_POSITIONS:
+        value = raw.get(key)
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ScriptError(f"'brand.{key}' must be a non-empty string")
+        brand[key] = value
+    if all(brand[key] is None for key in BRAND_POSITIONS):
+        raise ScriptError(f"'brand' needs at least one of: {', '.join(BRAND_POSITIONS)}")
+    size = raw.get("size", BRAND_DEFAULTS["size"])
+    if not isinstance(size, str) or size not in BRAND_SIZES:
+        raise ScriptError(f"unknown brand size '{size}'; valid: {', '.join(BRAND_SIZES)}")
+    brand["size"] = size
+    color = raw.get("line_color", BRAND_DEFAULTS["line_color"])
+    brand["line_color"] = _hex_color("brand.line_color", color)
+    opacity = raw.get("line_opacity", BRAND_DEFAULTS["line_opacity"])
+    if not _number(opacity) or not 0 <= opacity <= 1:
+        raise ScriptError("'brand.line_opacity' must be a number between 0 and 1")
+    brand["line_opacity"] = float(opacity)
+    return brand
+
+
+def serialize_brand(brand: dict[str, Any]) -> Any:
+    """Inverse of normalize_brand: the top_left text alone when nothing else is set."""
+    out = {k: v for k, v in brand.items() if v is not None and BRAND_DEFAULTS.get(k) != v}
+    return out["top_left"] if list(out) == ["top_left"] else out
+
+
+def normalize_progress(raw: Any) -> dict[str, Any] | None:
+    """Validate the ``progress`` key: ``true`` or a mapping of PROGRESS_KEYS (hex colors).
+
+    Returns ``None`` (absent or ``false``: no bar) or a dict with both keys (``None`` = the
+    theme's color).
+    """
+    if raw is None or raw is False:
+        return None
+    if raw is True:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ScriptError(f"'progress' must be true or a mapping with: {', '.join(PROGRESS_KEYS)}")
+    unknown = [k for k in raw if k not in PROGRESS_KEYS]
+    if unknown:
+        raise ScriptError(
+            f"'progress' has unknown key '{unknown[0]}'; valid: {', '.join(PROGRESS_KEYS)}"
+        )
+    return {
+        key: None if raw.get(key) is None else _hex_color(f"progress.{key}", raw[key])
+        for key in PROGRESS_KEYS
+    }
+
+
+def serialize_progress(progress: dict[str, Any]) -> Any:
+    """Inverse of normalize_progress: ``true`` when both colors are the theme's."""
+    out = {k: v for k, v in progress.items() if v is not None}
+    return out or True
 
 
 def normalize_font(raw: Any) -> str | None:
@@ -137,11 +219,15 @@ def normalize_font(raw: Any) -> str | None:
     return raw
 
 
-def normalize_background(raw: Any) -> dict[str, Any]:
-    """Validate the ``background`` key: a style name or {style, grain, vignette}."""
+def normalize_background(raw: Any, default: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Validate the ``background`` key: a style name or {style, grain, vignette}.
+
+    ``default`` (the theme's background, see ``theme_background``) fills what is missing.
+    """
+    default = default or DEFAULT_BACKGROUND
     keys = tuple(DEFAULT_BACKGROUND)
     if raw is None:
-        return dict(DEFAULT_BACKGROUND)
+        return dict(default)
     if isinstance(raw, str):
         raw = {"style": raw}
     if not isinstance(raw, dict):
@@ -151,7 +237,7 @@ def normalize_background(raw: Any) -> dict[str, Any]:
     unknown = [k for k in raw if k not in keys]
     if unknown:
         raise ScriptError(f"'background' has unknown key '{unknown[0]}'; valid: {', '.join(keys)}")
-    background = {**DEFAULT_BACKGROUND, **raw}
+    background = {**default, **raw}
     if not isinstance(background["style"], str) or background["style"] not in BACKGROUNDS:
         raise ScriptError(
             f"unknown background style '{background['style']}'; "
@@ -317,7 +403,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
     palette = normalize_palette(data.get("palette"))
     font = normalize_font(data.get("font"))
-    background = normalize_background(data.get("background"))
+    background = normalize_background(data.get("background"), theme_background(theme))
     music = normalize_music(data.get("music"), base_dir)
     voice = normalize_voice(data.get("voice"), base_dir)
     subtitles = data.get("subtitles", "srt")
@@ -332,10 +418,19 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     transition = data.get("transition", DEFAULT_TRANSITION)
     if not isinstance(transition, str) or transition not in TRANSITIONS:
         raise ScriptError(f"unknown transition '{transition}'; valid: {', '.join(TRANSITIONS)}")
+    brand = normalize_brand(data.get("brand"))
+    progress = normalize_progress(data.get("progress"))
+    shorts = data.get("shorts")
+    if shorts is None:  # like the other optional keys: null is absent
+        shorts = False
+    if not isinstance(shorts, bool):
+        raise ScriptError("'shorts' must be true or false")
+    if shorts and fmt != "vertical":
+        raise ScriptError("'shorts' needs format: vertical")
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         raise ScriptError("'scenes' must be a non-empty list")
-    return {
+    script = {
         "theme": theme,
         "pace": float(pace),
         "palette": palette,
@@ -349,6 +444,13 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
         "transition": transition,
         "scenes": [normalize_scene(i, raw) for i, raw in enumerate(scenes)],
     }
+    if brand is not None:  # absent: the script is exactly as before the brand frame existed
+        script["brand"] = brand
+    if progress is not None:  # absent: no bar, the script is exactly as before
+        script["progress"] = progress
+    if shorts:  # absent or false: the script is exactly as before
+        script["shorts"] = True
+    return script
 
 
 def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
@@ -359,8 +461,9 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["palette"] = dict(script["palette"])
     if script.get("font"):
         out["font"] = script["font"]
-    background = script.get("background") or DEFAULT_BACKGROUND
-    if background != DEFAULT_BACKGROUND:
+    default = theme_background(script["theme"])
+    background = script.get("background") or default
+    if background != default:
         out["background"] = serialize_background(background)
     if script.get("music") is not None:
         out["music"] = serialize_music(script["music"])
@@ -374,6 +477,12 @@ def serialize_script(script: dict[str, Any]) -> dict[str, Any]:
         out["export"] = list(script["export"])
     if script.get("transition", DEFAULT_TRANSITION) != DEFAULT_TRANSITION:
         out["transition"] = script["transition"]
+    if script.get("brand") is not None:
+        out["brand"] = serialize_brand(script["brand"])
+    if script.get("progress") is not None:
+        out["progress"] = serialize_progress(script["progress"])
+    if script.get("shorts"):
+        out["shorts"] = True
     out["scenes"] = [serialize_scene(s) for s in script["scenes"]]
     return out
 

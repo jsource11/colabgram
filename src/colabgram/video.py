@@ -73,9 +73,12 @@ class Video:
         format: str = "landscape",  # noqa: A002 - mirrors the script key
         export: list[str] | None = None,
         transition: str = DEFAULT_TRANSITION,
+        brand: Any = None,
+        progress: Any = None,
+        shorts: Any = False,
     ) -> None:
         # Validate theme/pace/palette/font/background/music/voice/subtitles/format/export/
-        # transition through the script contract.
+        # transition/brand/progress/shorts through the script contract.
         script = normalize_script(
             {
                 "theme": theme,
@@ -89,6 +92,9 @@ class Video:
                 "format": format,
                 "export": export,
                 "transition": transition,
+                "brand": brand,
+                "progress": progress,
+                "shorts": shorts,
                 "scenes": [{"wait": 0}],
             }
         )
@@ -103,6 +109,9 @@ class Video:
         self.format: str = script["format"]
         self.export: list[str] = script["export"]
         self.transition: str = script["transition"]
+        self.brand: dict[str, Any] | None = script.get("brand")
+        self.progress: dict[str, Any] | None = script.get("progress")
+        self.shorts: bool = script.get("shorts", False)
         self._scenes: list[dict[str, Any]] = []
 
     def music(
@@ -186,7 +195,7 @@ class Video:
     def _script(self) -> dict[str, Any]:
         if not self._scenes:
             raise ScriptError("the video has no scenes yet")
-        return {
+        script = {
             "theme": self.theme,
             "pace": self.pace,
             "palette": self.palette,
@@ -200,6 +209,13 @@ class Video:
             "transition": self.transition,
             "scenes": list(self._scenes),
         }
+        if self.brand is not None:
+            script["brand"] = self.brand
+        if self.progress is not None:
+            script["progress"] = self.progress
+        if self.shorts:
+            script["shorts"] = True
+        return script
 
     def to_dict(self) -> dict[str, Any]:
         return serialize_script(self._script())
@@ -220,6 +236,9 @@ class Video:
         video.format = script.get("format", "landscape")
         video.export = list(script.get("export") or [])
         video.transition = script.get("transition", DEFAULT_TRANSITION)
+        video.brand = script.get("brand")
+        video.progress = script.get("progress")
+        video.shorts = script.get("shorts", False)
         video._scenes = script["scenes"]
         return video
 

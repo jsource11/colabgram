@@ -303,6 +303,10 @@ def _fake_director(theme, frame_width, frame_height):
     d.scene = _FakeScene()
     d.theme = get_theme(theme)
     d.pace = 1.0
+    d.text_scale = 1.0  # Director.__init__ sets both (shorts changes them)
+    d.title_drop = 0.0
+    d.header_rule = d.footer_rule = None  # no brand frame
+    d.brand_gap = 0.0
     d.title = None
     d.stage = None
     d.max_w = frame_width - 1.6

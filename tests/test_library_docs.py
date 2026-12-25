@@ -50,12 +50,20 @@ def test_readme_links_library_doc_and_mentions_the_command():
         assert f"**{release}**" in readme, release
     assert readme.count("*(this release)*") == 1
     line = next(l for l in readme.splitlines() if "*(this release)*" in l)
-    assert "**0.5.2**" in line
+    assert "**0.6**" in line
 
 
-def test_version_is_0_5_2():
+def test_readme_roadmap_order_puts_0_5_3_last():
+    """v0.6.0 L4-L5: 0.6 -> 0.7 generate -> 0.8 motion -> 1.0 Studio -> 0.5.3."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    roadmap = readme.split("## Roadmap", 1)[1].split("\n## ", 1)[0]
+    order = [roadmap.index(f"**{r}**") for r in ("0.6", "0.7", "0.8", "1.0", "0.5.3")]
+    assert order == sorted(order)
+
+
+def test_version_is_0_6_0():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version = "0\.5\.2"$', pyproject, re.M)
+    assert re.search(r'^version = "0\.6\.0"$', pyproject, re.M)
     import colabgram
 
-    assert colabgram.__version__ == "0.5.2"
+    assert colabgram.__version__ == "0.6.0"

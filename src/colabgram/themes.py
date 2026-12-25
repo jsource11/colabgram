@@ -25,6 +25,8 @@ class Theme:
     card: str  # glass card fill
     glow: bool  # light halo around strokes and the light-pen tip
     font: str = ""  # empty: let Pango pick the system default
+    mono_font: str = ""  # chrome/mono font (brand frame, effects); empty: none
+    default_background: str = ""  # style when the script sets no background; empty: global
 
 
 # Color roles a script ``palette`` may override (everything except glow/font).
@@ -125,6 +127,22 @@ THEMES: dict[str, Theme] = {
         glow=False,
         font="Poppins",
     ),
+    "fruit": Theme(
+        name="fruit",
+        description="Terminal noir: muted gold, sky and coral on near-black with a faint grid.",
+        background="#06070b",
+        background_light="#2a2140",
+        text="#eef0f3",
+        primary="#d9b85c",
+        secondary="#5fb3d9",
+        accent="#e07a5f",
+        muted="#8a909c",
+        card="#0f1117",
+        glow=True,
+        font="Poppins",
+        mono_font="JetBrains Mono",
+        default_background="terminal",
+    ),
 }
 
 DEFAULT_THEME = "aurora"
@@ -136,8 +154,15 @@ BACKGROUNDS: dict[str, str] = {
     "aurora": "Soft colored lights in the theme colors drifting behind the stage.",
     "grid": "Subtle blueprint grid that slowly scrolls, over a radial light.",
     "plain": "Solid theme background, nothing else.",
+    "terminal": "Faint static grid with two soft side glows, terminal style.",
 }
 DEFAULT_BACKGROUND = {"style": "constellation", "grain": 0.0, "vignette": 0.0}
+
+
+def theme_background(name: str) -> dict[str, Any]:
+    """The background a script with theme ``name`` gets when it sets none."""
+    style = get_theme(name).default_background
+    return {**DEFAULT_BACKGROUND, "style": style} if style else dict(DEFAULT_BACKGROUND)
 
 
 class UnknownThemeError(ValueError):
