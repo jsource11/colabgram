@@ -223,3 +223,22 @@ def test_help_lists_generate():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     assert "generate" in result.stdout
+
+
+_LEVELS = ['&a0 ["l","l","l","l","l","l","l","l","l"]'] + [
+    f"&a{i} [" + ",".join([f"*a{i - 1}"] * 9) + "]" for i in range(1, 6)]  # 9**6 leaves: safe size
+_ALIAS = "[" + ", ".join(_LEVELS) + "]"
+
+
+@pytest.mark.parametrize("snippet", [
+    f"palette: {{primary: {_ALIAS}}}",
+    f"voice: {{engine: edge, voice: {_ALIAS}}}",
+    f"subtitles: {_ALIAS}",
+    f"background: {{style: {_ALIAS}}}",
+])
+def test_alias_expansion_error_is_bounded(tmp_path, fake, snippet):  # S6: untrusted answer
+    fake.answers = [f"{snippet}\nscenes:\n  - text: hi\n"] * 3
+    target, result = _generate(tmp_path)
+    assert result.exit_code == 1 and not target.exists()
+    assert len(result.output) < 2000
+    assert all(len(m["content"]) < 5000 for c in fake.calls for m in c["messages"])
