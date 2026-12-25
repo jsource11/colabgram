@@ -32,7 +32,7 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 
 - T1 [S4] Per-scene `pace` and `hold`: validation, round-trip, Video API, `generate` catalog, docs (README, docs/style.md), tests. Commits: 6d7ffc3, review advisories fix (next commit).
 - T2 [S5] Shared step helper + `step_hold`: centralize step waits in step primitives (bullets, flow, graph/tree traversals; list fixed in T2), fix the `_bullets` hold, docs, tests. Commit: 8bd56d3 (bullets, flow_steps, flow_sequence, flow_pipeline, graph_traversal BFS/DFS, graph_dijkstra).
-- T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests.
+- T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests. Commits: f5c87c1, b767207.
 - T4 [S6] Design checkpoint with the user: `say` segments to steps (rules, errors, subtitles, mix).
 - T5 [S6] Voice-synced steps per T4; docs, tests.
 - T6 Render checks (parent, one job at a time), showcase video, version 0.8.0.
@@ -45,3 +45,4 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 - L4 T1 committed by accident on local main (a checkout to main happened between 95382ef and the T1 commit); not pushed. Cherry-picked to the feature branch as 6d7ffc3 and local main reset to origin/main.
 - L5 native review review-e5ed86143c74a33f approved T1 with advisories: R1 no upper bound on pace/hold (left: global pace and wait have none either); R2 implicit hold branch and SCENE_KEYS defined after use (fixed); R3 pace/hold null ignored in YAML (kept: matches say); R3 Video API say/pace/hold(None) silently dropped the key, say(None) raised before (fixed: raises again, scene unchanged).
 - L6 Slice 1 boundary: T1 + T2 (6d7ffc3..01c5188, ~470 lines); full fast suite 4484 passed on 01c5188. Native reviews approved (review-e5ed86143c74a33f, review-04310bab135f8b0a); verify T1 blocker fixed in 5f16d97, verify T2 S5 met. Open advisories: step_hold ignored on non-step primitives (documented); pause also after the last step (as before); tree/array/grid still use fixed step waits. T3 starts slice 2.
+- L7 T3: native review review-e0be3b7cc15f8fa5 approved (advisory: duplicated shape finish, fixed in b767207). Verify my35ogdf: blocker plot->plot with other axes crashed in TransformMatchingShapes (zip); fixed in b767207 (probe on copies, reshape whole on ValueError; fx morph shares it). Draft render /tmp/keepdemo/keep.mp4: equation->equation, equation->shape, circle->star, star->plot, plot->text and x->x^3 morph cleanly; bullets keeps the normal transition with its check warning.
