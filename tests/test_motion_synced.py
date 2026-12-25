@@ -28,7 +28,7 @@ from test_motion import FORMATS, StripScene, _box, _labels, _probe, _run, _size
 runner = CliRunner()
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("motion_ramp", "motion_spring", "motion_relativity")
-TOPICS = {  # id -> (level, exact AnimG slug)
+TOPICS = {  # id -> (level, exact source slug)
     "work_and_energy": ("high_school", "physics_high_school_work_and_energy_work_energy_potential_kinetic"),
     "simple_harmonic_oscillator": ("university",
                                    "physics_university_simple_harmonic_oscillator_simple_harmonic_oscillator"),
@@ -446,7 +446,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     ramps = _scenes("work_and_energy", "motion_ramp")
     assert ramps and any(p["readout"] for p in ramps)
     assert len({p["angle"] for p in ramps}) > 1 and len({p["height"] for p in ramps}) == 1  # same h, same v

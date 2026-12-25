@@ -251,7 +251,7 @@ def test_chain_values_and_labels():
     assert chain_labels(3) == ["x", "h(x)", "g(h(x))", "f(g(h(x)))"]
 
 
-# -- templates (S1, S4): AnimG content, Spanish narration on every scene -----------------------
+# -- templates (S1, S4): reference content, Spanish narration on every scene -----------------------
 @pytest.mark.parametrize("topic_id", TOPICS)
 def test_template_is_narrated_math_and_checks(topic_id, tmp_path):
     topic = get_topic(topic_id)
@@ -271,7 +271,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     add = _scenes("addition_subtraction", "numberline")
     assert any(p["start"] == 5 and p["hops"] == [1, 1, 1] and p["range"] == [0, 20] for p in add)
     assert any(p["start"] == 8 and p["hops"] == [-1, -1, -1] and p["range"] == [0, 20] for p in add)

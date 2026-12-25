@@ -588,7 +588,7 @@ def test_neural_template_is_narrated_cs_and_checks(topic_id, tmp_path):
     assert result.exit_code == 0, result.output
 
 
-def test_neural_templates_show_the_animg_content():
+def test_neural_templates_show_the_reference_content():
     forward = _scenes("neural_network_forward_pass", "network")
     assert any(p["layers"] == [3, 4, 4, 2] and p["forward"] for p in forward)
     back = _scenes("backpropagation", "backprop")

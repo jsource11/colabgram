@@ -22,7 +22,7 @@ Every new script key is validated before rendering, round-trips through to_dict/
 
 ## Log
 
-- L1 (user request, verbatim): "vamos por todo lo que indicas paso a paso ya esta fusionado en main esta version, añadir adicional los estilos para letras y colores brillantes" (in reply to the proposal: Fondos y estilo visual / Biblioteca de temas (tipo AnimG) / Voz en off + subtítulos / Exportar para redes).
+- L1 (user request, verbatim): "vamos por todo lo que indicas paso a paso ya esta fusionado en main esta version, añadir adicional los estilos para letras y colores brillantes" (in reply to the proposal: Fondos y estilo visual / Biblioteca de temas (tipo [reference library]) / Voz en off + subtítulos / Exportar para redes).
 - L2 user constraint (verbatim): "cuando hagas el test no satures mucho y mandalo por partes" — gentle-shell was OOM-killed during renders (Chrome 7G peak). One-by-one render runs peak at ~2.7 GB.
 - L3 decisions (verbatim): Voz TTS = "Ambos, elegible por script" (v0.4); Tipografías = "Incluir fuentes libres (OFL)"; Colores = "Temas nuevos + paleta propia"; Entrega = "Una versión por parte".
 - L4 Engram memory tools unavailable this session: no mirror; this file is the only tracker.

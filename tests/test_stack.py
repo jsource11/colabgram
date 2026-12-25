@@ -163,7 +163,7 @@ def test_table_values():
     assert fib(12) == 144 and type(fib(12)) is int
 
 
-# -- templates (S1, S2, S3): AnimG content, Spanish narration on every scene ---------------------
+# -- templates (S1, S2, S3): reference content, Spanish narration on every scene ---------------------
 @pytest.mark.parametrize("topic_id", TOPICS)
 def test_template_is_narrated_cs_and_checks(topic_id, tmp_path):
     topic = get_topic(topic_id)
@@ -185,7 +185,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     rec, dp = get_topic("recursion"), get_topic("dynamic_programming")
     assert (rec.level, rec.source) == ("high_school", "cs_high_school_recursion_recursion_the_call_stack")
     assert (dp.level, dp.source) == (

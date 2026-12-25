@@ -70,7 +70,7 @@ scenes:
 
 Ready-made, narrated lessons (Spanish voice-over, subtitles and music) you can list, copy and
 edit like any script. v0.5.1 ships 34 Math and 28 Computer Science topics, from counting to
-Fourier series and from binary numbers to self-attention, based on the [AnimG library](https://animg.app/es/library): [docs/library.md](docs/library.md).
+Fourier series and from binary numbers to self-attention: [docs/library.md](docs/library.md).
 
 ```bash
 clg library                          # list topics: id, category, level, title

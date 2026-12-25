@@ -309,7 +309,7 @@ def test_template_passes_clg_check(tmp_path, topic_id):
     assert result.exit_code == 0, result.output
 
 
-def test_templates_show_what_animg_describes():
+def test_templates_show_what_the_reference_describes():
     kinds = {t: [s for s in get_topic(t).script["scenes"]] for t in TEMPLATES}
     ops = {s["params"]["op"] for s in kinds["vectors_2d"] if s["type"] == "plane_vectors"}
     assert ops == {"show", "scale", "add"}

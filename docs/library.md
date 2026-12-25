@@ -4,7 +4,7 @@ The topic library is a set of ready-made, **narrated** lessons. Each topic is an
 ColabGram YAML script plus a small `topic:` metadata block, so you can list it, copy it, edit
 it like any script you wrote yourself, and render it.
 
-The catalog follows the [AnimG library](https://animg.app/es/library): same concepts and,
+Each topic follows a reference description: same concepts and,
 in most cases, the same worked example. ColabGram improves on it:
 
 - **Voice-over in Spanish** on every scene (`say:`), with the scene stretched to the voice.
@@ -173,10 +173,10 @@ scenes:
 | `topic:` key | Value |
 |---|---|
 | `category` | `math`, `cs` or `physics` (must match the folder the file is in) |
-| `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (AnimG's audiences; Computer Science uses `software_engineer` instead of `university`) |
+| `level` | `primary`, `middle`, `high_school`, `university` or `software_engineer` (Computer Science uses `software_engineer` instead of `university`) |
 | `title` | Spanish title shown by `clg library` |
 | `description` | what the topic shows |
-| `source` | the AnimG library slug the topic is based on |
+| `source` | the slug of the reference topic the template is based on |
 
 All five keys are required non-empty text and no other key is allowed. Every shipped
 template passes `clg check`, narrates every scene in Spanish and round-trips through
@@ -260,7 +260,7 @@ The 34 topics of v0.5.0, as listed by `clg library`:
 
 ## Physics topics (v0.5.2)
 
-`clg library --category physics` lists the 20 2D topics. AnimG's other two Physics topics,
+`clg library --category physics` lists the 20 2D topics. The other two Physics topics,
 `quantum_superposition` and `maxwells_equations`, move to 0.8.0.
 
 | id | level | title |
@@ -317,7 +317,7 @@ The topics are built from reusable parametric engines, usable in your own script
 
 ## Roadmap
 
-The library grows one AnimG category per release:
+The library grows one category per release:
 
 - **0.5.0** Math: engines + 34 topics
 - **0.5.1** Computer Science: 5 new engines + 28 topics

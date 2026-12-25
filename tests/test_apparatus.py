@@ -26,7 +26,7 @@ from conftest import LayoutScene
 runner = CliRunner()
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("apparatus_reflect", "apparatus_focus", "apparatus_machine", "apparatus_pipe", "apparatus_circuit")
-TOPICS = {  # id -> (level, exact AnimG slug)
+TOPICS = {  # id -> (level, exact source slug)
     "light_reflection": ("primary", "physics_primary_light_reflection_light_reflection"),
     "simple_machines": ("middle", "physics_middle_simple_machines_simple_machines"),
     "ohms_law": ("high_school", "physics_high_school_ohms_law_ohm_s_law_v_ir"),
@@ -645,13 +645,13 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     reflects = _scenes("light_reflection", "apparatus_reflect")
     assert any(p["arcs"] for p in reflects) and _scenes("light_reflection", "apparatus_focus")
     kinds = [s["type"] for s in get_topic("light_reflection").script["scenes"]]
     assert kinds.index("apparatus_reflect") < kinds.index("apparatus_focus")  # flat mirror first
     machines = [p["kind"] for p in _scenes("simple_machines", "apparatus_machine")]
-    assert machines[:3] == ["lever", "pulley", "incline"]  # in AnimG's order
+    assert machines[:3] == ["lever", "pulley", "incline"]  # in the reference order
     pipes = _scenes("ohms_law", "apparatus_pipe")
     assert pipes and any(len(p["pressure"]) > 1 for p in pipes)
     circuits = _scenes("ohms_law", "apparatus_circuit")

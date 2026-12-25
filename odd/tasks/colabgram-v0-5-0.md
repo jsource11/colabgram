@@ -1,17 +1,17 @@
 # colabgram v0.5.0 — topic library: engines + Math
 
-Builds on v0.4 + omnivoice (main ca85d23). Roadmap: v0.5.x is the topic library, one release per AnimG category
+Builds on v0.4 + omnivoice (main ca85d23). Roadmap: v0.5.x is the topic library, one release per reference library category
 (0.5.0 Math, 0.5.1 CS, 0.5.2 Physics, 0.5.3 Chemistry+Biology+Economics); generate stays 0.6, Studio 1.0.
 Extension point as in v0.2: `colabgram/<pkg>/spec.py` (manim-free specs) + `handlers.py` (`@handler`). Renders only via scripts/render_jobs.py.
 
 ## Specs
 
-- S1 Source and goal (user, verbatim): "que incluir todo lo que tiene esa web y lo planificas https://animg.app/es/library, que sacar una versión mucho mejor de eso y nuevas formas de animación y efectos". Catalog: 105 topics (Math 34, CS 28, Physics 22, Chemistry 8, Biology 7, Economics 6), URLs in odd/evidence/animg-library-urls.txt. This release covers the 34 Math topics; their AnimG descriptions are in odd/evidence/animg-math.tsv and define what each topic must show (same concept, same worked example unless ours is clearly better).
+- S1 Source and goal (user, verbatim): "que incluir todo lo que tiene esa web y lo planificas [reference library], que sacar una versión mucho mejor de eso y nuevas formas de animación y efectos". Catalog: 105 topics (Math 34, CS 28, Physics 22, Chemistry 8, Biology 7, Economics 6), slugs in tests/data/topic-sources.txt. This release covers the 34 Math topics; their reference descriptions are in odd/evidence/math-topics.tsv and define what each topic must show (same concept, same worked example unless ours is clearly better).
 - S2 Roadmap (verbatim label): "v0.5.x por categoría (Recomendado)" — "0.5.0 motores + Matemática, 0.5.1 Computación, 0.5.2 Física, 0.5.3 Química+Bio+Economía. generate sigue en 0.6 y Studio en 1.0."
 - S3 Architecture (verbatim label): "Motores + plantillas YAML (Recomendado)" — "~15 primitivas paramétricas; cada tema es una plantilla con niveles, narración y parámetros editables." Topics are YAML scripts (the single contract of v0.1 S9), built from reusable parametric primitives ("engines"), never one closed handler per topic.
 - S4 Narration (verbatim label): "Sí, en español (Recomendado)" — "Cada tema sale listo para render con voz y subtítulos en español." Every template has `say:` in Spanish on its scenes.
-- S5 Library access: list the topics (filter by category and level), copy a topic to an editable script, and use it from Python. Each template carries metadata: id, category, level (primary, middle, high_school, university as in AnimG), title (Spanish), description, AnimG source slug. Every template passes `clg check` and round-trips to_dict/from_dict/YAML.
-- S6 Better than AnimG: every engine uses the signature motion (materialize, light pen, glass cards, dissolve) and works in every theme; templates get voice, subtitles, music and social export for free. New animation forms the Math engines bring: live parameter sweeps (a coefficient changes and the graph follows), secant-to-tangent limits, partial sums converging (Taylor, Fourier, Riemann), whole-plane linear transformations, visual proofs that rearrange shapes.
+- S5 Library access: list the topics (filter by category and level), copy a topic to an editable script, and use it from Python. Each template carries metadata: id, category, level (primary, middle, high_school, university as in the reference library), title (Spanish), description, reference source slug. Every template passes `clg check` and round-trips to_dict/from_dict/YAML.
+- S6 Better than the reference library: every engine uses the signature motion (materialize, light pen, glass cards, dissolve) and works in every theme; templates get voice, subtitles, music and social export for free. New animation forms the Math engines bring: live parameter sweeps (a coefficient changes and the graph follows), secant-to-tangent limits, partial sums converging (Taylor, Fourier, Riemann), whole-plane linear transformations, visual proofs that rearrange shapes.
 
 ## Tasks
 
@@ -30,7 +30,7 @@ Extension point as in v0.2: `colabgram/<pkg>/spec.py` (manim-free specs) + `hand
 
 - L1 (user, verbatim): "retomemos" → "vamos por la siguiente version, me haces recordar la planificacion inicial" → S1 text.
 - L2 decisions (verbatim labels): "v0.5.x por categoría (Recomendado)"; "Motores + plantillas YAML (Recomendado)"; "Sí, en español (Recomendado)"; pending improvements: "No, solo temas (Recomendado)".
-- L3 evidence: animg.app/sitemap.xml (4260 urls) → 105 library topics + 24 hubs per locale; each topic page has audience, category, description, specification and fixed Manim code; 286 community animations out of scope. Math descriptions fetched for all 34 topics.
+- L3 evidence: the reference library sitemap.xml (4260 urls) → 105 library topics + 24 hubs per locale; each topic page has audience, category, description, specification and fixed Manim code; 286 community animations out of scope. Math descriptions fetched for all 34 topics.
 - L4 delivery (user, verbatim): "por cada tipo de versión que ir generando una rama nueva para subir el pr por cada parte" → clarified: "una rama v0.5.1 y los commit requeridos de ese tema ya el PR yo lo aplico". One branch per version (renamed, see L6), work-unit commits on it; the user opens the PR.
 - L5 T1 evidence: RED tests/test_library.py collection error (no colabgram.library); GREEN 20 passed; fast suite `.venv/bin/pytest -q -m "not render"` 478 passed, 37 deselected; quadratic_formula formulas parse with matplotlib mathtext. Slice 6f7d4c3 = 679 lines (~half is odd/evidence catalog data).
 - L6 branch naming (user, verbatim): "podemos poner el nombre de la rama v0.5.0-nombre-de-libreria" → chosen "v0.5.0-math"; next ones v0.5.1-cs, v0.5.2-physics, v0.5.3-chem-bio-econ.

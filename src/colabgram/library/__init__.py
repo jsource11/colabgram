@@ -38,7 +38,7 @@ class Topic:
     level: str
     title: str
     description: str
-    source: str  # AnimG library slug the topic is based on
+    source: str  # slug of the reference topic the template is based on
     script: dict[str, Any]  # normalized script
 
 

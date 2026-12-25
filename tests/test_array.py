@@ -225,7 +225,7 @@ def test_quicksort_steps_partition_and_sort():
         assert quicksort_steps(values)[1] == sorted(values)
 
 
-def test_merge_sort_plan_on_the_animg_array():
+def test_merge_sort_plan_on_the_reference_array():
     from colabgram.array.spec import merge_sort_plan
 
     rows, merged, picks = merge_sort_plan([5, 3, 8, 1, 9, 2, 7, 4])
@@ -274,7 +274,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     arrays = _scenes("arrays", "array")
     assert any(p["access"] is not None for p in arrays)
     assert any(p["iterate"] for p in arrays)

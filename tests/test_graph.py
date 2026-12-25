@@ -316,7 +316,7 @@ def test_ring_assigns_clockwise_and_moves_few_keys():
     assert all(type(n) is int for n in ring_loads(servers, keys).values())
 
 
-# -- templates (S1, S2, S3): AnimG content, Spanish narration on every scene ------------------------
+# -- templates (S1, S2, S3): reference content, Spanish narration on every scene ------------------------
 SLUGS = {
     "graph_traversal": ("high_school", "cs_high_school_graph_traversal_bfs_vs_dfs_graph_traversal"),
     "dijkstra": ("software_engineer",
@@ -354,7 +354,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_content():
+def test_templates_show_the_reference_content():
     from colabgram.graph.spec import git_history, graph_nodes, parse_edge
 
     trav = _scenes("graph_traversal", "graph_traversal")

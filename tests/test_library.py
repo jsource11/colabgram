@@ -15,10 +15,7 @@ from colabgram.script import load_script, normalize_script, serialize_script
 
 runner = CliRunner()
 ROOT = Path(__file__).resolve().parents[1]
-ANIMG = {
-    url.rsplit("/", 1)[1]
-    for url in (ROOT / "odd/evidence/animg-library-urls.txt").read_text().split()
-}
+SOURCES = set((ROOT / "tests/data/topic-sources.txt").read_text().split())
 QUADRATIC = (
     "quadratic_formula        math     high_school  Deducir la fórmula cuadrática"
 )
@@ -51,7 +48,7 @@ def test_template_is_complete_and_round_trips(topic_id):
     assert topic.id == topic_id
     assert topic.category in CATEGORIES and topic.level in LEVELS
     assert topic.title.strip() and topic.description.strip()
-    assert topic.source in ANIMG
+    assert topic.source in SOURCES
     assert topic.source.startswith(f"{topic.category}_")
     assert all(scene.get("say") for scene in topic.script["scenes"]), "every scene is narrated"
     assert normalize_script(serialize_script(topic.script)) == topic.script

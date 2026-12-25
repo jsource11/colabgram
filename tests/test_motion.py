@@ -26,7 +26,7 @@ from conftest import LayoutScene
 runner = CliRunner()
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("motion_drop", "motion_track", "motion_path", "motion_collide", "motion_projectile", "motion_orbit")
-TOPICS = {  # id -> (level, exact AnimG slug)
+TOPICS = {  # id -> (level, exact source slug)
     "gravity": ("primary", "physics_primary_gravity_gravity"),
     "newtons_first_law": ("middle", "physics_middle_newtons_first_law_newton_s_first_law_inertia"),
     "newtons_second_law": ("middle", "physics_middle_newtons_second_law_newton_s_second_law_f_ma"),
@@ -610,7 +610,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     drops = _scenes("gravity", "motion_drop")
     assert any(len(set(p["masses"])) > 1 for p in drops)  # heavier and lighter, same timing
     first = [lane for p in _scenes("newtons_first_law", "motion_track") for lane in p["lanes"]]

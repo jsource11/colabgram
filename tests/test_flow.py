@@ -16,7 +16,7 @@ from colabgram.script import normalize_script, serialize_script
 
 runner = CliRunner()
 NAMES = ("flow_steps", "flow_decision", "flow_loop", "flow_pipeline", "flow_function", "flow_sequence")
-TOPICS = {  # id -> (level, exact AnimG slug)
+TOPICS = {  # id -> (level, exact source slug)
     "what_is_a_computer": ("primary", "cs_primary_what_is_a_computer_what_is_a_computer"),
     "simple_algorithm": ("primary", "cs_primary_simple_algorithm_algorithms_step_by_step_instructions"),
     "conditionals_loops": ("middle", "cs_middle_conditionals_and_loops_conditionals_loops"),
@@ -224,7 +224,7 @@ def test_rule_text_loop_texts_and_messages():
     assert parse_message("<-ACK") == ("left", "ACK")
 
 
-# -- templates (S1-S3): AnimG content, Spanish narration on every scene, aurora/cyber ----------
+# -- templates (S1-S3): reference content, Spanish narration on every scene, aurora/cyber ----------
 def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
@@ -248,7 +248,7 @@ def test_template_is_a_narrated_cs_topic_and_checks(topic_id, tmp_path):
     assert result.exit_code == 0, result.output
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     pipes = [e for p in _scenes("what_is_a_computer", "flow_pipeline") for e in p["examples"]]
     assert len(pipes) >= 2  # a calculator and a video game
     assert any("5" == e[2] for e in pipes)

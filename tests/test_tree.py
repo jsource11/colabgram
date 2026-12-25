@@ -213,7 +213,7 @@ def test_choice_outcomes_and_equations():
     assert choice_equations(3, 3) == ("3 \\times 2 \\times 1 = 6", "6 \\div 3! = 1")
 
 
-# -- templates (S1, S4): AnimG content, Spanish narration on every scene -----------------------
+# -- templates (S1, S4): reference content, Spanish narration on every scene -----------------------
 @pytest.mark.parametrize("topic_id", TOPICS)
 def test_template_is_narrated_math_and_checks(topic_id, tmp_path):
     topic = get_topic(topic_id)
@@ -233,7 +233,7 @@ def _scenes(topic_id, kind):
     return [s["params"] for s in get_topic(topic_id).script["scenes"] if s["type"] == kind]
 
 
-def test_templates_show_the_animg_worked_examples():
+def test_templates_show_the_reference_worked_examples():
     assert get_topic("prime_factorization").level == "middle"
     assert get_topic("permutations_combinations").level == "high_school"
     assert get_topic("introduction_to_variables").level == "middle"
@@ -872,7 +872,7 @@ def test_bst_search_shows_one_comparison_at_a_time():
     assert shown == ["60=60"]  # Text.text drops spaces
 
 
-# -- templates (S1, S2, S3): AnimG content, Spanish narration on every scene ----------------------------
+# -- templates (S1, S2, S3): reference content, Spanish narration on every scene ----------------------------
 CS_LEVELS = {"binary_trees": "software_engineer", "b_trees_lsm": "software_engineer"}
 
 
@@ -892,7 +892,7 @@ def test_cs_tree_template_is_narrated_and_checks(topic_id, tmp_path):
     assert result.exit_code == 0, result.output
 
 
-def test_cs_tree_templates_show_the_animg_content():
+def test_cs_tree_templates_show_the_reference_content():
     from colabgram.tree.spec import avl_steps, bst_build, bst_search
 
     bst = _scenes("binary_trees", "tree_bst")
