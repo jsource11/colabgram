@@ -10,7 +10,7 @@ from colabgram.cli import app
 
 runner = CliRunner()
 SCENES = [{"title": "Hola"}]
-ROLES = "background, background_light, text, primary, secondary, accent, muted, card"
+ROLES = "background, background_light, text, math, primary, secondary, accent, muted, card"
 
 
 # -- S3 bright themes ------------------------------------------------------------
@@ -337,3 +337,56 @@ def test_style_example_and_docs_cover_every_option():
         assert f"`{name}`" in doc, name
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "docs/style.md" in readme
+
+
+# -- v0.8.1 S1: formulas get their own color per theme ------------------------------
+class _Built(Exception):
+    """Stops a primitive right after it built its first formula."""
+
+
+def _spy_formula_colors(monkeypatch, module):
+    colors = []
+
+    def spy(tex, color, *args, **kwargs):
+        colors.append(color)
+        raise _Built
+
+    monkeypatch.setattr(module, "build_equation", spy)
+    return colors
+
+
+@pytest.mark.parametrize("name", sorted(THEMES))
+def test_every_theme_has_a_math_color_distinct_from_text_and_accent(name):
+    theme = THEMES[name]
+    assert theme.math.startswith("#")
+    assert theme.math.lower() not in {theme.text.lower(), theme.accent.lower()}
+
+
+def test_palette_overrides_the_math_color():
+    from colabgram.director import Director
+
+    script = normalize_script({"theme": "aurora", "palette": {"math": "#123456"}, "scenes": SCENES})
+    assert script["palette"] == {"math": "#123456"}
+    assert Director(_FakeScene(), script).role("math") == "#123456"
+
+
+@pytest.mark.parametrize("theme", ["aurora", "ink"])
+def test_equation_scene_draws_the_formula_in_the_math_color(monkeypatch, theme):
+    from colabgram import director as director_mod
+
+    colors = _spy_formula_colors(monkeypatch, director_mod)
+    d = director_mod.Director(_FakeScene(), normalize_script({"theme": theme, "scenes": SCENES}))
+    with pytest.raises(_Built):
+        d._equation("a^2+b^2", [], None)
+    assert colors == [THEMES[theme].math]
+
+
+def test_morph_draws_its_formulas_in_the_math_color(monkeypatch):
+    from colabgram.director import Director
+    from colabgram.fx import handlers as fx
+
+    colors = _spy_formula_colors(monkeypatch, fx)
+    d = Director(_FakeScene(), normalize_script({"theme": "aurora", "scenes": SCENES}))
+    with pytest.raises(_Built):
+        fx.morph(d, steps=["x", "x^2"], mode="math", caption=None)
+    assert colors == [THEMES["aurora"].math]

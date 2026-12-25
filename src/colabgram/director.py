@@ -382,7 +382,7 @@ class Director:
 
     def _equation(self, tex: str, highlight: list[str], caption: str | None) -> None:
         self.clear_stage()
-        eq, found = build_equation(tex, self.theme.text, highlight, self.theme.accent)
+        eq, found = build_equation(tex, self.theme.math, highlight, self.theme.accent)
         content = VGroup(eq)
         if caption:  # only the formula shrinks to fit: the caption keeps its readable size
             cap = self.text(caption, 26, self.theme.muted, width=56)

@@ -563,9 +563,9 @@ def attention(director, tokens: list[str], formula: bool, caption: str | None, s
     grid = _att_block(n, n, ATT_WIDE, theme.accent, theme.card, _levels(scores)).shift(RIGHT * x)
     x += n * ATT_WIDE + 0.6
     output = _att_block(n, ATTENTION_DIM, ATT_NARROW, theme.primary, theme.card, _levels(out)).shift(RIGHT * x)
-    score_head, _ = build_equation("QK^{T}/\\sqrt{d_k}", theme.text, [], theme.accent, scale=0.55)
+    score_head, _ = build_equation("QK^{T}/\\sqrt{d_k}", theme.math, [], theme.accent, scale=0.55)
     _head(grid, score_head)
-    out_head, _ = build_equation("AV", theme.text, [], theme.accent, scale=0.55)
+    out_head, _ = build_equation("AV", theme.math, [], theme.accent, scale=0.55)
     _head(output, out_head)
     nums = VGroup(*[
         director.text(fmt_score(scores[i][j]), ATT_NUM, theme.text, width=200).move_to(grid[i * n + j])
@@ -578,7 +578,7 @@ def attention(director, tokens: list[str], formula: bool, caption: str | None, s
     parts = [words, *blocks, *heads, grid, output, score_head, out_head, nums, probs]
     eq = None
     if formula:
-        eq, _ = build_equation(ATTENTION_FORMULA, theme.text, [], theme.accent, scale=0.8)
+        eq, _ = build_equation(ATTENTION_FORMULA, theme.math, [], theme.accent, scale=0.8)
         eq.name = "attention_formula"
         eq.next_to(VGroup(*parts), UP, buff=0.45)
         parts.append(eq)

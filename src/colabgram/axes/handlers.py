@@ -198,8 +198,8 @@ def _frame(d: Any, plane: _Plane, grid: bool = True, names: bool = True,
             part.set_stroke(theme.text, width=1.6, opacity=0.7)
     scenery.add(marks)
     if names:
-        x_tag, _ = build_equation(x_name, theme.text, [], theme.accent, scale=0.55)
-        y_tag, _ = build_equation(y_name, theme.text, [], theme.accent, scale=0.55)
+        x_tag, _ = build_equation(x_name, theme.math, [], theme.accent, scale=0.55)
+        y_tag, _ = build_equation(y_name, theme.math, [], theme.accent, scale=0.55)
         x_tag.next_to(x_axis.get_end(), UP + LEFT, buff=0.08)
         y_tag.next_to(y_axis.get_end(), RIGHT, buff=0.12).shift(DOWN * 0.1)
         scenery.add(x_tag, y_tag)

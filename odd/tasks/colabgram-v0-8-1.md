@@ -1,0 +1,35 @@
+# colabgram v0.8.1 — visual polish: formula style, calmer transitions, readable plot labels
+
+Roadmap: 0.8.0 continuity + timing (done) -> 0.8.1 visual polish (this) -> 0.8.2 real 3D -> 1.0 Studio -> 0.5.3.
+No YAML contract changes: every script keeps validating; only the look and the timing of every video change.
+
+## Specs
+
+- S1 Request (user, verbatim): "cuando son formulas que manejarlo con un estilo distinto a los estilos del texto para diferenciarlos"
+- S1a Choice (user, verbatim): "Color propio por tema (Recomendado)" — "Cada tema define un color 'math' distinto del texto y del acento; la tipografía LaTeX ya las diferencia."
+- S2 Request (user, verbatim): "veo algunas transisiones de escena para otra escena un poco rápida y como que puede cruzarse los dibujos en el desvanecido"
+- S3 Request (user, verbatim): "la formula esta en la misma curva y del mismo color y se pierde eso esta en el minuto 0:52"
+- S4 Choice (user, verbatim): "0.8.1 pulido, 3D pasa a 0.8.2 (Recomendado)" — "Release propio y chico, y el 3D arranca sobre la base pulida."
+
+## Design (agent decisions, map: L3)
+
+- S1: new `Theme.math` field (`themes.py:16-30`) per theme, distinct from `text` and `accent`, also accepted by `palette` (`themes.py:33`, palette validation). Formula bodies that use `theme.text` today switch to `theme.math` (`director.py:385`, `fx/handlers.py:66`, `neural/handlers.py:566,581`, `axes/handlers.py:201`, and the other `build_equation` call sites passing `theme.text`); highlights stay `accent`; role-colored formulas keep their role.
+- S2: named constants for the stage exit (today `run_time=0.9` literal, `director.py:206`) and a short paced breath after the exit before the entrance; `VOICE_GAP` 0.35 -> ~0.7 s (`director.py:50`); title retire and stage exit no longer leave residue when the entrance starts; `style.dissolve` (`style.py:163`) ends fully transparent with no drifting letters at its last frames.
+- S3: `_plot` label (`director.py:429-431`) placed in a free region of the plot (sample the curve, pick the corner farthest from it), colored `theme.math`, on a subtle backing plate; check `axes/handlers.py:_frame` names and the curve names for the same overlap.
+- Renders only through `scripts/render_jobs.py` or the single-video systemd scope, by the parent, one job at a time (render-jobs skill).
+
+## Tasks
+
+- T1 [S1, S1a] `Theme.math` per theme + palette, formula call sites; tests (color per theme, formula != text color), docs/style.md. Commit: -
+- T2 [S2] Transition breath: named exit/breath constants scaled by pace, `VOICE_GAP`, title + stage residue, calmer `dissolve`; update test_transitions/test_keep; docs. Commit: -
+- T3 [S3] Plot label in a free region, `math` color, backing plate; axes names/curve names overlap check; tests (label does not intersect the curve). Commit: -
+- T4 [S1-S3] Visual check: re-render examples/backprop_llm.yaml and affected showcases (draft, one job at a time), compare 0:52 and the cuts at ~1:02 and ~1:13 against the 0.8.0 render; full fast suite. Commit: -
+- T5 [S4] Version 0.8.1, README roadmap (0.8.1 polish, 0.8.2 3D), add examples/backprop_llm.yaml as the showcase. Commit: -
+
+## Log
+
+- L1 (user, verbatim): "el video esta casi bien, solo hay unos ajustes que aplicar para el proyecto en general, cuando son formulas que manejarlo con un estilo distinto a los estilos del texto para diferenciarlos a parte veo algunas transisiones de escena para otra escena un poco rápida y como que puede cruzarse los dibujos en el desvanecido y lo otro la formula esta en la misma curva y del mismo color y se pierde eso esta en el minuto 0:52 sacas una captura y evaluas, con todo eso que armar un plan de mejora en le proyecto antes de pasar a la version 3D"
+- L2 evidence (frames of examples/backprop_llm.mp4, 0.8.0): 0:52 label `L(p) = -log p` sits on the curve in the same yellow; cut 1:02 the axes linger alone while the network enters; cut 1:13 dissolve scatters caption letters while the next empty card appears; voice gap between phrases 0.35 s.
+- L3 explore (my3ibo85): single `build_equation` helper (`mathtext.py:63`, 38 call sites); no math theme token, bodies use `theme.text`; exit `run_time=0.9` literal then entrance with no pause (`director.py:206`); `VOICE_GAP=0.35` unpaced (`director.py:50`); dissolve `style.py:163`; plot label `build_equation(label, stroke, ...)` `next_to(graph.get_end(), UP+LEFT)` (`director.py:429-430`); tests pinning: test_transitions, test_keep (morph 1.2, stage_exit spy), test_render, test_format/geometry/grid (clear_stage patches); none pins plot label or VOICE_GAP.
+- L4 (user choices): S1a, S4.
+- L5 T1: named formula sizes dropped (no spec asks for them). Math colors: aurora #7dd3fc, synth #c4b5fd, ink #5b21b6, neon #fde047, cyber #c084fc, candy #2563eb, fruit #a5b4fc. 12 modules switched the formula body from `theme.text` to `theme.math`; RED 11 failed -> GREEN test_style 53 passed.

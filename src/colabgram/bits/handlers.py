@@ -157,7 +157,7 @@ def bits(d: Any, values: list[int], width: int, sum: bool, caption: str | None) 
     sums = {}
     if sum:
         for v in dict.fromkeys(values):
-            eq, _ = build_equation(place_sum(v, width), theme.text, [], theme.accent, scale=0.7)
+            eq, _ = build_equation(place_sum(v, width), theme.math, [], theme.accent, scale=0.7)
             sums[v] = eq
         # a long sum (128 + 64 + ... = 255) shrinks to the row, not the whole row to the sum
         room = max((width - 1) * COLUMN + 1.0, 6.0)

@@ -642,7 +642,7 @@ def array_hash(d: Any, items: dict[str, Any], buckets: int, lookup: str | None, 
 
     keys = list(items) + ([lookup] if lookup else [])
     key_slot = _holder([node("x", theme.primary)])
-    eq_slot = _holder([build_equation(hash_tex(k, buckets), theme.text, [], theme.text, scale=EQ_SCALE)[0]
+    eq_slot = _holder([build_equation(hash_tex(k, buckets), theme.math, [], theme.math, scale=EQ_SCALE)[0]
                        for k in keys])
     notes = []
     for key in items:

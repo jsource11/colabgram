@@ -49,6 +49,7 @@ the theme color. Valid roles:
 | `background` | camera background color |
 | `background_light` | light behind the stage (radial light, gradient end) |
 | `text` | all body text |
+| `math` | formula bodies (equations, morphs, formula labels), so they stand apart from text |
 | `primary` | main strokes, plots, network nodes |
 | `secondary` | second series, edges, gradients |
 | `accent` | highlights, spotlights, counters |

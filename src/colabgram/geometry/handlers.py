@@ -610,7 +610,7 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
     # build_equation keeps one glyph size, so every partial sum shares the same scale
     total = build_equation(series, theme.accent, [], theme.accent)[0]
     readings = VGroup(*[
-        build_equation(sum_tex(n, d), theme.text, [], theme.text)[0]
+        build_equation(sum_tex(n, d), theme.math, [], theme.math)[0]
         for n, d in halving_sums(terms, whole)
     ])
     for reading in readings:
