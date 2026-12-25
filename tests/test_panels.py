@@ -24,7 +24,7 @@ FORMATS = ("landscape", "vertical", "square")
 COMPACT_BRAND = {"top_left": "// tu-marca", "bottom_right": "tu-web.dev"}
 ICON_LIST = ("cpu, database, bolt, mail, inbox, send, pencil, check, user, shield, cloud, sun, "
              "moon, mic, laptop, layers, calendar, server")
-CARD_KEYS = "title, subtitle, icon, color, status, status_icon"
+CARD_KEYS = "title, icon, color, status, status_icon"
 
 
 def scene_error(raw) -> str:
@@ -63,11 +63,11 @@ def test_spec_icon_names_match_the_icon_set():
 # -- shorthand and defaults ---------------------------------------------------------------
 @pytest.mark.parametrize(("raw", "params"), [
     ({"cardlist": ["Agentes"]}, {"items": [{"title": "Agentes"}], "pulse": False}),
-    ({"cardlist": [{"title": "Agentes", "subtitle": "multi agent", "icon": "cpu", "color": "accent",
+    ({"cardlist": [{"title": "Agentes", "icon": "cpu", "color": "accent",
                     "status": "STABLE", "status_icon": "check"}]},
-     {"items": [{"title": "Agentes", "subtitle": "multi agent", "icon": "cpu", "color": "accent",
+     {"items": [{"title": "Agentes", "icon": "cpu", "color": "accent",
                  "status": "STABLE", "status_icon": "check"}], "pulse": False}),
-    ({"cardlist": [{"title": "A", "subtitle": None}]}, {"items": [{"title": "A"}], "pulse": False}),
+    ({"cardlist": [{"title": "A", "icon": None}]}, {"items": [{"title": "A"}], "pulse": False}),
     ({"numbered": ["uno", "dos"]},
      {"items": ["uno", "dos"], "colors": ["primary", "secondary", "accent"]}),
     ({"chips": ["multi-agent"]}, {"items": [{"text": "multi-agent"}]}),
@@ -81,7 +81,7 @@ def test_shorthand_and_defaults(raw, params):
 
 @pytest.mark.parametrize("raw", [
     {"cardlist": {"items": ["x" * 32] * 4, "pulse": True}},
-    {"cardlist": [{"title": "t", "subtitle": "s" * 40, "status": "s" * 14, "status_icon": "user"}]},
+    {"cardlist": [{"title": "t", "status": "s" * 14, "status_icon": "user"}]},
     {"numbered": {"items": ["x" * 48] * 6, "colors": ["accent"] * 6}},
     {"chips": ["x" * 20] * 6},
     {"cta": {"text": "x" * 32, "icon": "server", "color": "primary"}},
@@ -101,13 +101,13 @@ CARDS = ("must be a list of 1 to 4 cards; each card is a title or a mapping with
     ({"cardlist": [3]}, f"parameter 'items' {CARDS}"),
     ({"cardlist": ["a", {"title": "b", "name": "x"}]},
      f"parameter 'items' card 2: unknown key 'name'; valid: {CARD_KEYS}"),
-    ({"cardlist": [{"subtitle": "x"}]}, "parameter 'items' card 1: missing 'title'"),
+    ({"cardlist": [{"icon": "cpu"}]}, "parameter 'items' card 1: missing 'title'"),
     ({"cardlist": ["x" * 33]},
      "parameter 'items' card 1: 'title' must be a non-empty text of at most 32 characters"),
     ({"cardlist": [{"title": " "}]},
      "parameter 'items' card 1: 'title' must be a non-empty text of at most 32 characters"),
-    ({"cardlist": [{"title": "a", "subtitle": "x" * 41}]},
-     "parameter 'items' card 1: 'subtitle' must be a non-empty text of at most 40 characters"),
+    ({"cardlist": [{"title": "a", "subtitle": "x"}]},  # v0.6.0 L42: cards have no second line
+     f"parameter 'items' card 1: unknown key 'subtitle'; valid: {CARD_KEYS}"),
     ({"cardlist": [{"title": "a", "icon": "rocket"}]},
      f"parameter 'items' card 1: 'icon' must be one of: {ICON_LIST}"),
     ({"cardlist": [{"title": "a", "color": "muted"}]},
@@ -171,7 +171,7 @@ def test_rejected_set_leaves_scene_unchanged():
 # -- Video methods and round trip -------------------------------------------------------------
 def build_panels_video(theme: str = "fruit") -> Video:
     v = Video(theme=theme, brand=dict(COMPACT_BRAND))
-    v.cardlist([{"title": "Agentes", "subtitle": "multi agent", "icon": "cpu", "status": "STABLE"},
+    v.cardlist([{"title": "Agentes", "icon": "cpu", "status": "STABLE"},
                 {"title": "Revisión", "icon": "user", "color": "accent", "status": "NEEDS YOU",
                  "status_icon": "user"},
                 "Despliegue"], pulse=True)
@@ -220,9 +220,9 @@ def test_showcase_example_and_docs():
 # -- layout: every part inside the stage band, 3 formats, with and without brand ---------------
 SCENES = {
     "cardlist": {"cardlist": {"items": [
-        {"title": "Agentes autónomos", "subtitle": "a different direction", "icon": "cpu",
+        {"title": "Agentes autónomos", "icon": "cpu",
          "status": "STABLE"},
-        {"title": "Revisión humana", "subtitle": "needs you", "icon": "user", "color": "accent",
+        {"title": "Revisión humana", "icon": "user", "color": "accent",
          "status": "NEEDS YOU", "status_icon": "user"},
         {"title": "Base de datos", "icon": "database", "color": "secondary"},
         "Despliegue continuo sin pausa",

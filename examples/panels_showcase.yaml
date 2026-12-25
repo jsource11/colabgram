@@ -6,10 +6,10 @@ scenes:
   - title: { text: "Tarjetas y chips", subtitle: "v0.6.0" }
   - cardlist:
       items:
-        - { title: "Agentes", subtitle: "multi agent", icon: cpu, status: "STABLE" }
-        - { title: "Revisión humana", subtitle: "needs you", icon: user, color: accent,
+        - { title: "Agentes", icon: cpu, status: "STABLE" }
+        - { title: "Revisión humana", icon: user, color: accent,
             status: "NEEDS YOU", status_icon: user }
-        - { title: "Base de datos", subtitle: "siempre lista", icon: database }
+        - { title: "Base de datos", icon: database }
       pulse: true
   - numbered: ["Leer el ticket", "Escribir la prueba", "Hacer el cambio", "Revisar el diff"]
   - chips:

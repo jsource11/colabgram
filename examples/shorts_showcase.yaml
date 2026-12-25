@@ -17,10 +17,10 @@ scenes:
       color: accent
   - cardlist:
       items:
-        - { title: "Agentes", subtitle: "multi agent", icon: cpu, status: "STABLE" }
-        - { title: "Revisión humana", subtitle: "needs you", icon: user, color: accent,
+        - { title: "Agentes", icon: cpu, status: "STABLE" }
+        - { title: "Revisión humana", icon: user, color: accent,
             status: "NEEDS YOU", status_icon: user }
-        - { title: "Base de datos", subtitle: "siempre lista", icon: database }
+        - { title: "Base de datos", icon: database }
   - chips:
       - "multi-agent"
       - "streaming"

@@ -22,8 +22,7 @@ Icons are the built-in line icons: `cpu`, `database`, `bolt`, `mail`, `inbox`, `
 | `items` | required | 1-4 cards, each a title or a mapping (see below) |
 | `pulse` | `false` | at the end the cards' glow breathes (dims and comes back twice); nothing moves |
 
-A card has `title` (required, at most 32 characters), `subtitle` (at most 40, shown in
-letter-spaced mono caps), `icon` (a line icon, left), `color` (`primary`, `secondary` or
+A card has `title` (required, at most 32 characters), `icon` (a line icon, left), `color` (`primary`, `secondary` or
 `accent`; default cycles primary, secondary, accent by position), `status` (at most 14
 characters: a pill on the right) and `status_icon` (`check`, default, or `user`; needs a
 `status`). A `check` pill is drawn in `secondary`, a `user` pill in `accent`. Each card has a
@@ -67,7 +66,7 @@ brand: { top_left: "// tu-marca", bottom_right: "tu-web.dev" }
 scenes:
   - cardlist:
       items:
-        - { title: "Agentes", subtitle: "multi agent", icon: cpu, status: "STABLE" }
+        - { title: "Agentes", icon: cpu, status: "STABLE" }
         - { title: "Revisión humana", icon: user, color: accent, status: "NEEDS YOU", status_icon: user }
         - "Base de datos"
       pulse: true

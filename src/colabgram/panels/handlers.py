@@ -91,15 +91,11 @@ def _breathe(shells: list[VGroup]) -> AnimationGroup:
 def cardlist(d: Any, items: list[dict[str, Any]], pulse: bool) -> None:
     d.clear_stage()
     theme = d.theme
-    mono = theme.mono_font or style.BRAND_FONT
     heads, pills, colors = [], [], []
     for i, item in enumerate(items):
         color = d.role(item.get("color") or ROLE_CYCLE[i % len(ROLE_CYCLE)])
-        texts = VGroup(Text(item["title"], font=theme.font, font_size=30, color=theme.text, weight=BOLD))
-        if item.get("subtitle"):
-            texts.add(_caps(item["subtitle"], mono, 15, theme.muted, 2048))
-        texts.arrange(DOWN, buff=0.1, aligned_edge=LEFT)
-        head = VGroup(*([icon(item["icon"], color, size=0.46)] if item.get("icon") else []), texts)
+        title = Text(item["title"], font=theme.font, font_size=30, color=theme.text, weight=BOLD)
+        head = VGroup(*([icon(item["icon"], color, size=0.46)] if item.get("icon") else []), title)
         head.arrange(RIGHT, buff=0.3)
         pill = None
         if item.get("status"):

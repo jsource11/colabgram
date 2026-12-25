@@ -19,11 +19,11 @@ ICON_NAMES = (
 )
 STATUS_ICONS = ("check", "user")
 ROLE_CYCLE = ("primary", "secondary", "accent")  # default color of item i: ROLE_CYCLE[i % 3]
-MAX_CARDS, MAX_TITLE, MAX_SUBTITLE, MAX_STATUS = 4, 32, 40, 14
+MAX_CARDS, MAX_TITLE, MAX_STATUS = 4, 32, 14
 MIN_ROWS, MAX_ROWS, MAX_ROW = 2, 6, 48
 MAX_CHIPS, MAX_CHIP = 6, 20
 MAX_CTA = 32
-CARD_KEYS = ("title", "subtitle", "icon", "color", "status", "status_icon")
+CARD_KEYS = ("title", "icon", "color", "status", "status_icon")
 CHIP_KEYS = ("text", "icon", "color")
 
 
@@ -87,7 +87,6 @@ def _entries(value: Any, limit: int, noun: str, form: str, keys: tuple[str, ...]
 
 _CARD_CHECKS = {
     "title": _text(MAX_TITLE),
-    "subtitle": _text(MAX_SUBTITLE),
     "icon": _one_of(ICON_NAMES),
     "color": _one_of(COLOR_ROLES),
     "status": _text(MAX_STATUS),
@@ -143,7 +142,7 @@ PRIMITIVES: tuple[Primitive, ...] = (
                   doc=f"1-{MAX_CARDS} cards: a title or a mapping with {', '.join(CARD_KEYS)}."),
             Param("pulse", "bool", default=False, doc="The cards' glow breathes at the end."),
         ),
-        "Stacked neon cards: colored left bar, icon, title, caps subtitle, optional status pill.",
+        "Stacked neon cards: colored left bar, icon, title, optional status pill.",
     ),
     Primitive(
         "numbered",
