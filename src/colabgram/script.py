@@ -44,7 +44,7 @@ def _shown(value: Any) -> str:
 
     A YAML answer can nest aliases so a small text expands to millions of items when printed.
     """
-    return f"'{value}'" if isinstance(value, str) else _SHORT_REPR.repr(value)
+    return f"'{value}'" if isinstance(value, str) else f"'{_SHORT_REPR.repr(value)}'"
 BRAND_POSITIONS = ("top_left", "top_right", "bottom_left", "bottom_right")
 BRAND_SIZES = ("compact", "normal")
 BRAND_KEYS = (*BRAND_POSITIONS, "size", "line_color", "line_opacity")
@@ -141,7 +141,8 @@ def _hex_color(where: str, value: Any) -> str:
     """``value`` as a lowercase hex color, or the error naming the key ``where``."""
     color = value.lower() if isinstance(value, str) else None
     if color is None or not HEX_COLOR.fullmatch(color):
-        raise ScriptError(f"'{where}' must be a hex color like '#ff2e93', got {_shown(value)}")
+        shown = f"'{value}'" if isinstance(value, str) else _SHORT_REPR.repr(value)
+        raise ScriptError(f"'{where}' must be a hex color like '#ff2e93', got {shown}")
     return color
 
 
@@ -318,7 +319,7 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, A
         raise ScriptError(f"unknown voice engine '{engine}'; valid: {', '.join(ENGINES)}")
     name = raw.get("voice") or DEFAULT_VOICES[engine]
     if not isinstance(name, str):
-        raise ScriptError(f"'voice.voice' must be a text, got {_shown(name)}")
+        raise ScriptError(f"'voice.voice' must be a text, got {_SHORT_REPR.repr(name)}")
     if engine == "edge" and not EDGE_VOICE.fullmatch(name):
         raise ScriptError(f"edge voice '{name}' must look like 'es-MX-DaliaNeural'")
     if engine == "piper" and name.lower().endswith(".onnx"):

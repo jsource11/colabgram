@@ -276,3 +276,40 @@ def test_non_finite_pace_is_rejected(tmp_path, fake, pace):  # S6
     target, result = _generate(tmp_path)
     assert result.exit_code == 1 and not target.exists() and len(fake.calls) == 3
     assert "'pace' must be a number > 0" in result.stderr
+
+
+@pytest.mark.parametrize(("snippet", "message"), [  # non-text scalars keep their quoted wording
+    ("theme: 1", "unknown theme '1'; valid themes: "),
+    ("theme: null", "unknown theme 'None'; valid themes: "),
+    ("subtitles: 3", "unknown subtitles mode '3'; valid: srt, burn"),
+    ("background: {style: 3}", "unknown background style '3'; valid: "),
+])
+def test_check_non_text_scalar_message_unchanged(tmp_path, snippet, message):
+    path = tmp_path / "v.yaml"
+    path.write_text(f"{snippet}\nscenes:\n  - text: hi\n", encoding="utf-8")
+    result = runner.invoke(app, ["check", str(path)])
+    assert result.exit_code == 1 and result.stderr.startswith(f"error: {message}")
+
+
+@pytest.mark.parametrize("pace", [".nan", ".inf"])
+def test_check_rejects_non_finite_pace(tmp_path, pace):  # A4 through check
+    path = tmp_path / "v.yaml"
+    path.write_text(f"pace: {pace}\nscenes:\n  - text: hi\n", encoding="utf-8")
+    result = runner.invoke(app, ["check", str(path)])
+    assert result.exit_code == 1
+    assert result.stderr == "error: 'pace' must be a number > 0 (2 = twice as slow)\n"
+
+
+def test_empty_theme_override_fails_before_any_call(tmp_path, fake):  # A2 boundary
+    target, result = _generate(tmp_path, "--theme", "")
+    assert result.exit_code == 1 and fake.calls == [] and not target.exists()
+    assert result.stderr.startswith("error: unknown theme ''; valid themes: ")
+
+
+def test_output_parent_that_is_a_file_fails_before_any_call(tmp_path, fake):  # A3 wording
+    parent = tmp_path / "ans.json"
+    parent.write_text("{}", encoding="utf-8")
+    result = runner.invoke(app, ["generate", "x", "-o", str(parent / "g.yaml")])
+    assert result.exit_code == 1 and fake.calls == []
+    assert result.stderr == f"error: '{parent}' is not a directory\n"
+    assert parent.read_text(encoding="utf-8") == "{}"

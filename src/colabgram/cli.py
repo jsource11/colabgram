@@ -221,6 +221,8 @@ def generate(
 
     if output.exists() and not force:
         _fail(f"'{output}' already exists (use --force to overwrite)")
+    if output.parent.exists() and not output.parent.is_dir():
+        _fail(f"'{output.parent}' is not a directory")
     if not output.parent.is_dir():
         _fail(f"directory '{output.parent}' does not exist")
     try:

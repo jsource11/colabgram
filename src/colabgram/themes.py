@@ -173,8 +173,8 @@ class UnknownThemeError(ValueError):
 def get_theme(name: str) -> Theme:
     if isinstance(name, str) and name in THEMES:
         return THEMES[name]
-    shown = f"'{name}'" if isinstance(name, str) else reprlib.repr(name)
-    raise UnknownThemeError(f"unknown theme {shown}; valid themes: {', '.join(sorted(THEMES))}")
+    shown = name if isinstance(name, str) else reprlib.repr(name)  # bounded: YAML aliases
+    raise UnknownThemeError(f"unknown theme '{shown}'; valid themes: {', '.join(sorted(THEMES))}")
 
 
 def resolve_theme(script: dict[str, Any]) -> Theme:
