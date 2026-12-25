@@ -341,3 +341,24 @@ def test_truncated_http_response_is_a_generate_error(env):  # S2
     with pytest.raises(GenerateError) as exc:
         complete("anthropic", None, "SYS", MESSAGES)
     assert str(exc.value).startswith("anthropic request failed: IncompleteRead")
+
+
+@pytest.mark.parametrize(("host", "url"), [
+    ("0.0.0.0", "http://0.0.0.0:11434"),  # Ollama's own default port when none is given
+    ("localhost", "http://localhost:11434"),
+    ("127.0.0.1:8080", "http://127.0.0.1:8080"),
+    ("https://x.example", "https://x.example"),
+])
+def test_ollama_bare_host_uses_the_default_port(env, host, url):  # S2
+    env.setenv("OLLAMA_HOST", host)
+    assert providers._ollama_host() == url
+
+
+def test_json_escaped_key_echo_is_redacted(env):  # S3
+    env.setenv("ANTHROPIC_API_KEY", KEY)
+    escaped = "".join("\\u%04x" % ord(c) for c in KEY)
+    env.setattr(providers.urllib.request, "urlopen", FakeUrlopen(
+        http_error(401, ('{"error":{"message":"bad ' + escaped + '"}}').encode())))
+    with pytest.raises(GenerateError) as exc:
+        complete("anthropic", None, "SYS", MESSAGES)
+    assert KEY not in str(exc.value) and "***" in str(exc.value)

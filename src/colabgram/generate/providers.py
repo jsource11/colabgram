@@ -51,7 +51,10 @@ def _post(url: str, headers: dict, body: dict, timeout: float) -> dict:
 
 def _ollama_host() -> str:
     host = (os.environ.get("OLLAMA_HOST") or OLLAMA_DEFAULT_HOST).rstrip("/")
-    return host if "://" in host else f"http://{host}"  # Ollama's own form: 127.0.0.1:11434
+    if "://" in host:
+        return host
+    # Ollama's own form: "127.0.0.1:11434", or a bare "0.0.0.0" meaning its default port
+    return f"http://{host}" if ":" in host else f"http://{host}:11434"
 
 
 def _redact(text: str, key: str | None) -> str:
@@ -76,7 +79,7 @@ def _http_error_message(error: urllib.error.HTTPError, key: str | None) -> str:
             message = str(err.get("message") or "")
         elif isinstance(err, str):
             message = err
-    message = " ".join(message.split())
+    message = _redact(" ".join(message.split()), key)  # again: JSON may have escaped it
     return message[:_ERROR_BODY_LIMIT]
 
 
