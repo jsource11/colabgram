@@ -118,3 +118,121 @@ def test_video_api_none_fails_and_keeps_the_scene(method, message):
         getattr(ref, method)(None)
     assert str(exc.value) == message
     assert v.to_dict() == before
+
+
+def test_director_restores_pace_after_script_error(layout_director):  # S4
+    script = norm({"wait": 1, "pace": 2, "hold": 1}, pace=1.5)
+    d = layout_director(script)
+    clock = _Clock(d.scene)
+
+    def boom(**_):
+        raise ScriptError("bad thing")
+
+    d._wait = boom
+    with pytest.raises(ScriptError, match=r"^scene 1 \(wait\): bad thing$"):
+        d.run(script["scenes"])
+    assert d.pace == 1.5 and clock.waits == []
+
+
+def test_voice_stretch_counts_the_hold(layout_director):  # S4
+    script = norm({"wait": 1, "pace": 2, "hold": 1, "say": "hola"}, {"wait": 1})
+    d = layout_director(script)
+    d.voice_seconds = [10.0, None]
+    waits = []
+
+    def wait(seconds=1.0, **_):
+        waits.append(round(seconds, 6))
+        d.scene.renderer.time += seconds
+
+    d.scene.wait = wait
+    d.run(script["scenes"])
+    assert waits[:3] == [2.0, 2.0, 6.35] and d.voice_starts == [0.0, None]
+
+
+# -- v0.8.0 T2: step_hold, the pause between steps (S5) ------------------------------------
+STEP_HOLD = "scene 1 (text): 'step_hold' must be a number of seconds >= 0"
+
+
+def test_step_hold_is_kept_per_scene_and_round_trips():
+    script = norm({"bullets": ["a", "b"], "step_hold": 1.5}, {"bullets": ["c"], "step_hold": 0},
+                  {"text": "chau"})
+    first, second, third = script["scenes"]
+    assert first["step_hold"] == 1.5
+    assert second["step_hold"] == 0.0  # 0 is "no pause", not the default
+    assert "step_hold" not in third
+    assert normalize_script(serialize_script(script)) == script
+    assert "step_hold: 1.5" in dump_script(script) and "step_hold: 0.0" in dump_script(script)
+
+
+@pytest.mark.parametrize("value", [-0.5, float("nan"), float("inf"), True, "1", [1]])
+def test_bad_step_hold_fails_before_rendering(value):
+    with pytest.raises(ScriptError) as exc:
+        norm({"text": "hola", "step_hold": value})
+    assert str(exc.value) == STEP_HOLD
+
+
+def test_video_api_step_hold_round_trips():
+    v = Video()
+    v.bullets("a", "b").step_hold(0.5).pace(2).set(items=["a", "c"])
+    v.bullets("c").step_hold(0)
+    scenes = v.to_dict()["scenes"]
+    assert scenes[0] == {"bullets": {"items": ["a", "c"]}, "pace": 2.0, "step_hold": 0.5}
+    assert scenes[1] == {"bullets": {"items": ["c"]}, "step_hold": 0.0}
+    assert Video.from_dict(v.to_dict()).to_dict() == v.to_dict()
+
+
+@pytest.mark.parametrize("value", [None, -1, float("nan"), "1"])
+def test_video_api_bad_step_hold_fails_and_keeps_the_scene(value):
+    v = Video()
+    ref = v.text("hola").step_hold(1)
+    before = v.to_dict()
+    with pytest.raises(ScriptError) as exc:
+        ref.step_hold(value)
+    assert str(exc.value) == STEP_HOLD
+    assert v.to_dict() == before
+
+
+def _waits(layout_director, scene, **top):
+    script = norm(scene, **top)
+    d = layout_director(script)
+    clock = _Clock(d.scene)
+    d.run(script["scenes"])
+    return clock.waits
+
+
+def test_bullets_step_hold_is_the_pause_between_rows(layout_director):
+    waits = _waits(layout_director, {"bullets": ["uno", "dos tres", "cuatro"], "step_hold": 1}, pace=2)
+    assert waits == [2.0, 2.0, 2.0, 0.8]  # three rows, then the closing wait 0.4 * 2
+
+
+def test_bullets_step_hold_zero_means_no_pause(layout_director):
+    assert _waits(layout_director, {"bullets": ["uno", "dos"], "step_hold": 0}) == [0.4]
+
+
+def test_bullets_default_pause_reads_each_row(layout_director):
+    from colabgram.director import reading_time
+
+    rows = ["uno", "una frase bastante mas larga que la primera para leer"]
+    waits = _waits(layout_director, {"bullets": rows})
+    assert waits == [round(0.3 + reading_time(r) * 0.6, 6) for r in rows] + [0.4]
+
+
+def test_flow_sequence_step_hold(layout_director):
+    waits = _waits(layout_director, {"flow_sequence": ["-> SYN", "<- ACK"], "step_hold": 1.5})
+    assert waits == [1.5, 1.5, 1.0, 0.4]
+
+
+def test_graph_traversal_step_hold(layout_director):
+    waits = _waits(layout_director, {"graph_traversal": {"edges": ["A-B", "B-C"], "mode": "dfs"},
+                                     "step_hold": 0.5})
+    assert waits == [0.5] * 6 + [1.2, 0.4]
+
+
+def test_step_primitives_without_step_hold_keep_their_timing(layout_director):
+    # the literals at 5f16d97: flow_sequence 0.3 per message + 1.0; graph_traversal
+    # bfs 0.2 / dfs 0.15 per step + 1.2; then the closing wait 0.4
+    assert _waits(layout_director, {"flow_sequence": ["-> SYN", "<- ACK"]}) == [0.3, 0.3, 1.0, 0.4]
+    bfs = {"graph_traversal": ["A-B", "B-C"]}
+    assert _waits(layout_director, bfs) == [0.2] * 3 + [1.2, 0.4]
+    dfs = {"graph_traversal": {"edges": ["A-B", "B-C"], "mode": "dfs"}}
+    assert _waits(layout_director, dfs) == [0.15] * 6 + [1.2, 0.4]

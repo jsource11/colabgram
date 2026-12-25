@@ -114,9 +114,9 @@ Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolv
 [`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
 [`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
 
-## Scene timing: `pace` and `hold`
+## Scene timing: `pace`, `hold` and `step_hold`
 
-Two optional keys next to a scene's primitive tune that scene alone:
+Optional keys next to a scene's primitive tune that scene alone:
 
 ```yaml
 pace: 1.2                       # the whole video, as before
@@ -131,7 +131,12 @@ scenes:
   scene's content, which happens as the scene starts. It must be a number > 0; `1` is the default.
 - `hold` adds seconds of stillness after the scene's animations, before the next scene. It must
   be a number >= 0; `0` is the default. A voice longer than the scene still stretches it.
-- Video API: `v.equation("a^2+b^2=c^2").pace(1.5).hold(2)`.
+- `step_hold` sets the seconds of pause between the steps of a step primitive (scaled by the
+  pace). Without it each primitive keeps its own pauses; `0` means no pause at all. It must be a
+  number >= 0. Honored by `bullets` (between rows), `flow_steps` (the final walk),
+  `flow_pipeline` (between examples), `flow_sequence` (between messages), `graph_traversal`
+  (between visits) and `graph_dijkstra` (between settled nodes); other primitives ignore it.
+- Video API: `v.equation("a^2+b^2=c^2").pace(1.5).hold(2)`, `v.bullets("a", "b").step_hold(1)`.
 
 Errors fail before rendering, e.g. `scene 1 (text): 'hold' must be a number of seconds >= 0`.
 

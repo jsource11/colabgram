@@ -83,6 +83,7 @@ class Director:
         self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
         self.theme = resolve_theme(script)
         self.pace = script["pace"]
+        self.step_hold: float | None = None  # the running scene's pause between steps, if set
         self.transition = script.get("transition", DEFAULT_TRANSITION)  # how the stage leaves
         self.title: VGroup | None = None
         self.stage: Mobject | None = None
@@ -143,6 +144,12 @@ class Director:
     # -- plumbing ---------------------------------------------------------------
     def t(self, seconds: float) -> float:
         return seconds * self.pace
+
+    def step_pause(self, default: float) -> None:
+        """Pause between steps: the scene's step_hold, else the primitive's own default (both paced)."""
+        seconds = default if self.step_hold is None else self.step_hold
+        if seconds > 0:
+            self.scene.wait(self.t(seconds))
 
     def play(self, *anims, run_time: float | None = None) -> None:  # noqa: ANN002
         kwargs = {"run_time": self.t(run_time)} if run_time else {}
@@ -232,6 +239,7 @@ class Director:
             start = self.scene.renderer.time
             base_pace = self.pace
             self.pace = base_pace * item.get("pace", 1.0)  # the scene's own speed; the previous content leaves at it too
+            self.step_hold = item.get("step_hold")
             try:
                 if item["type"] != "title":
                     self.retire_title()  # a title shows only during its own scene
@@ -246,6 +254,7 @@ class Director:
                 raise ScriptError(f"scene {index + 1} ({item['type']}): {exc}") from None
             finally:
                 self.pace = base_pace
+                self.step_hold = None
             spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
             self.voice_starts.append(start if spoken else None)
             if spoken:  # the scene lasts at least as long as its voice, plus a breath
@@ -342,7 +351,7 @@ class Director:
             entrance = style.materialize(row, run_time=self.t(0.8), seed=i)
             self.scene.add(row)
             self.play(entrance)
-            self.scene.wait(self.t(0.3 + reading_time(item) * 0.6))
+            self.step_pause(0.3 + reading_time(items[i]) * 0.6)
         self.stage = VGroup(card, rows)
 
     def _equation(self, tex: str, highlight: list[str], caption: str | None) -> None:

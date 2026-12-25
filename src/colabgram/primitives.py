@@ -190,14 +190,15 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
     raise AssertionError(param.kind)
 
 
-SCENE_KEYS = ("say", "pace", "hold")  # optional keys next to a scene's primitive
+SCENE_KEYS = ("say", "pace", "hold", "step_hold")  # optional keys next to a scene's primitive
 
 
 def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
     """Validate one serialized scene and return its normalized form.
 
     Besides its primitive, a scene may carry ``say`` (the voice-over spoken during it),
-    ``pace`` (a multiplier of the script's pace) and ``hold`` (seconds held at its end).
+    ``pace`` (a multiplier of the script's pace), ``hold`` (seconds held at its end) and
+    ``step_hold`` (seconds paused between the steps of a step primitive).
     """
     extras: dict[str, Any] = {}
     if isinstance(raw, dict) and any(key in raw for key in SCENE_KEYS):
@@ -273,6 +274,10 @@ def check_scene_key(where: str, key: str, value: Any) -> Any:
         if not _finite_number(value) or value < 0:
             raise ScriptError(f"{where}: 'hold' must be a number of seconds >= 0")
         return float(value) if value > 0 else None
+    if key == "step_hold":  # kept at 0 too: 0 means "no pause", unset means the primitive's own
+        if not _finite_number(value) or value < 0:
+            raise ScriptError(f"{where}: 'step_hold' must be a number of seconds >= 0")
+        return float(value)
     raise KeyError(key)
 
 

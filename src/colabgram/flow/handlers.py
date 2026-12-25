@@ -206,6 +206,7 @@ def flow_steps(d: Any, steps: list[str], start: str, end: str, caption: str | No
     for i, (line, _) in enumerate(links):
         _travel(d, line, 0.45)
         _mark(d, nodes[i + 1])
+        d.step_pause(0.0)
     if cap:
         _show(d, cap, 0.7, seed=3)
     d.stage = VGroup(card, layout)
@@ -368,7 +369,7 @@ def flow_pipeline(d: Any, examples: list[list[str]], labels: list[str], caption:
         _travel(d, links[1][0], 0.6)
         _show(d, ex[2], 0.6, seed=e + 5)
         live = list(ex)
-        d.scene.wait(d.t(0.6))
+        d.step_pause(0.6)
     if cap:
         _show(d, cap, 0.7, seed=3)
     d.stage = VGroup(card, layout, *live)
@@ -476,7 +477,7 @@ def flow_sequence(d: Any, messages: list[str], left: str, right: str, caption: s
         color = theme.primary if direction == "right" else theme.secondary
         _draw(d, [arrow], color, run_time=0.8)  # the pen tip is the packet on the wire
         _show(d, label, 0.5, seed=i)
-        d.scene.wait(d.t(0.3))
+        d.step_pause(0.3)
     if cap:
         _show(d, cap, 0.7, seed=3)
     d.stage = VGroup(card, layout)

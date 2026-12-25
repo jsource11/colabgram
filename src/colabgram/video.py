@@ -55,6 +55,10 @@ class SceneRef:
         """Extra seconds the scene stays still at its end (scaled by the pace)."""
         return self._scene_key("hold", seconds)
 
+    def step_hold(self, seconds: float) -> "SceneRef":
+        """Seconds paused between the steps of a step primitive (scaled by the pace; 0 = none)."""
+        return self._scene_key("step_hold", seconds)
+
     def _scene_key(self, key: str, value: Any) -> "SceneRef":
         where = f"scene {self._index + 1} ({self.scene['type']})"
         check_scene_key(where, key, value)  # None fails here: the API has no "unset" call
