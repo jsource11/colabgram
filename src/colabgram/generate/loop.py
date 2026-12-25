@@ -14,7 +14,8 @@ import yaml
 
 from ..audio import PRESETS
 from ..primitives import ScriptError
-from ..script import TOP_LEVEL_KEYS, dump_script, normalize_script
+from ..script import FORMATS, TOP_LEVEL_KEYS, dump_script, normalize_script
+from ..themes import UnknownThemeError, get_theme
 from ..voice import ENGINES
 from . import providers
 from .catalog import build_system_prompt
@@ -77,6 +78,13 @@ def generate(
         raise GenerateError(
             f"unknown provider {provider!r}; valid: {', '.join(providers.PROVIDERS)}"
         )
+    if theme is not None:  # an override the model cannot fix: check it before any call
+        try:
+            get_theme(theme)
+        except UnknownThemeError as exc:
+            raise GenerateError(str(exc)) from None
+    if fmt is not None and fmt not in FORMATS:
+        raise GenerateError(f"unknown format '{fmt}'; valid: {', '.join(FORMATS)}")
     system = build_system_prompt(prompt)
     messages = [{"role": "user", "content": _user_message(prompt, theme, fmt)}]
     error = ""

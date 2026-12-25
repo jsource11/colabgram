@@ -242,3 +242,37 @@ def test_alias_expansion_error_is_bounded(tmp_path, fake, snippet):  # S6: untru
     assert result.exit_code == 1 and not target.exists()
     assert len(result.output) < 2000
     assert all(len(m["content"]) < 5000 for c in fake.calls for m in c["messages"])
+
+
+@pytest.mark.parametrize("theme", ["[1]", "{a: 1}"])
+def test_non_text_theme_gets_a_repair_round(tmp_path, fake, theme):  # S6: no traceback
+    fake.answers = [f"theme: {theme}\nscenes:\n  - text: hi\n", VALID]
+    target, result = _generate(tmp_path)
+    assert result.exit_code == 0 and len(fake.calls) == 2
+    assert "unknown theme" in fake.calls[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize(("args", "message"), [
+    (["--theme", "nope"], "error: unknown theme 'nope'; valid themes: "),
+    (["--format", "wide"], "error: unknown format 'wide'; valid: landscape, vertical, square\n"),
+])
+def test_invalid_override_fails_before_any_model_call(tmp_path, fake, args, message):  # S5
+    target, result = _generate(tmp_path, *args)
+    assert result.exit_code == 1 and not target.exists() and fake.calls == []
+    assert result.stderr.startswith(message)
+
+
+def test_missing_output_directory_fails_before_any_model_call(tmp_path, fake):  # S5
+    target = tmp_path / "nodir" / "guion.yaml"
+    result = runner.invoke(app, ["generate", "explica la derivada", "-o", str(target)])
+    assert result.exit_code == 1 and fake.calls == []
+    assert result.stderr == f"error: directory '{target.parent}' does not exist\n"
+    assert not target.parent.exists()
+
+
+@pytest.mark.parametrize("pace", [".nan", ".inf", "-.inf"])
+def test_non_finite_pace_is_rejected(tmp_path, fake, pace):  # S6
+    fake.answers = [f"pace: {pace}\nscenes:\n  - text: hi\n"] * 3
+    target, result = _generate(tmp_path)
+    assert result.exit_code == 1 and not target.exists() and len(fake.calls) == 3
+    assert "'pace' must be a number > 0" in result.stderr

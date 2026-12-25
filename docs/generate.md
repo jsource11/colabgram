@@ -28,6 +28,8 @@ colabgram generate PROMPT [-o guion.yaml] [--force] [--provider anthropic|openai
 | `--format` | the model's choice | force `landscape`, `vertical` or `square`; also asked of the model |
 
 On failure nothing is written, the command prints `error: <message>` and exits 1.
+An unknown `--theme` or `--format`, or an `-o` whose directory does not exist, fails before
+any request to the model.
 
 ## Providers and API keys
 

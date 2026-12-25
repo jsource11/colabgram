@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import math
 import re
 import reprlib
 
@@ -408,7 +409,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     except UnknownThemeError as exc:
         raise ScriptError(str(exc)) from None
     pace = data.get("pace", 1.0)
-    if isinstance(pace, bool) or not isinstance(pace, (int, float)) or pace <= 0:
+    if isinstance(pace, bool) or not isinstance(pace, (int, float)) or not 0 < pace < math.inf:
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
     palette = normalize_palette(data.get("palette"))
     font = normalize_font(data.get("font"))

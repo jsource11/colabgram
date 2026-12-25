@@ -221,6 +221,8 @@ def generate(
 
     if output.exists() and not force:
         _fail(f"'{output}' already exists (use --force to overwrite)")
+    if not output.parent.is_dir():
+        _fail(f"directory '{output.parent}' does not exist")
     try:
         text, script, calls = generate_script(
             prompt, provider, model=model, theme=theme, fmt=format_,
