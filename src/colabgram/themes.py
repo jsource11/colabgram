@@ -7,6 +7,7 @@ Primitives never hardcode colors; they ask the theme. The *motion* language
 
 from __future__ import annotations
 
+import reprlib
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -170,11 +171,10 @@ class UnknownThemeError(ValueError):
 
 
 def get_theme(name: str) -> Theme:
-    try:
+    if isinstance(name, str) and name in THEMES:
         return THEMES[name]
-    except KeyError:
-        valid = ", ".join(sorted(THEMES))
-        raise UnknownThemeError(f"unknown theme '{name}'; valid themes: {valid}") from None
+    shown = name if isinstance(name, str) else reprlib.repr(name)  # bounded: YAML aliases
+    raise UnknownThemeError(f"unknown theme '{shown}'; valid themes: {', '.join(sorted(THEMES))}")
 
 
 def resolve_theme(script: dict[str, Any]) -> Theme:

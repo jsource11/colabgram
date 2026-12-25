@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.6.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.6.0">
+  <img src="https://img.shields.io/badge/version-0.7.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.7.0">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 
@@ -162,6 +162,7 @@ colabgram render examples/gradiente.yaml -q draft -o out/gradiente.mp4  # first 
 
 ```bash
 colabgram new guion.yaml                 # starter script
+colabgram generate "prompt" -o guion.yaml   # an LLM writes a validated script (docs/generate.md)
 colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
@@ -181,6 +182,14 @@ When stderr is not a terminal (CI, pipes) each finished stage is one plain line 
 
 Scripts are validated before rendering; errors name the scene, e.g.
 `error: scene 2 (plot): unknown parameter 'rnge'; valid: fn, range, label, color`.
+
+### Generate a script with an LLM
+
+`clg generate "explica la derivada" -o guion.yaml` asks Anthropic (default), OpenAI or a local
+Ollama model (`--provider`, `--model`) for a script, validates it like `colabgram check` and
+saves it only when valid; on an error the model gets the exact message back, up to 3 attempts.
+Keys come only from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Review the YAML, then
+`clg render guion.yaml`. See [docs/generate.md](docs/generate.md).
 
 ## Primitives
 
@@ -248,8 +257,8 @@ losslessly, which is what the future AI generator and canvas Studio will read an
   - **0.5.0** Math: engines + 34 topics
   - **0.5.1** Computer Science: 28 topics
   - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8)
-- **0.6** terminal noir style, all opt-in per video: theme `fruit` and background `terminal`, `brand` header/footer, `progress` bar, `shorts` layout, new primitives (`typo`, `panels`, `icons`, `motionfx`) *(this release)*
-- **0.7** `colabgram generate "prompt"`: LLM writes a validated script
+- **0.6** terminal noir style, all opt-in per video: theme `fruit` and background `terminal`, `brand` header/footer, `progress` bar, `shorts` layout, new primitives (`typo`, `panels`, `icons`, `motionfx`)
+- **0.7** `colabgram generate "prompt"`: LLM writes a validated script *(this release)*
 - **0.8** Motion upgrades:
   - real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
   - continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh

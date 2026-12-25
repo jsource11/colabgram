@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import math
 import re
+import reprlib
 
 import yaml
 
@@ -34,6 +36,15 @@ PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3}|[0-9a-f]{6})")
 MUSIC_KEYS = ("source", "volume", "fade", "seed")
 MUSIC_DEFAULTS = {"volume": 0.35, "fade": 2.0}
+_SHORT_REPR = reprlib.Repr(maxlevel=2, maxlist=4, maxtuple=4, maxdict=4, maxset=4, maxother=60)
+
+
+def _shown(value: Any) -> str:
+    """``value`` quoted for an error message; non-text values are cut, never expanded in full.
+
+    A YAML answer can nest aliases so a small text expands to millions of items when printed.
+    """
+    return f"'{value}'" if isinstance(value, str) else f"'{_SHORT_REPR.repr(value)}'"
 BRAND_POSITIONS = ("top_left", "top_right", "bottom_left", "bottom_right")
 BRAND_SIZES = ("compact", "normal")
 BRAND_KEYS = (*BRAND_POSITIONS, "size", "line_color", "line_opacity")
@@ -130,7 +141,7 @@ def _hex_color(where: str, value: Any) -> str:
     """``value`` as a lowercase hex color, or the error naming the key ``where``."""
     color = value.lower() if isinstance(value, str) else None
     if color is None or not HEX_COLOR.fullmatch(color):
-        shown = f"'{value}'" if isinstance(value, str) else repr(value)
+        shown = f"'{value}'" if isinstance(value, str) else _SHORT_REPR.repr(value)
         raise ScriptError(f"'{where}' must be a hex color like '#ff2e93', got {shown}")
     return color
 
@@ -240,7 +251,7 @@ def normalize_background(raw: Any, default: dict[str, Any] | None = None) -> dic
     background = {**default, **raw}
     if not isinstance(background["style"], str) or background["style"] not in BACKGROUNDS:
         raise ScriptError(
-            f"unknown background style '{background['style']}'; "
+            f"unknown background style {_shown(background['style'])}; "
             f"valid: {', '.join(BACKGROUNDS)}"
         )
     for key in ("grain", "vignette"):
@@ -308,7 +319,7 @@ def normalize_voice(raw: Any, base_dir: str | Path | None = None) -> dict[str, A
         raise ScriptError(f"unknown voice engine '{engine}'; valid: {', '.join(ENGINES)}")
     name = raw.get("voice") or DEFAULT_VOICES[engine]
     if not isinstance(name, str):
-        raise ScriptError(f"'voice.voice' must be a text, got {name!r}")
+        raise ScriptError(f"'voice.voice' must be a text, got {_SHORT_REPR.repr(name)}")
     if engine == "edge" and not EDGE_VOICE.fullmatch(name):
         raise ScriptError(f"edge voice '{name}' must look like 'es-MX-DaliaNeural'")
     if engine == "piper" and name.lower().endswith(".onnx"):
@@ -399,7 +410,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     except UnknownThemeError as exc:
         raise ScriptError(str(exc)) from None
     pace = data.get("pace", 1.0)
-    if isinstance(pace, bool) or not isinstance(pace, (int, float)) or pace <= 0:
+    if isinstance(pace, bool) or not isinstance(pace, (int, float)) or not 0 < pace < math.inf:
         raise ScriptError("'pace' must be a number > 0 (2 = twice as slow)")
     palette = normalize_palette(data.get("palette"))
     font = normalize_font(data.get("font"))
@@ -409,7 +420,7 @@ def normalize_script(data: Any, base_dir: str | Path | None = None) -> dict[str,
     subtitles = data.get("subtitles", "srt")
     if subtitles not in SUBTITLE_MODES:
         raise ScriptError(
-            f"unknown subtitles mode '{subtitles}'; valid: {', '.join(SUBTITLE_MODES)}"
+            f"unknown subtitles mode {_shown(subtitles)}; valid: {', '.join(SUBTITLE_MODES)}"
         )
     fmt = data.get("format", "landscape")
     if not isinstance(fmt, str) or fmt not in FORMATS:
