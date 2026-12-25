@@ -1,0 +1,22 @@
+# colabgram render examples/continuity_showcase.yaml -q high
+# v0.8.0: keep (one scene turns into the next), per-scene pace/hold and step_hold.
+theme: aurora
+scenes:
+  - title: { text: "Continuidad y ritmo", subtitle: "v0.8.0" }
+  - equation: { tex: "a^2+b^2" }
+    keep: true                  # the next scene grows out of this one
+  - equation: { tex: "c^2" }
+    keep: true
+    hold: 1                     # one still second before moving on
+  - shape: { kind: circle, label: "idea" }
+    keep: true
+  - shape: star
+    keep: true
+  - plot: { fn: "x", label: "x" }
+    keep: true
+  - plot: { fn: "x**3", label: "x^3" }
+    pace: 1.5                   # this scene alone, 1.5x slower
+  - bullets: [Leer, Pensar, Hacer]
+    step_hold: 1.2              # 1.2 s between rows
+  - graph_traversal: [A-B, B-C, A-D]
+    step_hold: 0.6

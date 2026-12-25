@@ -47,7 +47,7 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 - T3 [S3] `keep: true` with safe pairs (equation, shape, plot, text) and the warning for other pairs; layout jumps from the title and `fit()` handled; docs, tests. Commits: f5c87c1, b767207.
 - T4 [S6] Design checkpoint with the user: `say` segments to steps (rules, errors, subtitles, mix). Done: S6a.
 - T5 [S6] Voice-synced steps per T4; docs, tests. Dropped by the user (L10): implemented in 92e997a + dcd2ba8, reverted.
-- T6 Render checks (parent, one job at a time), showcase video, version 0.8.0.
+- T6 Render checks (parent, one job at a time), showcase video, version 0.8.0. Done: examples/continuity_showcase.yaml (draft render checked), version 0.8.0, roadmap 0.8.0/0.8.1.
 
 ## Log
 
@@ -61,3 +61,4 @@ Every new key is optional, round-trips through `serialize_script`/`dump_script`,
 - L8 T4 (user answers): S6a.
 - L9 Slice 2 boundary: T3 (f5c87c1..5ac9ef5); full fast suite 4516 passed on b767207. T5 starts slice 3.
 - L10 (user, verbatim): "los pasos y la sincronización con los pasos, ya en otras versiones estos tipos de videos estaba genial, ya hemos validado varios videos, por eso quiero saber ahora en esta versión que de nuevo estamos integrando por que el video de muestra es el correcto que me indicas pero no veo ninguna novedad" -> side-by-side comparison (/tmp/voicedemo/comparacion.mp4) showed little visible change; user chose "Quitarla de la 0.8": T5 reverted. 0.8.0 keeps keep, pace, hold and step_hold.
+- L11 T6: showcase draft render /tmp/keepdemo/continuity_showcase.mp4 checked (keep chain, hold, pace, step_hold); version 0.8.0; README roadmap splits 0.8.0 (this release) and 0.8.1 3D. Code since the last full suite (4516 passed, b767207) changes only the version string; test_library_docs + test_docs pass.
