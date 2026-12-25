@@ -162,6 +162,7 @@ colabgram render examples/gradiente.yaml -q draft -o out/gradiente.mp4  # first 
 
 ```bash
 colabgram new guion.yaml                 # starter script
+colabgram generate "prompt" -o guion.yaml   # an LLM writes a validated script (docs/generate.md)
 colabgram check guion.yaml               # validate only, instant
 colabgram render guion.yaml -q draft     # draft | medium | high | 4k
 colabgram render guion.yaml -o out/video.mp4
@@ -181,6 +182,14 @@ When stderr is not a terminal (CI, pipes) each finished stage is one plain line 
 
 Scripts are validated before rendering; errors name the scene, e.g.
 `error: scene 2 (plot): unknown parameter 'rnge'; valid: fn, range, label, color`.
+
+### Generate a script with an LLM
+
+`clg generate "explica la derivada" -o guion.yaml` asks Anthropic (default), OpenAI or a local
+Ollama model (`--provider`, `--model`) for a script, validates it like `colabgram check` and
+saves it only when valid; on an error the model gets the exact message back, up to 3 attempts.
+Keys come only from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Review the YAML, then
+`clg render guion.yaml`. See [docs/generate.md](docs/generate.md).
 
 ## Primitives
 

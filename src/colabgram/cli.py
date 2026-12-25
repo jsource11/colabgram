@@ -204,5 +204,37 @@ def new(
     typer.echo(f"created {script}")
 
 
+@app.command()
+def generate(
+    prompt: str = typer.Argument(..., help="What the video is about, in any language."),
+    output: Path = typer.Option(Path("guion.yaml"), "--output", "-o", help="File to create."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing file."),
+    provider: str = typer.Option(
+        "anthropic", "--provider", help="LLM provider: anthropic, openai or ollama."
+    ),
+    model: str = typer.Option(None, "--model", help="Model name (default: the provider's)."),
+    theme: str = typer.Option(None, "--theme", help="Theme for the script (see 'themes')."),
+    format_: str = typer.Option(None, "--format", help=f"One of: {', '.join(FORMATS)}."),
+) -> None:
+    """Write a validated script from a prompt with an LLM (see docs/generate.md)."""
+    from .generate.loop import GenerateError, generate as generate_script
+
+    if output.exists() and not force:
+        _fail(f"'{output}' already exists (use --force to overwrite)")
+    try:
+        text, script, calls = generate_script(
+            prompt, provider, model=model, theme=theme, fmt=format_,
+            base_dir=output.parent.resolve(),
+        )
+    except GenerateError as exc:
+        _fail(str(exc))
+    output.write_text(text, encoding="utf-8")
+    typer.echo(
+        f"ok: wrote {output} ({len(script['scenes'])} scenes, theme {script['theme']}) "
+        f"after {calls} attempt(s)"
+    )
+    typer.echo(f"render with: clg render {output}")
+
+
 if __name__ == "__main__":
     app()
