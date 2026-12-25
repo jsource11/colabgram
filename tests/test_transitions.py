@@ -69,7 +69,7 @@ def test_unknown_transition_fails_before_rendering(value, shown):
 
 
 def test_unknown_top_level_key_lists_transition():
-    assert _error({"scenes": SCENES, "fps": 1}).endswith("format, export, transition, scenes")
+    assert _error({"scenes": SCENES, "fps": 1}).endswith("format, export, transition, brand, progress, shorts, scenes")
 
 
 # -- the exits ---------------------------------------------------------------------------------

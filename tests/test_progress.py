@@ -35,7 +35,7 @@ def _stub_pipeline(monkeypatch, tmp_path, fail_at=None):
             self.script, self.on_scene = script, on_scene
             movie = tmp_path / "partial.mp4"
             self.renderer = type("R", (), {"file_writer": type("W", (), {"movie_file_path": str(movie)})})
-            self.director = type("D", (), {"voice_starts": [], "scene_ends": [1.0]})
+            self.director = type("D", (), {"voice_starts": [], "scene_ends": [1.0], "footer_lift": 0.0})
 
         def render(self):
             for index, item in enumerate(self.script["scenes"]):
