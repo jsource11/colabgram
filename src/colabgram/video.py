@@ -43,8 +43,11 @@ class SceneRef:
         self._video._scenes[self._index] = normalize_scene(self._index, raw)
         return self
 
-    def say(self, text: str) -> "SceneRef":
-        """Voice-over spoken during this scene; the scene lasts at least as long as the voice."""
+    def say(self, text: str | list[str]) -> "SceneRef":
+        """Voice-over spoken during this scene; the scene lasts at least as long as the voice.
+
+        A list gives one phrase per step of a step primitive: each step waits for its phrase.
+        """
         return self._scene_key("say", text)
 
     def pace(self, factor: float) -> "SceneRef":

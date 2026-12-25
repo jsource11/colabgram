@@ -74,13 +74,16 @@ class Director:
         self,
         scene: Scene,
         script: dict[str, Any],
-        voice_seconds: list[float | None] | None = None,
+        voice_seconds: list[float | list[float] | None] | None = None,
         on_scene: Callable[[int, dict[str, Any]], None] | None = None,
     ) -> None:
         self.scene = scene
         self.on_scene = on_scene  # told each scene's index and item as it starts (progress)
-        self.voice_seconds = voice_seconds or []
-        self.voice_starts: list[float | None] = []  # when each scene's voice starts, in seconds
+        self.voice_seconds = voice_seconds or []  # per scene; a list 'say' has one per phrase
+        # when each scene's voice starts, in seconds; a list 'say' has one start per phrase
+        self.voice_starts: list[float | list[float] | None] = []
+        self.phrases: list[float] | None = None  # the running scene's phrase seconds, if 'say' is a list
+        self.phrase_starts: list[float] = []  # when each of those phrases started
         self.scene_ends: list[float] = []  # when each scene ends (next one starts), in seconds
         self.theme = resolve_theme(script)
         self.pace = script["pace"]
@@ -148,8 +151,25 @@ class Director:
     def t(self, seconds: float) -> float:
         return seconds * self.pace
 
+    def begin_steps(self) -> None:
+        """The first step starts now; with 'say' as a list, so does its first phrase."""
+        if self.phrases is not None:
+            self.phrase_starts.append(self.scene.renderer.time)
+
     def step_pause(self, default: float) -> None:
-        """Pause between steps: the scene's step_hold, else the primitive's own default (both paced)."""
+        """Pause between steps: the scene's step_hold, else the primitive's own default (both paced).
+
+        With 'say' as a list the step instead lasts until its phrase ends, and the next phrase
+        starts with the next step.
+        """
+        if self.phrases is not None:
+            k = len(self.phrase_starts) - 1
+            remaining = self.phrase_starts[k] + self.phrases[k] - self.scene.renderer.time
+            if remaining > 1 / config.frame_rate:
+                self.scene.wait(remaining)
+            if k + 1 < len(self.phrases):
+                self.phrase_starts.append(self.scene.renderer.time)
+            return
         seconds = default if self.step_hold is None else self.step_hold
         if seconds > 0:
             self.scene.wait(self.t(seconds))
@@ -265,6 +285,9 @@ class Director:
             self.pace = base_pace * item.get("pace", 1.0)  # the scene's own speed; the previous content leaves at it too
             self.step_hold = item.get("step_hold")
             self.carry = index > 0 and keep_carries(scenes, index - 1)
+            spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
+            self.phrases = spoken if isinstance(spoken, list) else None
+            self.phrase_starts = []
             try:
                 if item["type"] != "title":
                     self.retire_title()  # a title shows only during its own scene
@@ -281,10 +304,15 @@ class Director:
                 self.pace = base_pace
                 self.step_hold = None
                 self.carry, self.kept = False, None
-            spoken = self.voice_seconds[index] if index < len(self.voice_seconds) else None
-            self.voice_starts.append(start if spoken else None)
-            if spoken:  # the scene lasts at least as long as its voice, plus a breath
-                remaining = start + spoken + VOICE_GAP - self.scene.renderer.time
+                self.phrases = None
+            if isinstance(spoken, list):  # each phrase started with its step
+                self.voice_starts.append(self.phrase_starts)
+                end = self.phrase_starts[-1] + spoken[-1]
+            else:
+                self.voice_starts.append(start if spoken else None)
+                end = start + spoken if spoken else None
+            if end is not None:  # the scene lasts at least as long as its voice, plus a breath
+                remaining = end + VOICE_GAP - self.scene.renderer.time
                 if remaining > 1 / config.frame_rate:
                     self.scene.wait(remaining)
             self.scene_ends.append(self.scene.renderer.time)
@@ -373,6 +401,7 @@ class Director:
         opening = style.unfold(card)
         self.scene.add(card)
         self.play(opening, run_time=0.6)
+        self.begin_steps()
         for i, row in enumerate(rows):
             entrance = style.materialize(row, run_time=self.t(0.8), seed=i)
             self.scene.add(row)

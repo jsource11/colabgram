@@ -14,6 +14,7 @@ import tempfile
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from ..audio.mix import _last_line, _tools
 from ..fonts import HERE as FONTS_DIR
@@ -63,12 +64,16 @@ def split_text(text: str) -> list[str]:
     return _split(" ".join(text.split()), 0)
 
 
-def build_cues(
-    texts: list[str | None], starts: list[float | None], seconds: list[float | None]
-) -> list[Cue]:
-    """Cues for every spoken scene: its ``say`` text over ``[start, start + seconds]``."""
+def build_cues(texts: list[Any], starts: list[Any], seconds: list[Any]) -> list[Cue]:
+    """Cues for every spoken scene: its ``say`` text over ``[start, start + seconds]``.
+
+    A ``say`` list carries lists of starts and seconds: each phrase gets its own cues.
+    """
     cues: list[Cue] = []
     for text, start, duration in zip(texts, starts, seconds):
+        if isinstance(text, list):
+            cues += build_cues(text, start, duration)
+            continue
         if not text or start is None or not duration:
             continue
         chunks = split_text(text)

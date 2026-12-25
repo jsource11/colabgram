@@ -70,6 +70,38 @@ v.plot("x**2").say("La pendiente cambia en cada punto")
 v.render("derivadas.mp4", quality="draft")
 ```
 
+### `say` as a list: one phrase per step
+
+In a primitive with steps, `say` may be a list with one phrase per step. Each step appears
+when its phrase starts and the next step does not enter until that phrase ends:
+
+```yaml
+scenes:
+  - bullets: [Leer, Pensar, Hacer]
+    say:
+      - "Primero leemos"
+      - "Después pensamos"
+      - "Y al final actuamos"
+```
+
+- The steps: `bullets` (one per row), `flow_steps` (one per step plus the end pill, so
+  three steps need four phrases), `flow_sequence` (one per message), `flow_pipeline` (one per
+  example), `graph_traversal` (one per BFS visit; DFS also counts each step back) and
+  `graph_dijkstra` (one per node taken from the heap).
+- In such a scene the pause after each step is the rest of its phrase: `step_hold` is ignored
+  there, and the scene's `pace` does not stretch the phrases. A phrase shorter than its step
+  does not hold it; the next phrase starts with the next step.
+- Each phrase is its own subtitle with its own time (a phrase longer than two lines is split
+  like any `say`), and each phrase's voice is mixed in at its step.
+- A text `say` works exactly as before.
+
+`colabgram check` counts the steps before rendering. A different count fails with, e.g.,
+`scene 2 (bullets): 'say' has 2 phrases but the scene has 3 steps`; a list on any other
+primitive fails with
+`scene 1 (title): 'say' as a list needs a primitive with steps: bullets, flow_steps, flow_sequence, flow_pipeline, graph_traversal, graph_dijkstra`.
+
+In Python: `v.bullets("Leer", "Pensar").say(["Primero leemos", "Después pensamos"])`.
+
 ## `voice`: engine and voice
 
 | Engine | Needs | Default voice |
@@ -164,7 +196,8 @@ is **ducked** (pushed down under the voice) and comes back up in the pauses, so 
 | `srt` (default) | a `<video>.srt` file next to the video |
 | `burn` | the same `.srt`, and the subtitles are also drawn into the video (useful for social media, where videos often play muted) |
 
-A `.srt` is written **whenever a scene has `say`**. Each scene's text is shown during its voice,
+A `.srt` is written **whenever a scene has `say`**. Each scene's text (or each phrase of a
+`say` list) is shown during its voice,
 split into cues of at most two lines of 42 characters (at sentence ends, then commas, then
 spaces), each shown for a time proportional to its length. Burned subtitles use the theme's
 text color and font, sized to the frame. With `subtitles: burn` the content is laid out above

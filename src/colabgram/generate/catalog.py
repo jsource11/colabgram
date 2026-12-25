@@ -86,7 +86,9 @@ def describe_top_level() -> str:
         "progress": f"optional true, or mapping with {', '.join(PROGRESS_KEYS)} (hex colors)",
         "shorts": "optional true/false; true needs format: vertical",
         "scenes": "required non-empty list; each item is '- <primitive>: {params}' or "
-        "'- <primitive>: <primary value>', plus optional 'say: <narration>', "
+        "'- <primitive>: <primary value>', plus optional 'say: <narration>' (or a list with "
+        "one phrase per step in bullets, flow_steps, flow_sequence, flow_pipeline, "
+        "graph_traversal and graph_dijkstra; the count must match), "
         "'pace: <multiplier, 2 = twice as slow>', 'hold: <seconds still at the end>', "
         "'step_hold: <seconds paused between steps, 0 = none>' and "
         "'keep: true' (morphs into the next scene; only between equation, shape, plot and text)",

@@ -64,6 +64,17 @@ class ColabgramScene(Scene):
         self.director.run(self.script["scenes"])
 
 
+def narration(clips: list[Any], starts: list[Any]) -> list[tuple[Path, float]]:
+    """(clip, start) for every spoken clip; a scene's list of phrase clips has a list of starts."""
+    out = []
+    for clip, start in zip(clips, starts):
+        if isinstance(clip, list):
+            out += zip(clip, start)
+        elif clip and start is not None:
+            out.append((clip, start))
+    return out
+
+
 def render_script(script: dict[str, Any], output: str | Path, quality: str) -> Path:
     target = Path(output).expanduser().resolve()
     if target.suffix.lower() != ".mp4":
@@ -74,7 +85,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
         preflight(music)  # missing ffmpeg or audio file fails before any rendering
     scenes = script["scenes"]
     texts = [scene.get("say") for scene in scenes]
-    spoken = sum(1 for text in texts if text)
+    spoken = sum(len(text) if isinstance(text, list) else 1 for text in texts if text)  # clips
     export = script.get("export") or []
     burn = bool(spoken) and script.get("subtitles") == "burn"
     mixed = [name for name, on in (("música", music is not None), ("voz", spoken)) if on]
@@ -85,7 +96,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
         tempfile.TemporaryDirectory(prefix="colabgram-") as media,
         RenderProgress(stages) as progress,
     ):
-        clips: list[Path | None] = []
+        clips: list[Any] = []
         if spoken:  # speak first: engine, network or model problems fail before rendering
             voice = script.get("voice") or {"engine": "edge", "voice": DEFAULT_VOICES["edge"]}
             engine = voice["engine"]
@@ -93,7 +104,11 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
                 engine += ", CPU: lento"  # no NVIDIA GPU: it works, but slowly
             progress.start(f"voz ({engine}) · {spoken} clip{'s' if spoken > 1 else ''}")
             clips = tts.synthesize_all(texts, voice, media)
-        seconds = [media_duration(clip) if clip else None for clip in clips]
+        seconds = [
+            [media_duration(c) for c in clip] if isinstance(clip, list)
+            else media_duration(clip) if clip else None
+            for clip in clips
+        ]
         fmt = script.get("format", "landscape")
         frame = frame_settings(fmt, quality)
         settings = {
@@ -119,12 +134,12 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             produced = Path(scene.renderer.file_writer.movie_file_path)
             frame_seconds = 1 / config.frame_rate
         starts = scene.director.voice_starts if scene.director else []
-        narration = [(clip, start) for clip, start in zip(clips, starts) if clip and start is not None]
-        if music is None and not narration:
+        spoken_clips = narration(clips, starts)
+        if music is None and not spoken_clips:
             shutil.move(str(produced), target)
         else:
             progress.start(f"mezcla ({' + '.join(mixed)})")
-            mix_audio(produced, music, narration, target)
+            mix_audio(produced, music, spoken_clips, target)
             progress.finish()
         if spoken:  # always a .srt next to the video; burn it in on request
             srt = subtitles.write_srt(
