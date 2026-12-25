@@ -5,7 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable
 
-from .primitives import ScriptError, check_say, normalize_scene
+from .primitives import (
+    SCENE_KEYS,
+    ScriptError,
+    check_scene_key,
+    normalize_scene,
+    with_scene_keys,
+)
 from .script import (
     DEFAULT_TRANSITION,
     dump_script,
@@ -33,15 +39,36 @@ class SceneRef:
     def set(self, **params: Any) -> "SceneRef":
         merged = {**self.scene["params"], **params}
         raw: dict[str, Any] = {self.scene["type"]: merged}
-        if self.scene.get("say"):
-            raw["say"] = self.scene["say"]
+        raw.update((key, self.scene[key]) for key in SCENE_KEYS if key in self.scene)
         self._video._scenes[self._index] = normalize_scene(self._index, raw)
         return self
 
     def say(self, text: str) -> "SceneRef":
         """Voice-over spoken during this scene; the scene lasts at least as long as the voice."""
+        return self._scene_key("say", text)
+
+    def pace(self, factor: float) -> "SceneRef":
+        """This scene's speed as a multiplier of the video's pace (2 = twice as slow)."""
+        return self._scene_key("pace", factor)
+
+    def hold(self, seconds: float) -> "SceneRef":
+        """Extra seconds the scene stays still at its end (scaled by the pace)."""
+        return self._scene_key("hold", seconds)
+
+    def step_hold(self, seconds: float) -> "SceneRef":
+        """Seconds paused between the steps of a step primitive (scaled by the pace; 0 = none)."""
+        return self._scene_key("step_hold", seconds)
+
+    def keep(self, flag: bool = True) -> "SceneRef":
+        """Carry this scene's stage into the next scene, which morphs it into its content."""
+        return self._scene_key("keep", flag)
+
+    def _scene_key(self, key: str, value: Any) -> "SceneRef":
         where = f"scene {self._index + 1} ({self.scene['type']})"
-        self._video._scenes[self._index] = {**self.scene, "say": check_say(where, text)}
+        check_scene_key(where, key, value)  # None fails here: the API has no "unset" call
+        extras = {k: self.scene[k] for k in SCENE_KEYS if k in self.scene}
+        extras[key] = value
+        self._video._scenes[self._index] = with_scene_keys(where, self.scene, extras)
         return self
 
 

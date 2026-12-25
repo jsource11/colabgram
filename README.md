@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.7.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.7.0">
+  <img src="https://img.shields.io/badge/version-0.8.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.8.0">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 
@@ -215,7 +215,11 @@ Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as
 `voice`, `subtitles`, `format`, `export` (voice-over, subtitles and social outputs, see [docs/voice.md](docs/voice.md)),
 `brand` (optional compact header/footer with up to four corner texts: `brand: {top_left: "// tu-marca", bottom_right: tu-web.dev}`, see [docs/style.md](docs/style.md#brand-header-and-footer)), `progress` (optional top progress bar),
 `shorts` (`true` with `format: vertical`: bigger text, narrower margins, short look, see [docs/style.md](docs/style.md#shorts-short-layout-vertical)), `scenes`.
-Any scene may also carry `say:`, the text spoken during it.
+Any scene may also carry `say:`, the text spoken during it, `pace:` / `hold:` for its own
+speed and a still pause at its end, and `step_hold:` for the pause between its steps in bullets,
+flows and traversals (see [docs/style.md](docs/style.md#scene-timing-pace-hold-and-step_hold)).
+`keep: true` makes a scene's content morph into the next scene's instead of leaving (between
+`equation`, `shape`, `plot` and `text`; see [docs/style.md](docs/style.md#continuity-keep)).
 
 Plot expressions are evaluated safely (whitelisted math only, max 400 chars, 40 nesting levels and |y| ≤ 1e12: `x`, numbers, `+ - * / ** %`,
 `sin cos tan exp log sqrt abs ...`, `pi e tau`). Scripts can therefore come from untrusted
@@ -256,13 +260,12 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.5** topic library: narrated, editable topics, one category per release ([docs/library.md](docs/library.md))
   - **0.5.0** Math: engines + 34 topics
   - **0.5.1** Computer Science: 28 topics
-  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8)
+  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8.1)
 - **0.6** terminal noir style, all opt-in per video: theme `fruit` and background `terminal`, `brand` header/footer, `progress` bar, `shorts` layout, new primitives (`typo`, `panels`, `icons`, `motionfx`)
-- **0.7** `colabgram generate "prompt"`: LLM writes a validated script *(this release)*
+- **0.7** `colabgram generate "prompt"`: LLM writes a validated script
 - **0.8** Motion upgrades:
-  - real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
-  - continuity between scenes: an object carries over and transforms into the next scene instead of every scene starting fresh
-  - finer timing control: per-step pacing and holds closer to hand-made animation
+  - **0.8.0** continuity between scenes (`keep: true`: equation, shape, plot and text turn into the next scene) and finer timing (per-scene `pace`/`hold`, `step_hold` between steps) ([examples/continuity_showcase.yaml](examples/continuity_showcase.yaml)) *(this release)*
+  - **0.8.1** real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 - **0.5.3** Chemistry, Biology and Economics (topic library, moved after 1.0)
 

@@ -415,7 +415,7 @@ def graph_traversal(d: Any, edges: list[str], nodes: list[str] | None, start: st
                     anims.append(drawing.circles[v].animate.set_stroke(theme.primary))
                     anims += push(v)
                 d.play(*anims, run_time=0.7)
-            d.scene.wait(d.t(0.2))
+            d.step_pause(0.2)
     else:
         for step in steps:
             n = step["node"]
@@ -431,7 +431,7 @@ def graph_traversal(d: Any, edges: list[str], nodes: list[str] | None, start: st
                     anims.append(marker.animate.move_to(drawing.circles[step["stack"][-1]]))
                 d.play(*anims, run_time=0.6)
                 _gone(d, chips[n])
-            d.scene.wait(d.t(0.15))
+            d.step_pause(0.15)
     d.play(style.dissolve(marker), run_time=0.5)
     _gone(d, marker)
     _finish(d, card, live, cap)
@@ -549,7 +549,7 @@ def graph_dijkstra(d: Any, edges: list[str], nodes: list[str] | None, start: str
         for e in entries:
             if e not in heaped and hchips[e] in d.scene.mobjects:
                 _gone(d, hchips[e])
-        d.scene.wait(d.t(0.2))
+        d.step_pause(0.2)
 
     anims = [style.dissolve(marker, run_time=d.t(0.5))]
     for v, u in parent.items():

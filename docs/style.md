@@ -114,6 +114,59 @@ Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolv
 [`examples/transitions_particles.yaml`](../examples/transitions_particles.yaml),
 [`examples/transitions_dissolve_particles.yaml`](../examples/transitions_dissolve_particles.yaml).
 
+## Scene timing: `pace`, `hold` and `step_hold`
+
+Optional keys next to a scene's primitive tune that scene alone:
+
+```yaml
+pace: 1.2                       # the whole video, as before
+scenes:
+  - equation: { tex: "a^2+b^2=c^2" }
+    pace: 1.5                   # this scene 1.5x slower: 1.2 * 1.5
+    hold: 2                     # then 2 s still (scaled by the pace: 2 * 1.8)
+  - text: "Siguiente idea"      # back to pace 1.2, no hold
+```
+
+- `pace` multiplies the script's `pace` for that scene, including the exit of the previous
+  scene's content, which happens as the scene starts. It must be a number > 0; `1` is the default.
+- `hold` adds seconds of stillness after the scene's animations, before the next scene. It must
+  be a number >= 0; `0` is the default. A voice longer than the scene still stretches it.
+- `step_hold` sets the seconds of pause between the steps of a step primitive (scaled by the
+  pace). Without it each primitive keeps its own pauses; `0` means no pause at all. It must be a
+  number >= 0. Honored by `bullets` (between rows), `flow_steps` (the final walk),
+  `flow_pipeline` (between examples), `flow_sequence` (between messages), `graph_traversal`
+  (between visits) and `graph_dijkstra` (between settled nodes); other primitives ignore it.
+- Video API: `v.equation("a^2+b^2=c^2").pace(1.5).hold(2)`, `v.bullets("a", "b").step_hold(1)`.
+
+Errors fail before rendering, e.g. `scene 1 (text): 'hold' must be a number of seconds >= 0`.
+
+## Continuity: `keep`
+
+`keep: true` on a scene carries its content into the next scene: instead of leaving with the
+`transition`, it morphs into the next scene's content (matching shapes travel, the rest fades
+across), which then goes on as usual (spotlights, the plot's comet, the pauses).
+
+```yaml
+scenes:
+  - equation: {tex: "a^2+b^2"}
+    keep: true
+  - equation: {tex: "c^2"}   # morphs from a^2+b^2
+```
+
+- It carries over only between `equation`, `shape`, `plot` and `text`, both the kept scene and
+  the next one. Any other pair, a `title` next (it changes the layout) or a last scene uses the
+  normal `transition`; `transition` still governs every scene that is not carried over.
+- It must be `true` or `false`; `false` is the default. Error:
+  `scene 1 (equation): 'keep' must be true or false`.
+- `colabgram check` prints one warning per `keep` that cannot carry over and still passes:
+
+  ```text
+  warning: scene 2 (bullets): 'keep' carries only equation, shape, plot and text into the next one; scene 3 (text) starts fresh
+  warning: scene 3 (text): 'keep' has no next scene
+  ```
+
+- Video API: `v.equation("a^2+b^2").keep()`, `v.equation("c^2")`; `.keep(False)` removes it.
+
 ## `brand`: header and footer
 
 An optional signature frame, fixed for the whole video and in every format: up to four short

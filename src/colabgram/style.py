@@ -38,9 +38,11 @@ from manim import (
     Mobject,
     MoveAlongPath,
     Rectangle,
+    ReplacementTransform,
     Restore,
     RoundedRectangle,
     Succession,
+    TransformMatchingShapes,
     VGroup,
     VMobject,
     config,
@@ -67,6 +69,22 @@ def glide(t: float) -> float:
 def leaves(mob: Mobject) -> list[Mobject]:
     """Drawable leaf parts (glyphs, strokes) of a mobject tree."""
     return [m for m in mob.get_family() if not m.submobjects and m.has_points()]
+
+
+def morph(source: Mobject, target: Mobject) -> Animation:
+    """``source`` turns into ``target``: matching shapes travel, the rest fades across.
+
+    One part on either side has nothing to match, so it is reshaped whole instead, and so are
+    parts Manim cannot pair (two plots on different axes fail inside its matching).
+    """
+    if len(leaves(source)) > 1 and len(leaves(target)) > 1:
+        try:  # probe on copies: the failure only shows when the animation begins
+            TransformMatchingShapes(source.copy(), target.copy()).begin()
+        except ValueError:
+            pass
+        else:
+            return TransformMatchingShapes(source, target, path_arc=0.9, rate_func=snap)
+    return ReplacementTransform(source, target, path_arc=0.6, rate_func=snap)
 
 
 def halo(mob: VMobject, color: str, layers: int = 5, width: float = 3.0) -> VGroup:
