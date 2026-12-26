@@ -152,3 +152,94 @@ The first run converges to the bottom of the bowl in 20 steps; the second one, w
 overshoots further on every step and stops after 3 steps as diverged.
 
 Shorthand: `- descent: "x**2 + 2*y**2"`.
+
+### `solid` (primary: `kind`)
+
+| param | default | meaning |
+|---|---|---|
+| `kind` | required | `sphere`, `cube`, `cone`, `cylinder` or `torus` |
+| `label` | none | LaTeX formula fixed at the top of the frame, in the theme's math color |
+| `caption` | none | short text fixed at the bottom of the frame, in the muted color |
+| `color` | `primary` | color role of the solid: `primary`, `secondary` or `accent` |
+| `style` | `solid` | `solid`: translucent fill in the role color with a light mesh stroke; `wireframe`: mesh lines only, no fill |
+
+The solids use few faces so the Cairo renderer can draw them (sphere 24 x 12, torus 24 x 16,
+cone and cylinder 8 x 24, cube 6 faces). The solid is fitted so it stays between the formula
+and the caption at every angle of the orbit, and it fades in (`solid`) or is drawn line by line
+(`wireframe`) in one animation. Solids have no glow halo.
+
+```yaml
+format: vertical
+scenes:
+  - solid: { kind: torus, label: "V = 2\\pi^2 R r^2", caption: "Un toro" }
+  - solid: { kind: cube, style: wireframe, color: secondary }
+    camera: { view: side }
+```
+
+Shorthand: `- solid: torus`.
+
+### `curve3d`
+
+| param | default | meaning |
+|---|---|---|
+| `x` | required | x(t), an expression in `t` (same math as `plot`, with `t` instead of `x`) |
+| `y` | required | y(t) |
+| `z` | required | z(t) |
+| `t_range` | `[0, 2π]` | [min, max] of t, within ±1e6 and at least 1e-6 apart |
+| `label` | none | LaTeX formula fixed at the top of the frame |
+| `caption` | none | short text fixed at the bottom of the frame |
+| `color` | `accent` | color role of the curve and its glowing head |
+| `axes` | `true` | 3D axes around the curve (drawn behind it) |
+
+The three expressions are sampled at 201 values of t when the script is checked; an error names
+its component, e.g. `scene 2 (curve3d): y(t): '1/t' is undefined at t=0 inside range [0, 6.28319]`.
+The curve is drawn from those samples only. The samples' bounding box goes into a box of the
+same size for every curve: the real proportions, each side at least a quarter of the longest
+(a component that does not change sits in the middle). A light pen traces the curve in about
+2 s with a glowing dot at its tip, which stays on the last point; the camera keeps turning.
+
+```yaml
+scenes:
+  - curve3d: { x: "cos(3*t)", y: "sin(3*t)", z: "t/3", label: "r(t) = (\\cos 3t, \\sin 3t, t/3)", caption: "Una hélice" }
+  - curve3d: { x: "cos(t)", y: "sin(2*t)", z: "0", t_range: [0, 6.3], axes: false }
+```
+
+`curve3d` has no shorthand: it takes a mapping with `x`, `y` and `z`.
+
+### `vectors3d` (primary: `vectors`)
+
+3D arrows that grow one by one from their origin (small formula labels at their tips that keep
+facing the camera) and/or a vector field sampled on a small grid whose arrows fade in together.
+Field arrows start at their grid point, the longest is 0.8 of the grid spacing, and they are
+colored by magnitude between the weakest and strongest drawn vector (`primary` → `accent`; a
+uniform field is all `accent`); zero vectors are skipped. Arrows are light (thin shaft +
+low-resolution cone). A tip label that would sit on an earlier label moves beside its arrow's
+middle. Give `vectors`, `field` or both:
+`needs 'vectors', 'field' or both` otherwise.
+
+| param | default | meaning |
+|---|---|---|
+| `vectors` | none | 1 to 8 arrows, each `[x, y, z]` (from the origin) or `{from: [x, y, z], to: [x, y, z], label, color}`; `label` is a short LaTeX formula at the tip, `color` a role; numbers within ±1e6, no zero-length arrow |
+| `field` | none | `{x: expr, y: expr, z: expr}`, the three components as expressions in `x` and `y` (the same math as `surface`); v1 limit: no `z` variable, so the field is the same on every z slice |
+| `density` | `4` | field samples per axis, a whole number from 3 to 5 (27 to 125 points) |
+| `range` | `[-2, 2]` | [min, max] of the field grid on each of x, y and z |
+| `label` | none | LaTeX formula fixed at the top of the frame |
+| `caption` | none | short text fixed at the bottom of the frame |
+| `axes` | `true` | 3D axes (middle tier) covering every arrow and the origin |
+| `color` | `primary` | color role of the arrows without their own `color` |
+
+```yaml
+format: vertical
+scenes:
+  - vectors3d:
+      vectors:
+        - { from: [0, 0, 0], to: [2, 0, 1], label: "\\vec{a}" }
+        - [0, 2, 1]
+      field: { x: "-y", y: "x", z: "0" }
+      density: 3
+      label: "\\vec{F} = (-y,\\ x,\\ 0)"
+      caption: "Un remolino alrededor del eje z"
+```
+
+Python: `v.vectors3d([[1, 0, 0], [0, 1, 0]], label=r"\vec{v}")`,
+`v.vectors3d(field={"x": "-y", "y": "x", "z": "0"}, density=3)`.
