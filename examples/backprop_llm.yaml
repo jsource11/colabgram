@@ -1,0 +1,75 @@
+# Backpropagation in an LLM: concepts and intuitive formulas (~2 min, default edge voice).
+theme: aurora
+music: curious
+voice: edge
+scenes:
+  - title:
+      text: "Backpropagation en un LLM"
+      subtitle: "Cómo aprende a predecir la siguiente palabra"
+    say: "¿Cómo aprende un modelo de lenguaje? No hay magia: hay un error, una derivada y millones de pequeños ajustes. Veámoslo paso a paso."
+
+  - attention:
+      tokens: ["El", "gato", "se", "sienta"]
+      formula: true
+      caption: "Cada token mira a los demás"
+    say: "Un LLM lee la frase token por token. Con la atención, cada palabra mira a las demás y decide cuáles importan para adivinar lo que viene después."
+
+  - network:
+      layers: [4, 6, 6, 3]
+      labels: ["tokens", "capa", "capa", "logits"]
+      forward: true
+      caption: "Paso hacia adelante"
+    say: "Ese contexto atraviesa capas y capas de pesos. A la salida, el modelo reparte una probabilidad entre todas las palabras del vocabulario. Este es el paso hacia adelante."
+
+  - equation:
+      tex: "L = -\\log\\, p(\\text{sobre})"
+      highlight: ["\\log"]
+      caption: "Pérdida: entropía cruzada"
+    say: "Supongamos que la palabra correcta era sobre. La pérdida es menos el logaritmo de su probabilidad. Si el modelo estaba seguro, el error es casi cero; si dudaba, el error crece."
+    keep: true
+
+  - plot:
+      fn: "-log(x)"
+      range: [0.05, 1]
+      label: "L(p) = -\\log\\, p"
+      color: accent
+    say: "Mirá la curva: cuando la probabilidad tiende a cero, la pérdida se dispara. Entrenar es empujar al modelo hacia la derecha, donde acierta y el error baja."
+
+  - backprop:
+      layers: [4, 6, 6, 3]
+      labels: ["tokens", "capa", "capa", "logits"]
+      caption: "El error viaja hacia atrás"
+    say: "Ahora el camino inverso: el error viaja hacia atrás, capa por capa. Cada peso recibe su parte de la culpa, según cuánto contribuyó a equivocarse."
+
+  - morph:
+      steps:
+        - "\\frac{\\partial L}{\\partial w}"
+        - "\\frac{\\partial L}{\\partial z} \\cdot \\frac{\\partial z}{\\partial w}"
+        - "\\frac{\\partial L}{\\partial h} \\cdot \\frac{\\partial h}{\\partial z} \\cdot \\frac{\\partial z}{\\partial w}"
+      caption: "Regla de la cadena: eslabones locales"
+    say: "¿Cómo se reparte la culpa? Con la regla de la cadena. La derivada del error respecto de un peso es un producto de derivadas locales, como eslabones. Cada capa solo calcula su propio eslabón."
+
+  - equation:
+      tex: "w \\leftarrow w - \\eta \\, \\frac{\\partial L}{\\partial w}"
+      highlight: ["\\eta"]
+      caption: "Descenso de gradiente"
+    say: "Con el gradiente en la mano, cada peso da un pasito en contra: menos eta por el gradiente. Eta es la tasa de aprendizaje: si es grande el modelo salta, si es chica casi no avanza."
+
+  - flow_steps:
+      steps: ["Adelante", "Pérdida", "Atrás", "Actualizar"]
+      caption: "Un paso de entrenamiento"
+    step_hold: 0.5
+    say: "Adelante, pérdida, atrás, actualizar. Ese ciclo es un paso de entrenamiento, y se repite sobre millones de millones de tokens de texto."
+
+  - counter:
+      from: 0
+      to: 175
+      suffix: " mil millones"
+      label: "parámetros ajustados en cada paso"
+    say: "En un modelo grande son cientos de miles de millones de parámetros, y todos se ajustan a la vez, en cada paso, con esta misma idea."
+
+  - headline:
+      kicker: "En resumen"
+      lines: ["Medir el error", "Repartir la culpa", "Ajustar un poquito"]
+    say: "En resumen: medir el error, repartir la culpa con la regla de la cadena y ajustar un poquito. Repetido millones de veces, eso es aprender a hablar."
+    hold: 1

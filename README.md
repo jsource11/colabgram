@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-%3E%3D3.10-c08cf0?style=for-the-badge&labelColor=1A1218&logo=python&logoColor=white" alt="Python >=3.10">
   <a href="https://www.manim.community/"><img src="https://img.shields.io/badge/powered%20by-Manim%20Community-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Powered by Manim Community"></a>
-  <img src="https://img.shields.io/badge/version-0.8.0-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.8.0">
+  <img src="https://img.shields.io/badge/version-0.8.1-c08cf0?style=for-the-badge&labelColor=1A1218" alt="Version 0.8.1">
   <img src="https://img.shields.io/badge/license-MIT-c08cf0?style=for-the-badge&labelColor=1A1218" alt="MIT license">
 </p>
 
@@ -260,12 +260,13 @@ losslessly, which is what the future AI generator and canvas Studio will read an
 - **0.5** topic library: narrated, editable topics, one category per release ([docs/library.md](docs/library.md))
   - **0.5.0** Math: engines + 34 topics
   - **0.5.1** Computer Science: 28 topics
-  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8.1)
+  - **0.5.2** Physics: 5 engines + 20 2D topics (quantum superposition and Maxwell's equations move to 0.8.2)
 - **0.6** terminal noir style, all opt-in per video: theme `fruit` and background `terminal`, `brand` header/footer, `progress` bar, `shorts` layout, new primitives (`typo`, `panels`, `icons`, `motionfx`)
 - **0.7** `colabgram generate "prompt"`: LLM writes a validated script
 - **0.8** Motion upgrades:
-  - **0.8.0** continuity between scenes (`keep: true`: equation, shape, plot and text turn into the next scene) and finer timing (per-scene `pace`/`hold`, `step_hold` between steps) ([examples/continuity_showcase.yaml](examples/continuity_showcase.yaml)) *(this release)*
-  - **0.8.1** real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
+  - **0.8.0** continuity between scenes (`keep: true`: equation, shape, plot and text turn into the next scene) and finer timing (per-scene `pace`/`hold`, `step_hold` between steps) ([examples/continuity_showcase.yaml](examples/continuity_showcase.yaml))
+  - **0.8.1** visual polish: formulas in their own `math` color per theme, a breath between scenes (slower exit, longer voice gap), plot labels clear of their curve ([examples/backprop_llm.yaml](examples/backprop_llm.yaml)) *(this release)*
+  - **0.8.2** real 3D: surfaces, solids and an orbiting camera; then the 3D Physics topics
 - **1.0** Studio: web canvas with timeline and live preview editing the same script
 - **0.5.3** Chemistry, Biology and Economics (topic library, moved after 1.0)
 
