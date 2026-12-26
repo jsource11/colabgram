@@ -447,3 +447,22 @@ def test_brand_banner_theme_still_constructs():
     scope = {"Theme": Theme}
     exec(compile(ast.Module(body=[block], type_ignores=[]), "brand_banner.py", "exec"), scope)
     assert scope["BRAND"].math == scope["BRAND"].text
+
+
+def test_plane_matrix_names_the_matrix_in_the_math_color(monkeypatch):
+    from colabgram.director import Director
+    from colabgram.plane import handlers as plane
+
+    real, seen = plane.build_equation, {}
+
+    def spy(tex, color, *args, **kwargs):
+        if tex == "A =":
+            seen["color"] = color
+            raise _Built
+        return real(tex, color, *args, **kwargs)
+
+    monkeypatch.setattr(plane, "build_equation", spy)
+    d = Director(_FakeScene(), normalize_script({"theme": "aurora", "scenes": SCENES}))
+    with pytest.raises(_Built):
+        plane.plane_matrix(d, matrix=[[2, 0], [0, 1]], vectors=[], eigen=False, caption=None)
+    assert seen["color"] == THEMES["aurora"].math

@@ -424,7 +424,7 @@ def plane_matrix(d: Any, matrix: list[list[float]], vectors: list[list[float]], 
     shown = [np.array(p) for p in vectors] + eig_vecs + [np.array((1, 0)), np.array((0, 1))]
     need = _need(*shown, *[a @ p for p in shown])
 
-    side = VGroup(_matrix_card(matrix, (i_color, j_color), theme.text))
+    side = VGroup(_matrix_card(matrix, (i_color, j_color), theme.math))  # the matrix is notation: math color
     eq_lines = [f"A\\hat{{\\imath}} = {_pair(a[:, 0])}", f"A\\hat{{\\jmath}} = {_pair(a[:, 1])}"]
     for lam, _ in pairs:
         eq_lines.append(f"\\lambda = {_num(lam)}")
