@@ -20,8 +20,8 @@ No YAML contract changes: every script keeps validating; only the look and the t
 
 ## Tasks
 
-- T1 [S1, S1a] `Theme.math` per theme + palette, formula call sites; tests (color per theme, formula != text color), docs/style.md. Commit: -
-- T2 [S2] Transition breath: named exit/breath constants scaled by pace, `VOICE_GAP`, title + stage residue, calmer `dissolve`; update test_transitions/test_keep; docs. Commit: -
+- T1 [S1, S1a] `Theme.math` per theme + palette, formula call sites; tests (color per theme, formula != text color), docs/style.md. Commit: b09cf54.
+- T2 [S2] Transition breath: named exit/breath constants scaled by pace, `VOICE_GAP`, title + stage residue, update test_transitions/test_keep; docs. Commit: next (feat(director): ...breath).
 - T3 [S3] Plot label in a free region, `math` color, backing plate; axes names/curve names overlap check; tests (label does not intersect the curve). Commit: -
 - T4 [S1-S3] Visual check: re-render examples/backprop_llm.yaml and affected showcases (draft, one job at a time), compare 0:52 and the cuts at ~1:02 and ~1:13 against the 0.8.0 render; full fast suite. Commit: -
 - T5 [S4] Version 0.8.1, README roadmap (0.8.1 polish, 0.8.2 3D), add examples/backprop_llm.yaml as the showcase. Commit: -
@@ -33,3 +33,5 @@ No YAML contract changes: every script keeps validating; only the look and the t
 - L3 explore (my3ibo85): single `build_equation` helper (`mathtext.py:63`, 38 call sites); no math theme token, bodies use `theme.text`; exit `run_time=0.9` literal then entrance with no pause (`director.py:206`); `VOICE_GAP=0.35` unpaced (`director.py:50`); dissolve `style.py:163`; plot label `build_equation(label, stroke, ...)` `next_to(graph.get_end(), UP+LEFT)` (`director.py:429-430`); tests pinning: test_transitions, test_keep (morph 1.2, stage_exit spy), test_render, test_format/geometry/grid (clear_stage patches); none pins plot label or VOICE_GAP.
 - L4 (user choices): S1a, S4.
 - L5 T1: named formula sizes dropped (no spec asks for them). Math colors: aurora #7dd3fc, synth #c4b5fd, ink #5b21b6, neon #fde047, cyber #c084fc, candy #2563eb, fruit #a5b4fc. 12 modules switched the formula body from `theme.text` to `theme.math`; RED 11 failed -> GREEN test_style 53 passed.
+- L6 T1 full fast suite 4527 passed on b09cf54; assess medium, review not due (under_budget).
+- L7 T2: STAGE_EXIT 1.1, TITLE_EXIT 0.7, SCENE_BREATH 0.4 (paced), VOICE_GAP 0.7; no breath after the last scene (the closing wait already holds; `breathe=False` on the final clear_stage/retire_title). `dissolve` left as is: the frames showed its letters were already gone, the problem was the missing pause. Tests pinning the old times updated (test_keep exit 0.9->1.1, test_timing gap 6.35->6.7); clear_stage wrappers in test_format/geometry/grid forward their arguments. Full fast suite 4531 passed.

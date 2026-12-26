@@ -229,12 +229,12 @@ def _layout(tmp_path, fmt, subtitles="srt"):
         d = Director(_LayoutScene(), normalize_script(v.to_dict()))
         original = d.clear_stage
 
-        def clear_stage():
+        def clear_stage(*args, **kwargs):
             if d.stage is not None:
                 s = d.stage
                 assert d.title is None
                 boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1]))
-            original()
+            original(*args, **kwargs)
 
         d.clear_stage = clear_stage
         d.run(normalize_script(v.to_dict())["scenes"])
@@ -389,12 +389,12 @@ def _record_bounds(monkeypatch):
     boxes: list[tuple[str, float, float, float, float, float, float]] = []
     original = Director.clear_stage
 
-    def clear_stage(self):
+    def clear_stage(self, *args, **kwargs):
         for name, mob in (("stage", self.stage), ("title", self.title)):
             if mob is not None:
                 boxes.append((name, mob.get_left()[0], mob.get_right()[0], mob.get_bottom()[1],
                               mob.get_top()[1], config.frame_width, config.frame_height))
-        original(self)
+        original(self, *args, **kwargs)
 
     monkeypatch.setattr(Director, "clear_stage", clear_stage)
     return boxes

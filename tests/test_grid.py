@@ -290,13 +290,13 @@ def _layout(tmp_path, script, fmt):
         d = Director(_LayoutScene(), script)
         original = d.clear_stage
 
-        def clear_stage():
+        def clear_stage(*args, **kwargs):
             s = d.stage
             if s is not None and getattr(d, "_grid_scene", False):
                 title = d.title.get_bottom()[1] if d.title is not None else config.frame_height / 2
                 boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1],
                               title))
-            original()
+            original(*args, **kwargs)
 
         d.clear_stage = clear_stage
         d._grid_scene = False

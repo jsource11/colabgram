@@ -149,7 +149,7 @@ def test_scripts_without_keep_play_as_before(layout_director, monkeypatch):
     eq = [{"equation": {"tex": "a^2+b^2"}}, {"equation": {"tex": "c^2"}}]
     played, _, _ = _record(layout_director, eq, monkeypatch)
     card = [(("Restore",), 0.6), (("LaggedStart",), None)]
-    exit_ = [(("LaggedStart",), 0.9)]
+    exit_ = [(("LaggedStart",), 1.1)]
     assert played == card + exit_ + card + exit_
     tb = [{"text": "hola"}, {"bullets": ["a", "b"]}]
     played, _, _ = _record(layout_director, tb, monkeypatch)
@@ -162,7 +162,7 @@ def test_kept_equation_morphs_into_the_next(layout_director, monkeypatch):
               {"wait": 1}]
     played, exits, snap = _record(layout_director, scenes, monkeypatch, snapshot_at=2)
     assert played == [(("Restore",), 0.6), (("LaggedStart",), None),
-                      (("TransformMatchingShapes",), 1.2), (("LaggedStart",), 0.9)]
+                      (("TransformMatchingShapes",), 1.2), (("LaggedStart",), 1.1)]
     assert len(exits) == 1  # only the closing exit; the kept stage never left on its own
     assert snap["new"] == [snap["stage"]]  # the new stage alone: no orphan of the kept one
     _assert_no_orphans(snap)

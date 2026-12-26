@@ -57,7 +57,7 @@ scenes:
 ```
 
 The voice is generated first, then each scene is **stretched** so it lasts at least as long as
-its voice plus a short breath (0.35 s); a scene whose animation is already longer keeps its
+its voice plus a short breath (0.7 s); a scene whose animation is already longer keeps its
 length. Scenes without `say` are silent. An empty text fails with
 `scene 1 (title): 'say' must be a non-empty text`.
 

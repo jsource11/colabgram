@@ -46,7 +46,10 @@ from .themes import DEFAULT_BACKGROUND, resolve_theme
 from .voice.subtitles import burn_band
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
-VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
+VOICE_GAP = 0.7  # seconds of silence after a scene's voice before the next scene
+STAGE_EXIT = 1.1  # seconds at pace 1 the stage takes to leave
+TITLE_EXIT = 0.7  # seconds at pace 1 a title takes to evaporate
+SCENE_BREATH = 0.4  # seconds at pace 1 of empty stage between an exit and the next entrance
 LANDSCAPE_FRAME_WIDTH = 8 * 16 / 9  # scene units across a 16:9 frame
 TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's margin + air
 CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
@@ -203,20 +206,24 @@ class Director:
     def _remove(self, mob: Mobject) -> None:
         self.scene.remove(*mob.get_family())
 
-    def clear_stage(self) -> None:
+    def clear_stage(self, breathe: bool = True) -> None:
         if self.stage is not None and self.carry:  # keep: it stays until the new content morphs it
             self.kept, self.stage, self.carry = self.stage, None, False
         if self.stage is not None:
-            self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=0.9)
+            self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=STAGE_EXIT)
             self._remove(self.stage)
             self.stage = None
+            if breathe:  # the old content is gone before the new one enters
+                self.scene.wait(self.t(SCENE_BREATH))
 
-    def retire_title(self) -> None:
+    def retire_title(self, breathe: bool = True) -> None:
         """The title evaporates and the stage takes the whole frame again."""
         if self.title is not None:
-            self.play(style.dissolve(self.title), run_time=0.7)
+            self.play(style.dissolve(self.title), run_time=TITLE_EXIT)
             self._remove(self.title)
             self.title = None
+            if breathe and self.stage is None:  # nothing else leaves: breathe here, else clear_stage does
+                self.scene.wait(self.t(SCENE_BREATH))
         self._stage_area(self.stage_top)
 
     def show_on_card(self, content: Mobject, run_time: float = 1.2) -> None:
@@ -288,8 +295,8 @@ class Director:
                 if remaining > 1 / config.frame_rate:
                     self.scene.wait(remaining)
             self.scene_ends.append(self.scene.renderer.time)
-        self.clear_stage()
-        self.retire_title()
+        self.clear_stage(breathe=False)  # nothing enters after the last scene: the closing wait holds
+        self.retire_title(breathe=False)
         if self.progress_bar is not None:  # full on every frame of the closing wait
             from .motionfx.bar import finish_glide
 

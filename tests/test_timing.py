@@ -146,7 +146,7 @@ def test_voice_stretch_counts_the_hold(layout_director):  # S4
 
     d.scene.wait = wait
     d.run(script["scenes"])
-    assert waits[:3] == [2.0, 2.0, 6.35] and d.voice_starts == [0.0, None]
+    assert waits[:3] == [2.0, 2.0, 6.7] and d.voice_starts == [0.0, None]  # 10 s voice + 0.7 gap - 4 s
 
 
 # -- v0.8.0 T2: step_hold, the pause between steps (S5) ------------------------------------
