@@ -1,0 +1,21 @@
+# colabgram render examples/descent_demo.yaml -q draft
+# v0.8.2: gradient descent on a 3D loss surface (see docs/engines/three_d.md).
+format: vertical
+scenes:
+  - title: { text: "Descenso del gradiente", subtitle: "la bola baja por la pérdida" }
+  - descent:
+      fn: "x**2 + 2*y**2"
+      start: [2.5, 1.8]
+      lr: 0.1
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      label: "\\theta \\leftarrow \\theta - \\eta \\nabla L"
+      caption: "η pequeño: converge al mínimo"
+  - descent:
+      fn: "x**2 + 2*y**2"
+      start: [1, 0.05]
+      lr: 1.2
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      label: "\\theta \\leftarrow \\theta - \\eta \\nabla L"
+      caption: "η grande: rebota y diverge"

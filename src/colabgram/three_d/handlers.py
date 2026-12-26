@@ -11,15 +11,17 @@ from typing import Any
 
 import numpy as np
 from manim import (
-    ORIGIN, OUT, UP, Create, FadeIn, ManimColor, Surface, ThreeDAxes, VGroup, VMobject, interpolate_color,
+    ORIGIN, OUT, RIGHT, UP, Arrow, Create, Dot, FadeIn, FadeOut, ManimColor, Surface, ThreeDAxes, VGroup,
+    VMobject, interpolate_color,
 )
 
 from ..director import _nice_step
 from ..handlers import handler
 from ..mathtext import build_equation
+from ..panels.handlers import _chip
 from ..primitives import ScriptError
 from ..safe_math import ExpressionError, sample_grid
-from .spec import GRID
+from .spec import GRID, bilinear, descent_run, node_gradients
 
 FOCAL = 20.0  # ThreeDCamera's focal distance: a point that comes nearer looks this much bigger
 AXES_TIER = -50  # after the backdrop, before the 3D faces (see scene.draw_order)
@@ -119,14 +121,9 @@ def _grid_point(axes: ThreeDAxes, xs: list[float], ys: list[float], zs: np.ndarr
     last = len(xs) - 1
 
     def point(u: float, v: float) -> np.ndarray:
-        u, v = min(max(u, 0.0), last), min(max(v, 0.0), last)
-        i, j = min(int(u), last - 1), min(int(v), last - 1)
-        fu, fv = u - i, v - j
-        z = ((1 - fu) * (1 - fv) * zs[i, j] + fu * (1 - fv) * zs[i + 1, j]
-             + (1 - fu) * fv * zs[i, j + 1] + fu * fv * zs[i + 1, j + 1])
         x = xs[0] + (xs[-1] - xs[0]) * u / last
         y = ys[0] + (ys[-1] - ys[0]) * v / last
-        return axes.c2p(x, y, z)
+        return axes.c2p(x, y, bilinear(xs, ys, zs, x, y))
 
     return point
 
@@ -135,10 +132,14 @@ def _points(mob: Any) -> np.ndarray:
     return np.vstack([m.points for m in mob.get_family() if m.has_points()])
 
 
-@handler("surface")
-def surface(director: Any, fn: str, x_range: list[float], y_range: list[float], style: str,
-            contours: bool, label: str | None, caption: str | None, color: str) -> None:
-    director.clear_stage()
+def surface_stage(director: Any, fn: str, x_range: list[float], y_range: list[float],
+                  style: str, contours: bool, color: str, label: str | None,
+                  caption: str | None, footer: tuple = (), margin: float = 0.0) -> tuple:
+    """The fitted, not yet shown, drawing of a surface scene, shared by ``surface`` and
+    ``descent``: ``(body, axes, mesh, hud, (xs, ys, zs))``. ``body`` is ``VGroup(axes, mesh)``
+    plus the contour lines; ``hud`` the ``label`` (top) and ``caption`` (bottom) in place,
+    not pinned yet. ``footer`` mobjects are stacked upward above the caption, and ``margin``
+    is kept free around the turning content (e.g. for a ball drawn on it)."""
     theme, scene = director.theme, director.scene
     try:
         xs, ys, grid = sample_grid(fn, x_range, y_range, GRID)  # the grid the check validated
@@ -198,17 +199,28 @@ def surface(director: Any, fn: str, x_range: list[float], y_range: list[float], 
         hud.append(formula)
     if caption:
         note = director.text(caption, 26, theme.muted, width=56)
-        if note.width > director.max_w:
-            note.scale_to_fit_width(director.max_w)
-        note.move_to(UP * (bottom + note.height / 2))
-        bottom = note.get_top()[1] + HUD_GAP
         hud.append(note)
+    for mob in [*hud[len(hud) - bool(caption):], *footer]:  # caption, then footer, upward
+        if mob.width > director.max_w:
+            mob.scale_to_fit_width(director.max_w)
+        mob.move_to(UP * (bottom + mob.height / 2))
+        bottom = mob.get_top()[1] + HUD_GAP
     # Rotation-proof fit for the angle enter_scene set: the orbit only turns theta.
     body.move_to(ORIGIN)
-    scale, lift = orbit_fit(_points(body), scene.camera.get_phi(), top, bottom,
-                            director.max_w / 2)
+    scale, lift = orbit_fit(_points(body), scene.camera.get_phi(), top - margin,
+                            bottom + margin, director.max_w / 2 - margin)
     body.scale(scale, about_point=ORIGIN).shift(OUT * lift)
+    return body, axes, mesh, hud, (xs, ys, zs)
 
+
+@handler("surface")
+def surface(director: Any, fn: str, x_range: list[float], y_range: list[float], style: str,
+            contours: bool, label: str | None, caption: str | None, color: str) -> None:
+    director.clear_stage()
+    scene = director.scene
+    body, axes, mesh, hud, _ = surface_stage(director, fn, x_range, y_range, style=style,
+                                             contours=contours, color=color, label=label,
+                                             caption=caption)
     if hud:
         scene.add_fixed_in_frame_mobjects(*hud)  # they do not turn with the camera
     director.play(Create(axes), *(FadeIn(m) for m in hud), run_time=0.9)
@@ -217,3 +229,107 @@ def surface(director: Any, fn: str, x_range: list[float], y_range: list[float], 
         director.play(Create(body.submobjects[2]), run_time=0.8)
     director.stage = VGroup(body, *hud)
     scene.wait(director.t(2.0))  # the orbit shows it from around
+
+
+# -- descent --------------------------------------------------------------------------------
+# A diverging run (chips, ball, note) and the gradient arrow: no theme role is red.
+WARNING = "#FF4D5E"
+BALL = 0.09  # radius of the ball
+HALO = 0.2  # radius of its glow: the room kept free around the turning content
+TRAIL = 0.035  # radius of the dots of the trail
+STEP_TIME = 0.25  # seconds of one step (paced)
+ARROW_SHARE = 0.2  # length of the gradient arrow, as a share of the longer range
+
+
+def _chips(director: Any, step: int, loss: float, lr: float, color: str,
+           settled: bool = False) -> VGroup:
+    """The live chips ``step k``, ``loss L`` (3 significant digits; ``≈`` once converged)
+    and ``η = lr`` in a row."""
+    texts = (f"step {step}", f"loss {'≈ ' if settled else ''}{loss:.3g}", f"η = {lr:g}")
+    row = VGroup(*(_chip(director, text, None, color) for text in texts)).arrange(RIGHT, buff=0.2)
+    if row.width > director.max_w:
+        row.scale_to_fit_width(director.max_w)
+    return row
+
+
+def _ball(color: str) -> VGroup:
+    halo = Dot(radius=HALO, color=color, fill_opacity=0.28)
+    return VGroup(halo, Dot(radius=BALL, color=color))
+
+
+def _swap(scene: Any, old: VGroup, new: VGroup) -> VGroup:
+    new.move_to(old)
+    scene.remove(old)
+    scene.add_fixed_in_frame_mobjects(new)
+    return new
+
+
+@handler("descent")
+def descent(director: Any, fn: str, start: list[float] | None, lr: float, steps: int,
+            x_range: list[float], y_range: list[float], style: str, label: str | None,
+            caption: str | None) -> None:
+    director.clear_stage()
+    theme, scene = director.theme, director.scene
+    try:
+        path = descent_run(fn, x_range, y_range, start, lr, steps)  # the validated path grid
+    except ExpressionError as exc:
+        raise ScriptError(str(exc)) from None
+    points, losses, diverged = path["points"], path["losses"], path["diverged"]
+    chips = _chips(director, 0, losses[0], lr, theme.secondary)
+    note = director.text("η too big", 26, WARNING) if diverged else None
+    body, axes, mesh, hud, (xs, ys, zs) = surface_stage(
+        director, fn, x_range, y_range, style=style, contours=style == "solid",
+        color="primary", label=label, caption=caption,
+        footer=(chips, note) if note else (chips,), margin=HALO)
+
+    # The ball and its trail are flat dots that keep facing the camera (fixed orientation):
+    # placed at the projection of their point on the drawn surface, drawn after the 3D faces.
+    def at(point: tuple[float, float]) -> np.ndarray:
+        return axes.c2p(point[0], point[1], bilinear(xs, ys, zs, *point))
+
+    trail = VGroup(*(Dot(at(p), radius=TRAIL, color=theme.accent, fill_opacity=0.8)
+                     for p in points))
+    ball = _ball(theme.accent).move_to(at(points[0]))
+    arrow = VGroup()
+    gx, gy = node_gradients(xs, ys, zs)
+    grad = np.array([bilinear(xs, ys, gx, *points[0]), bilinear(xs, ys, gy, *points[0])])
+    if np.hypot(*grad) > 0:  # uphill along the surface, a short way
+        reach = ARROW_SHARE * max(x_range[1] - x_range[0], y_range[1] - y_range[0])
+        tip = np.array(points[0]) + reach * grad / np.hypot(*grad)
+        tip = (min(max(tip[0], x_range[0]), x_range[1]), min(max(tip[1], y_range[0]), y_range[1]))
+        line = Arrow(at(points[0]), at(tip), buff=0, color=WARNING, stroke_width=5,
+                     max_tip_length_to_length_ratio=0.3)
+        words = director.text("gradient (uphill)", 20, WARNING).next_to(line.get_end(), UP, 0.1)
+        arrow = VGroup(line, words)
+
+    pinned = [*hud, chips]
+    scene.add_fixed_in_frame_mobjects(*pinned)  # they do not turn with the camera
+    director.play(Create(axes), *(FadeIn(m) for m in pinned), run_time=0.9)
+    director.play(FadeIn(mesh), run_time=1.2)
+    if len(body.submobjects) > 2:
+        director.play(Create(body.submobjects[2]), run_time=0.8)
+    scene.add_fixed_orientation_mobjects(trail[0], ball, *arrow[1:])  # the line is 3D
+    director.play(FadeIn(ball), FadeIn(trail[0]), *(FadeIn(m) for m in arrow), run_time=0.6)
+    scene.wait(director.t(0.6))
+    for k in range(1, len(points)):
+        scene.add_fixed_orientation_mobjects(trail[k])
+        scene.bring_to_front(ball)  # the new trail dot stays under the ball
+        gone = [FadeOut(m) for m in arrow] if k == 1 else []
+        director.play(ball.animate.move_to(at(points[k])), FadeIn(trail[k]), *gone,
+                      run_time=STEP_TIME)
+        chips = _swap(scene, chips, _chips(director, k, losses[k], lr, theme.secondary))
+        director.step_pause(0.0)
+    last = len(points) - 1
+    if len(points) == 1 and len(arrow):
+        director.play(*(FadeOut(m) for m in arrow), run_time=0.4)
+    if diverged:
+        chips = _swap(scene, chips, _chips(director, last, losses[last], lr, WARNING))
+        ball.set_color(WARNING)
+        scene.add_fixed_in_frame_mobjects(note)
+        director.play(FadeIn(note), run_time=0.5)
+        hud.append(note)
+    else:
+        chips = _swap(scene, chips, _chips(director, last, losses[last], lr, theme.accent,
+                                           settled=True))
+    director.stage = VGroup(body, trail, ball, chips, *hud)
+    scene.wait(director.t(1.5))

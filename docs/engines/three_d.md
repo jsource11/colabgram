@@ -11,8 +11,8 @@ Every parameter is checked before rendering; errors name the scene and the param
 
 ## When the 3D path is taken
 
-A script takes the 3D path when at least one of its scenes is a 3D primitive (`surface`; the
-3D family also reserves `descent`, `solid`, `curve3d` and `vectors3d` for later releases).
+A script takes the 3D path when at least one of its scenes is a 3D primitive (`surface`,
+`descent`; the 3D family also reserves `solid`, `curve3d` and `vectors3d` for later releases).
 Then the whole video runs on `ColabgramScene3D`, a Manim `ThreeDScene` with the same Director:
 titles, transitions, voice, timing, `keep`, brand frame, progress bar, subtitles and every 2D
 primitive work as usual. 2D scenes in a 3D script are shown with the camera looking straight
@@ -25,12 +25,13 @@ The 3D camera draws in this order, whatever the camera angle:
 1. the backdrop (background style and its glow), behind everything;
 2. the axes of a 3D scene, so they never cover the surface;
 3. the 3D faces, sorted by depth (the far ones first);
-4. the flat overlays: contour lines, the HUD, 2D content, then the vignette and the grain.
+4. the flat overlays: contour lines, the descent ball, its trail and gradient arrow, the HUD,
+   2D content, then the vignette and the grain.
 
 ## What stays still
 
-The backdrop, the brand frame, the progress bar and the HUD of a 3D scene (the `label` formula
-and the `caption`) are fixed in the frame: they do not turn with the camera. The burned-in
+The backdrop, the brand frame, the progress bar and the HUD of a 3D scene (the `label` formula,
+the `caption` and the `descent` chips) are fixed in the frame: they do not turn with the camera. The burned-in
 subtitles are added after rendering and are not affected either. The turning content is fitted
 inside the stage area, between the HUD lines, for the scene's camera angle `phi`: the bound
 holds for every `theta` the orbit passes (each point's distance from the turning axis and its
@@ -101,3 +102,53 @@ scenes:
 ```
 
 Shorthand: `- surface: "x**2 + y**2"`.
+
+### `descent` (primary: `fn`)
+
+Gradient descent on a surface, step by step: a glowing ball starts at `start` and moves by
+x ← x − η ∇f(x) each step, leaving a dotted trail, while the chips `step k`, `loss L` (3
+significant digits) and `η = lr` update live at the bottom of the frame.
+
+| param | default | meaning |
+|---|---|---|
+| `fn` | required | the loss z as an expression in `x` and `y` (the same math as `surface`) |
+| `start` | far corner | [x, y] where the ball starts, inside the ranges; default the (x max, y max) corner at 80% of the way from the center (`[1.6, 1.6]` on the default ranges) |
+| `lr` | `0.1` | the learning rate η, a number > 0 |
+| `steps` | `20` | how many steps, a whole number from 1 to 60 |
+| `x_range` | `[-2, 2]` | [min, max] of x, as for `surface` |
+| `y_range` | `[-2, 2]` | [min, max] of y, as for `surface` |
+| `style` | `wireframe` | the surface: `wireframe` mesh lines, or `solid` translucent height-colored fill with contour lines |
+| `label` | none | LaTeX formula fixed at the top of the frame |
+| `caption` | none | short text fixed at the bottom of the frame (the chips sit just above it) |
+
+The surface is drawn exactly as `surface` draws it (same box, fit, axes and colors, mesh lines
+in `primary`). The path is computed when the script is checked, from the function sampled on a
+60 x 60 grid: heights are interpolated between the samples and the gradient comes from central
+differences on them, so nothing is evaluated while rendering and the same script always gives
+the same path. A step that would leave the ranges ends the run where it is, and so does a loss
+that grows 3 steps in a row: the run has diverged. Then the ball and the chips turn red
+(`#FF4D5E`, the fixed warning color: no theme role is red) and the note "η too big" appears.
+A run that keeps going until its last step shows its last loss as `loss ≈ L`.
+
+At the start a short red arrow, "gradient (uphill)", shows the direction of ∇f along the
+surface; it fades with the first step. The ball, its trail and the arrow are drawn over the
+surface faces (flat overlays placed at the projection of their point on the drawn surface, the
+ball and trail always facing the camera), so they never hide behind the translucent mesh. Each
+step takes 0.25 s (times `pace`); a scene's `step_hold` adds a pause after each step. The
+`camera` key works as for `surface`: by default the camera keeps a slow orbit, and
+`camera: { view: top }` shows the descent over the level curves.
+
+```yaml
+format: vertical
+scenes:
+  - title: "Descenso del gradiente"
+  - descent: { fn: "x**2 + 2*y**2", start: [1, 0.05], lr: 0.1, x_range: [-3, 3], y_range: [-3, 3],
+               label: "\\theta \\leftarrow \\theta - \\eta \\nabla L" }
+  - descent: { fn: "x**2 + 2*y**2", start: [1, 0.05], lr: 1.2, x_range: [-3, 3], y_range: [-3, 3],
+               caption: "η too big: it bounces out" }
+```
+
+The first run converges to the bottom of the bowl in 20 steps; the second one, with η = 1.2,
+overshoots further on every step and stops after 3 steps as diverged.
+
+Shorthand: `- descent: "x**2 + 2*y**2"`.
