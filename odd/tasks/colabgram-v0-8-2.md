@@ -27,7 +27,7 @@ Roadmap: 0.8.1 visual polish (done) -> 0.8.2 real 3D (this) -> 0.8.3 3D Physics 
 - T2 [S1, S2, S4] 3D path selection in render.py, `ColabgramScene3D`, `camera` scene key (validation, round-trip, Video API `.camera()`, catalog text), orbit + reset; test that 2D scripts keep the 2D class. Commit: dffa7b4.
 - T3 [S3] `safe_math` sample_grid / sample_curve with the same errors and limits; tests. Commit: d62688d.
 - T4 [S3, S6] `surface` primitive (wireframe|solid, contours, gradient fill, label, HUD); docs/engines/three_d.md; tests. Commit: 023c6c5.
-- T5 [S6] `descent` primitive (ball, trail, gradient arrow, live chips, divergence in red, optional top view); tests, docs. Commit: next (feat(three-d): descent ...).
+- T5 [S6] `descent` primitive (ball, trail, gradient arrow, live chips, divergence in red, optional top view); tests, docs. Commit: 6c21178.
 - T6 [S3] `solid` and `curve3d` primitives; tests, docs. Commit: -
 - T7 [S3] `vectors3d` (arrows + field); tests, docs. Commit: -
 - T8 [S1, S2] Differential 2D render check (main vs branch), vertical 3D showcase in the style of the references, README table/roadmap (0.8.2, Physics 3D to 0.8.3), version 0.8.2. Commit: -
