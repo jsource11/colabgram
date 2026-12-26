@@ -63,6 +63,18 @@ class SceneRef:
         """Carry this scene's stage into the next scene, which morphs it into its content."""
         return self._scene_key("keep", flag)
 
+    def camera(
+        self,
+        view: str | None = None,
+        phi: float | None = None,
+        theta: float | None = None,
+        orbit: bool | None = None,
+        zoom: float | None = None,
+    ) -> "SceneRef":
+        """Camera of a 3D scene: view iso|top|side|front, phi/theta in degrees, orbit, zoom."""
+        spec = {"view": view, "phi": phi, "theta": theta, "orbit": orbit, "zoom": zoom}
+        return self._scene_key("camera", {k: v for k, v in spec.items() if v is not None})
+
     def _scene_key(self, key: str, value: Any) -> "SceneRef":
         where = f"scene {self._index + 1} ({self.scene['type']})"
         check_scene_key(where, key, value)  # None fails here: the API has no "unset" call

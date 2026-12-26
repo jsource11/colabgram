@@ -88,8 +88,10 @@ def describe_top_level() -> str:
         "scenes": "required non-empty list; each item is '- <primitive>: {params}' or "
         "'- <primitive>: <primary value>', plus optional 'say: <narration>', "
         "'pace: <multiplier, 2 = twice as slow>', 'hold: <seconds still at the end>', "
-        "'step_hold: <seconds paused between steps, 0 = none>' and "
-        "'keep: true' (morphs into the next scene; only between equation, shape, plot and text)",
+        "'step_hold: <seconds paused between steps, 0 = none>', "
+        "'keep: true' (morphs into the next scene; only between equation, shape, plot and text) "
+        "and 'camera: {view: iso|top|side|front, phi, theta, orbit, zoom}' "
+        "(3D scenes only; phi and theta in degrees; default iso with a slow orbit)",
     }
     return "\n".join(f"- {key}: {keys[key]}" for key in TOP_LEVEL_KEYS)
 

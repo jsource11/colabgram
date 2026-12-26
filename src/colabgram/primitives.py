@@ -190,7 +190,7 @@ def _check_value(where: str, param: Param, value: Any) -> Any:
     raise AssertionError(param.kind)
 
 
-SCENE_KEYS = ("say", "pace", "hold", "step_hold", "keep")  # optional keys next to a scene's primitive
+SCENE_KEYS = ("say", "pace", "hold", "step_hold", "keep", "camera")  # optional keys next to a scene's primitive
 
 
 def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
@@ -198,8 +198,9 @@ def normalize_scene(index: int, raw: Any) -> dict[str, Any]:
 
     Besides its primitive, a scene may carry ``say`` (the voice-over spoken during it),
     ``pace`` (a multiplier of the script's pace), ``hold`` (seconds held at its end),
-    ``step_hold`` (seconds paused between the steps of a step primitive) and ``keep`` (its
-    stage morphs into the next scene's content).
+    ``step_hold`` (seconds paused between the steps of a step primitive), ``keep`` (its
+    stage morphs into the next scene's content) and ``camera`` (3D scenes only: view, angles,
+    zoom and orbit of the camera).
     """
     extras: dict[str, Any] = {}
     if isinstance(raw, dict) and any(key in raw for key in SCENE_KEYS):
@@ -257,6 +258,11 @@ def with_scene_keys(where: str, scene: dict[str, Any], extras: dict[str, Any]) -
     scene = {key: value for key, value in scene.items() if key not in SCENE_KEYS}
     for key in SCENE_KEYS:  # fixed order, so serialized scenes read the same every time
         if extras.get(key) is not None:  # a YAML null means "not set", as for say before
+            if key == "camera":
+                from .three_d.spec import is_3d, not_3d_message
+
+                if not is_3d(scene["type"]):
+                    raise ScriptError(f"{where}: {not_3d_message(scene['type'])}")
             value = check_scene_key(where, key, extras[key])
             if value is not None:
                 scene[key] = value
@@ -283,6 +289,13 @@ def check_scene_key(where: str, key: str, value: Any) -> Any:
         if not isinstance(value, bool):
             raise ScriptError(f"{where}: 'keep' must be true or false")
         return True if value else None
+    if key == "camera":  # whether the scene is 3D is checked by with_scene_keys
+        from .three_d.spec import check_camera
+
+        try:
+            return check_camera(value)
+        except ValueError as exc:
+            raise ScriptError(f"{where}: {exc}") from None
     raise KeyError(key)
 
 
@@ -316,6 +329,8 @@ EXTENSIONS = (
     "motion", "wave", "field", "box", "apparatus",
     # v0.6.0 effects; ``icons`` lives in ``icons_pkg`` (``icons.py`` is the line-icon set).
     "typo", "panels", "icons_pkg", "motionfx",
+    # v0.8.2: the 3D engine (its own render path, see ``three_d.scene``).
+    "three_d",
 )
 
 

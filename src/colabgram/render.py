@@ -64,6 +64,17 @@ class ColabgramScene(Scene):
         self.director.run(self.script["scenes"])
 
 
+def scene_class(script: dict[str, Any]) -> type[Scene]:
+    """The 3D scene class only when a scene is of the 3D family; else the 2D one, as before."""
+    from .three_d.spec import uses_3d
+
+    if not uses_3d(script["scenes"]):
+        return ColabgramScene
+    from .three_d.scene import ColabgramScene3D
+
+    return ColabgramScene3D
+
+
 def render_script(script: dict[str, Any], output: str | Path, quality: str) -> Path:
     target = Path(output).expanduser().resolve()
     if target.suffix.lower() != ".mp4":
@@ -107,7 +118,7 @@ def render_script(script: dict[str, Any], output: str | Path, quality: str) -> P
             "progress_bar": "none",
         }
         with tempconfig(settings):
-            scene = ColabgramScene(
+            scene = scene_class(script)(
                 script,
                 seconds,
                 on_scene=lambda i, item: progress.start(
