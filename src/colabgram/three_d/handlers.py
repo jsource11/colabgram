@@ -91,7 +91,8 @@ def colorscale(theme: Any) -> list[str]:
     return [theme.primary, theme.secondary, theme.accent]
 
 
-def _scale_color(colors: list[str], t: float) -> Any:
+def scale_color(colors: list[str], t: float) -> Any:
+    """The color at ``t`` in [0, 1] (clamped) along ``colors``, low -> high."""
     t = min(max(t, 0.0), 1.0) * (len(colors) - 1)
     i = min(int(t), len(colors) - 2)
     return interpolate_color(ManimColor(colors[i]), ManimColor(colors[i + 1]), t - i)
@@ -128,8 +129,57 @@ def _grid_point(axes: ThreeDAxes, xs: list[float], ys: list[float], zs: np.ndarr
     return point
 
 
-def _points(mob: Any) -> np.ndarray:
+def points_of(mob: Any) -> np.ndarray:
+    """Every point of ``mob`` and its family, stacked."""
     return np.vstack([m.points for m in mob.get_family() if m.has_points()])
+
+
+def hud_layout(director: Any, label: str | None, caption: str | None,
+               footer: tuple = ()) -> tuple[list, float, float]:
+    """The HUD of a 3D scene in place, not pinned yet: ``(hud, top, bottom)``. ``hud`` is the
+    ``label`` formula (top of the stage area) and the ``caption`` (bottom), each at most the
+    stage width; ``footer`` mobjects are stacked upward above the caption (they are placed,
+    not listed in ``hud``). ``top``/``bottom`` bound the room left for the turning content."""
+    theme = director.theme
+    top = director.stage_center[1] + director.max_h / 2
+    bottom = director.stage_center[1] - director.max_h / 2
+    hud = []
+    if label:
+        formula, _ = build_equation(label, theme.math, [], theme.math,
+                                    scale=LABEL_SCALE * director.text_scale)
+        if formula.width > director.max_w:
+            formula.scale_to_fit_width(director.max_w)
+        formula.move_to(UP * (top - formula.height / 2))
+        top = formula.get_bottom()[1] - HUD_GAP
+        hud.append(formula)
+    if caption:
+        note = director.text(caption, 26, theme.muted, width=56)
+        hud.append(note)
+    for mob in [*hud[len(hud) - bool(caption):], *footer]:  # caption, then footer, upward
+        if mob.width > director.max_w:
+            mob.scale_to_fit_width(director.max_w)
+        mob.move_to(UP * (bottom + mob.height / 2))
+        bottom = mob.get_top()[1] + HUD_GAP
+    return hud, top, bottom
+
+
+def fit_to_room(director: Any, body: Any, top: float, bottom: float, margin: float = 0.0,
+                extra: np.ndarray | None = None,
+                side_margin: float | None = None) -> tuple[np.ndarray, float, float]:
+    """Center ``body`` and fit it for every theta of the orbit at the camera's phi (the
+    angle enter_scene set: the orbit only turns theta) inside [bottom, top] and the stage
+    width, keeping ``margin`` free above and below (``side_margin`` at the sides; default
+    ``margin``). ``extra`` points count as if they moved with ``body``. Returns
+    ``(shift, scale, lift)``: a point ``p`` of the unfitted body is now at
+    ``scale * (p + shift) + lift * OUT``."""
+    side = margin if side_margin is None else side_margin
+    shift = ORIGIN - body.get_center()
+    body.shift(shift)
+    pts = points_of(body) if extra is None else np.vstack([points_of(body), extra + shift])
+    scale, lift = orbit_fit(pts, director.scene.camera.get_phi(), top - margin,
+                            bottom + margin, director.max_w / 2 - side)
+    body.scale(scale, about_point=ORIGIN).shift(OUT * lift)
+    return shift, scale, lift
 
 
 def surface_stage(director: Any, fn: str, x_range: list[float], y_range: list[float],
@@ -140,7 +190,7 @@ def surface_stage(director: Any, fn: str, x_range: list[float], y_range: list[fl
     plus the contour lines; ``hud`` the ``label`` (top) and ``caption`` (bottom) in place,
     not pinned yet. ``footer`` mobjects are stacked upward above the caption, and ``margin``
     is kept free around the turning content (e.g. for a ball drawn on it)."""
-    theme, scene = director.theme, director.scene
+    theme = director.theme
     try:
         xs, ys, grid = sample_grid(fn, x_range, y_range, GRID)  # the grid the check validated
     except ExpressionError as exc:
@@ -169,7 +219,7 @@ def surface_stage(director: Any, fn: str, x_range: list[float], y_range: list[fl
         for face in mesh.list_of_faces:
             i, j = face.u_index, face.v_index
             mean = (zs[i, j] + zs[i + 1, j] + zs[i, j + 1] + zs[i + 1, j + 1]) / 4
-            face.set_fill(_scale_color(colors, (mean - lo) / span), opacity=FILL_OPACITY)
+            face.set_fill(scale_color(colors, (mean - lo) / span), opacity=FILL_OPACITY)
         mesh.set_stroke(stroke, width=0.6, opacity=0.6)
     body = VGroup(axes, mesh)
     if contours and np.ptp(zs) > 0:
@@ -186,30 +236,8 @@ def surface_stage(director: Any, fn: str, x_range: list[float], y_range: list[fl
         body.add(levels)
 
     # The HUD, fixed in frame at the edges of the stage area; the turning content between.
-    top = director.stage_center[1] + director.max_h / 2
-    bottom = director.stage_center[1] - director.max_h / 2
-    hud = []
-    if label:
-        formula, _ = build_equation(label, theme.math, [], theme.math,
-                                    scale=LABEL_SCALE * director.text_scale)
-        if formula.width > director.max_w:
-            formula.scale_to_fit_width(director.max_w)
-        formula.move_to(UP * (top - formula.height / 2))
-        top = formula.get_bottom()[1] - HUD_GAP
-        hud.append(formula)
-    if caption:
-        note = director.text(caption, 26, theme.muted, width=56)
-        hud.append(note)
-    for mob in [*hud[len(hud) - bool(caption):], *footer]:  # caption, then footer, upward
-        if mob.width > director.max_w:
-            mob.scale_to_fit_width(director.max_w)
-        mob.move_to(UP * (bottom + mob.height / 2))
-        bottom = mob.get_top()[1] + HUD_GAP
-    # Rotation-proof fit for the angle enter_scene set: the orbit only turns theta.
-    body.move_to(ORIGIN)
-    scale, lift = orbit_fit(_points(body), scene.camera.get_phi(), top - margin,
-                            bottom + margin, director.max_w / 2 - margin)
-    body.scale(scale, about_point=ORIGIN).shift(OUT * lift)
+    hud, top, bottom = hud_layout(director, label, caption, footer)
+    fit_to_room(director, body, top, bottom, margin)
     return body, axes, mesh, hud, (xs, ys, zs)
 
 
@@ -252,7 +280,8 @@ def _chips(director: Any, step: int, loss: float, lr: float, color: str,
     return row
 
 
-def _ball(color: str) -> VGroup:
+def glow_ball(color: str) -> VGroup:
+    """A glowing dot: a translucent ``HALO`` disc around a ``BALL`` dot."""
     halo = Dot(radius=HALO, color=color, fill_opacity=0.28)
     return VGroup(halo, Dot(radius=BALL, color=color))
 
@@ -289,7 +318,7 @@ def descent(director: Any, fn: str, start: list[float] | None, lr: float, steps:
 
     trail = VGroup(*(Dot(at(p), radius=TRAIL, color=theme.accent, fill_opacity=0.8)
                      for p in points))
-    ball = _ball(theme.accent).move_to(at(points[0]))
+    ball = glow_ball(theme.accent).move_to(at(points[0]))
     arrow = VGroup()
     gx, gy = node_gradients(xs, ys, zs)
     grad = np.array([bilinear(xs, ys, gx, *points[0]), bilinear(xs, ys, gy, *points[0])])
