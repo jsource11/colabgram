@@ -30,7 +30,7 @@ Roadmap: 0.8.1 visual polish (done) -> 0.8.2 real 3D (this) -> 0.8.3 3D Physics 
 - T5 [S6] `descent` primitive (ball, trail, gradient arrow, live chips, divergence in red, optional top view); tests, docs. Commit: 6c21178.
 - T6 [S3] `solid` and `curve3d` primitives; tests, docs. Commit: c59d2e5 (with the shared HUD/fit helpers).
 - T7 [S3] `vectors3d` (arrows + field); tests, docs. Commit: 406027b.
-- T8 [S1, S2] Differential 2D render check (main vs branch), vertical 3D showcase in the style of the references, README table/roadmap (0.8.2, Physics 3D to 0.8.3), version 0.8.2. Commit: next (chore(release): v0.8.2 ...).
+- T8 [S1, S2] Differential 2D render check (main vs branch), vertical 3D showcase in the style of the references, README table/roadmap (0.8.2, Physics 3D to 0.8.3), version 0.8.2. Commit: 9e09b8b.
 
 ## Log
 
