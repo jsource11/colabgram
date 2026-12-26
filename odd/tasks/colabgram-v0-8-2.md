@@ -29,7 +29,7 @@ Roadmap: 0.8.1 visual polish (done) -> 0.8.2 real 3D (this) -> 0.8.3 3D Physics 
 - T4 [S3, S6] `surface` primitive (wireframe|solid, contours, gradient fill, label, HUD); docs/engines/three_d.md; tests. Commit: 023c6c5.
 - T5 [S6] `descent` primitive (ball, trail, gradient arrow, live chips, divergence in red, optional top view); tests, docs. Commit: 6c21178.
 - T6 [S3] `solid` and `curve3d` primitives; tests, docs. Commit: c59d2e5 (with the shared HUD/fit helpers).
-- T7 [S3] `vectors3d` (arrows + field); tests, docs. Commit: next (feat(three-d): vectors3d ...).
+- T7 [S3] `vectors3d` (arrows + field); tests, docs. Commit: 406027b.
 - T8 [S1, S2] Differential 2D render check (main vs branch), vertical 3D showcase in the style of the references, README table/roadmap (0.8.2, Physics 3D to 0.8.3), version 0.8.2. Commit: -
 
 ## Log
