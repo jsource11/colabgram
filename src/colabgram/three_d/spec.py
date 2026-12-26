@@ -261,3 +261,10 @@ def descent_run(fn: str, x_range: list[float], y_range: list[float], start: list
     """The path of a ``descent`` scene, on the ``PATH_GRID`` samples its check validated."""
     xs, ys, zs = sample_grid(fn, x_range, y_range, PATH_GRID)
     return descent_path(xs, ys, zs, start or default_start(x_range, y_range), lr, steps)
+
+
+# T6/T7 families live in their own modules so they can grow independently.
+from .solids_spec import PRIMITIVES as _SOLIDS  # noqa: E402
+from .vectors_spec import PRIMITIVES as _VECTORS  # noqa: E402
+
+PRIMITIVES += _SOLIDS + _VECTORS

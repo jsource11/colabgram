@@ -333,3 +333,6 @@ def descent(director: Any, fn: str, start: list[float] | None, lr: float, steps:
                                            settled=True))
     director.stage = VGroup(body, trail, ball, chips, *hud)
     scene.wait(director.t(1.5))
+
+
+from . import solids_handlers, vectors_handlers  # noqa: E402,F401  (register their @handler)
