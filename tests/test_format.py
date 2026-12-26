@@ -268,7 +268,7 @@ def test_stage_area_is_the_whole_frame_after_the_title(tmp_path, fmt):
 # and (-5.021, 5.021, -2.106, 1.006).
 LANDSCAPE_BOXES = [
     (-4.945, 4.945, -1.307, 1.307),  # bullets
-    (-5.049, 5.364, -2.635, 2.993),  # plot
+    (-5.049, 5.364, -2.635, 2.635),  # plot: its label sits inside the axes (v0.8.1)
     (-5.715, 5.617, -2.892, 3.292),  # network
     (-6.761, 6.761, -1.942, 1.942),  # equation
     (-5.021, 5.021, -1.556, 1.556),  # text

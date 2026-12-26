@@ -21,8 +21,8 @@ No YAML contract changes: every script keeps validating; only the look and the t
 ## Tasks
 
 - T1 [S1, S1a] `Theme.math` per theme + palette, formula call sites; tests (color per theme, formula != text color), docs/style.md. Commit: b09cf54.
-- T2 [S2] Transition breath: named exit/breath constants scaled by pace, `VOICE_GAP`, title + stage residue, update test_transitions/test_keep; docs. Commit: next (feat(director): ...breath).
-- T3 [S3] Plot label in a free region, `math` color, backing plate; axes names/curve names overlap check; tests (label does not intersect the curve). Commit: -
+- T2 [S2] Transition breath: named exit/breath constants scaled by pace, `VOICE_GAP`, title + stage residue, update test_transitions/test_keep; docs. Commit: 5f1b8d9.
+- T3 [S3] Plot label in a free region, `math` color, backing plate; tests (label does not intersect the curve). Commit: next (feat(plot): ...).
 - T4 [S1-S3] Visual check: re-render examples/backprop_llm.yaml and affected showcases (draft, one job at a time), compare 0:52 and the cuts at ~1:02 and ~1:13 against the 0.8.0 render; full fast suite. Commit: -
 - T5 [S4] Version 0.8.1, README roadmap (0.8.1 polish, 0.8.2 3D), add examples/backprop_llm.yaml as the showcase. Commit: -
 
@@ -35,3 +35,4 @@ No YAML contract changes: every script keeps validating; only the look and the t
 - L5 T1: named formula sizes dropped (no spec asks for them). Math colors: aurora #7dd3fc, synth #c4b5fd, ink #5b21b6, neon #fde047, cyber #c084fc, candy #2563eb, fruit #a5b4fc. 12 modules switched the formula body from `theme.text` to `theme.math`; RED 11 failed -> GREEN test_style 53 passed.
 - L6 T1 full fast suite 4527 passed on b09cf54; assess medium, review not due (under_budget).
 - L7 T2: STAGE_EXIT 1.1, TITLE_EXIT 0.7, SCENE_BREATH 0.4 (paced), VOICE_GAP 0.7; no breath after the last scene (the closing wait already holds; `breathe=False` on the final clear_stage/retire_title). `dissolve` left as is: the frames showed its letters were already gone, the problem was the missing pause. Tests pinning the old times updated (test_keep exit 0.9->1.1, test_timing gap 6.35->6.7); clear_stage wrappers in test_format/geometry/grid forward their arguments. Full fast suite 4531 passed.
+- L8 T3: label in the math color, moved to the inner corner of the axes farthest from the sampled curve (LABEL_INSET 0.2); when every corner is taken (x**2) it goes above the plot and plot + label refit into the stage. Backing plate dropped (color + free corner solve S3). axes_* names not changed (no reported overlap). test_format landscape pin: plot box top 2.993 -> 2.635 (label now inside the axes). Full fast suite 4533 passed + test_format 45 passed after the pin.

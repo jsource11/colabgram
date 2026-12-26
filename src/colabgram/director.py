@@ -12,12 +12,17 @@ import textwrap
 from html import escape
 from typing import Any, Callable
 
+import numpy as np
 from manim import (
     BOLD,
+    DL,
     DOWN,
+    DR,
     LEFT,
     RIGHT,
     UP,
+    UL,
+    UR,
     AnimationGroup,
     Axes,
     Circle,
@@ -70,6 +75,29 @@ def wrap_width(width: int, frame_width: float) -> int:
     if frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
         return width
     return max(1, round(width * frame_width / LANDSCAPE_FRAME_WIDTH))
+
+
+LABEL_INSET = 0.2  # a plot label's distance inside the plot area's corner
+
+
+def _clear_corner(label: Mobject, area: Mobject, curve: np.ndarray) -> bool:
+    """Move ``label`` to the inner corner of ``area`` farthest from the ``curve`` points,
+    or above ``area`` when the curve comes close to every corner (then True: the caller refits)."""
+    pts = curve[:, :2]
+    best, best_gap = None, -1.0
+    for corner in (UR, UL, DR, DL):  # ties keep the first: top right reads first
+        label.move_to(area.get_corner(corner) - corner * (LABEL_INSET + np.array([label.width, label.height, 0]) / 2))
+        (x0, y0), (x1, y1) = label.get_corner(DL)[:2], label.get_corner(UR)[:2]
+        dx = np.maximum(np.maximum(x0 - pts[:, 0], pts[:, 0] - x1), 0)
+        dy = np.maximum(np.maximum(y0 - pts[:, 1], pts[:, 1] - y1), 0)
+        gap = float(np.hypot(dx, dy).min())
+        if gap > best_gap:
+            best, best_gap = label.get_center(), gap
+    label.move_to(best)
+    if best_gap >= LABEL_INSET:
+        return False
+    label.next_to(area, UP, buff=LABEL_INSET).align_to(area, RIGHT)  # every corner is taken
+    return True
 
 
 class Director:
@@ -433,10 +461,11 @@ class Director:
         glow = style.halo(graph, stroke) if self.theme.glow else VGroup()
         stage = VGroup(axes, glow, graph)
         if label:
-            text, _ = build_equation(label, stroke, [], stroke, scale=0.8)
-            text.next_to(graph.get_end(), UP + LEFT, buff=0.2)
-            text.shift(DOWN * max(0.0, text.get_top()[1] - (self.stage_center[1] + self.max_h / 2)))
+            text, _ = build_equation(label, self.theme.math, [], self.theme.math, scale=0.8)
+            above = _clear_corner(text, axes, graph.points)
             stage.add(text)
+            if above:  # plot + label shrink together into the stage
+                self.fit(stage)
 
         if not self.morph_kept(stage):
             axes_in = style.materialize(axes, run_time=self.t(0.9))

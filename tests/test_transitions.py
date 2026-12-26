@@ -243,3 +243,30 @@ def test_a_spoken_scene_holds_its_voice_plus_a_longer_gap(layout_director, monke
     d.voice_seconds = [20.0]
     d.run(script["scenes"])
     assert ("wait", 20.7) in events  # the fake clock stays at 0: voice + 0.7 s gap
+
+
+# -- v0.8.1 S3: the plot label stands apart from its curve ---------------------------------------
+@pytest.mark.parametrize("fn,rng", [("-log(x)", [0.05, 1]), ("x**2", [-2, 2]), ("sin(x)", [-3, 3])])
+def test_plot_label_sits_clear_of_the_curve_in_the_math_color(fn, rng, layout_director):
+    import numpy as np
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+    from colabgram.themes import THEMES
+
+    script = normalize_script({
+        "background": "plain", "scenes": [{"plot": {"fn": fn, "range": rng, "label": "L(p) = -\\log p"}}],
+    })
+    with tempconfig(frame_settings("landscape", "draft")):
+        d = layout_director(script)
+        d._plot(**script["scenes"][0]["params"])
+        _axes, _glow, graph, label, _comet = d.stage
+        curve = graph.points[:, :2]
+        (x0, y0), (x1, y1) = label.get_corner(np.array([-1, -1, 0]))[:2], label.get_corner(np.array([1, 1, 0]))[:2]
+        dx = np.maximum(np.maximum(x0 - curve[:, 0], curve[:, 0] - x1), 0)
+        dy = np.maximum(np.maximum(y0 - curve[:, 1], curve[:, 1] - y1), 0)
+        assert np.hypot(dx, dy).min() >= 0.15  # no point of the curve under or touching the label
+        fills = {m.get_fill_color().to_hex().lower() for m in label.family_members_with_points()}
+        assert fills == {THEMES["aurora"].math.lower()}
+        frame_top = d.stage_center[1] + d.max_h / 2
+        assert y1 <= frame_top + 1e-6
