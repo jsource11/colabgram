@@ -28,6 +28,11 @@ class Theme:
     font: str = ""  # empty: let Pango pick the system default
     mono_font: str = ""  # chrome/mono font (brand frame, effects); empty: none
     default_background: str = ""  # style when the script sets no background; empty: global
+    math: str = ""  # formula body, distinct from text and accent; empty: the text color
+
+    def __post_init__(self) -> None:
+        if not self.math:
+            object.__setattr__(self, "math", self.text)
 
 
 # Color roles a script ``palette`` may override (everything except glow/font).
@@ -35,6 +40,7 @@ PALETTE_ROLES = (
     "background",
     "background_light",
     "text",
+    "math",
     "primary",
     "secondary",
     "accent",
@@ -55,6 +61,7 @@ THEMES: dict[str, Theme] = {
         accent="#fbbf24",
         muted="#475569",
         card="#111a33",
+        math="#7dd3fc",
         glow=True,
         font="Noto Sans",
     ),
@@ -69,6 +76,7 @@ THEMES: dict[str, Theme] = {
         accent="#ff9f1c",
         muted="#6b4a7a",
         card="#2a0f3a",
+        math="#c4b5fd",
         glow=True,
         font="Nimbus Sans",
     ),
@@ -83,6 +91,7 @@ THEMES: dict[str, Theme] = {
         accent="#e4572e",
         muted="#a8a29e",
         card="#ffffff",
+        math="#5b21b6",
         glow=False,
         font="URW Bookman",
     ),
@@ -97,6 +106,7 @@ THEMES: dict[str, Theme] = {
         accent="#00f0ff",
         muted="#5b4a78",
         card="#140a24",
+        math="#fde047",
         glow=True,
         font="Space Grotesk",
     ),
@@ -111,6 +121,7 @@ THEMES: dict[str, Theme] = {
         accent="#ff003c",
         muted="#3d5a73",
         card="#06192e",
+        math="#c084fc",
         glow=True,
         font="JetBrains Mono",
     ),
@@ -125,6 +136,7 @@ THEMES: dict[str, Theme] = {
         accent="#00c2a8",
         muted="#c9a7d6",
         card="#ffffff",
+        math="#2563eb",
         glow=False,
         font="Poppins",
     ),
@@ -139,6 +151,7 @@ THEMES: dict[str, Theme] = {
         accent="#e07a5f",
         muted="#8a909c",
         card="#0f1117",
+        math="#a5b4fc",
         glow=True,
         font="Poppins",
         mono_font="JetBrains Mono",

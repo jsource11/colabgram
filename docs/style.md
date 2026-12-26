@@ -49,6 +49,7 @@ the theme color. Valid roles:
 | `background` | camera background color |
 | `background_light` | light behind the stage (radial light, gradient end) |
 | `text` | all body text |
+| `math` | formula bodies (equations, morphs, formula labels), so they stand apart from text |
 | `primary` | main strokes, plots, network nodes |
 | `secondary` | second series, edges, gradients |
 | `accent` | highlights, spotlights, counters |
@@ -107,6 +108,10 @@ When the next scene starts, the content on stage leaves with the script's `trans
 | `fade` | the whole stage eases back to 95% and fades out together |
 | `particles` | the content breaks into glowing particles that drift apart and fade |
 | `dissolve_particles` | each element drifts up and fades while shedding glowing particles (dissolve + particles) |
+
+Every exit takes 1.1 s and is followed by a 0.4 s breath of empty stage before the next scene
+enters (both times the effective `pace`), so the old content is gone before the new one appears.
+A `keep: true` stage skips both: it morphs straight into the next scene.
 
 Error: `unknown transition 'x'; valid: sweep, dissolve, fade, particles, dissolve_particles`.
 Examples: [`examples/transitions_dissolve.yaml`](../examples/transitions_dissolve.yaml),

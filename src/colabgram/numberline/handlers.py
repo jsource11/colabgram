@@ -191,7 +191,7 @@ def numberline(
     if hops and equation:
         texts = [str(start)] + [hop_equation(start, s - start) for s in stops[1:]]
         for tex in texts:
-            eq, _ = build_equation(tex, theme.text, [], theme.accent, scale=1.3)
+            eq, _ = build_equation(tex, theme.math, [], theme.accent, scale=1.3)
             eqs.append(eq.move_to(UP * (top + 0.4 + eq.height / 2)))
     cap = d.text(caption, 30, theme.muted, width=56) if caption else None
     if cap:
@@ -290,7 +290,7 @@ def numberline_dots(d: Any, groups: list[int], caption: str | None) -> None:
         n += size
     top = max(m.get_top()[1] for m in numerals)
     for i in range(len(groups)):
-        eq, _ = build_equation(sum_equation(groups[: i + 1]), theme.text, [], theme.accent, scale=1.3)
+        eq, _ = build_equation(sum_equation(groups[: i + 1]), theme.math, [], theme.accent, scale=1.3)
         sums.append(eq.move_to(UP * (top + 0.45 + eq.height / 2)))
     cap = d.text(caption, 30, theme.muted, width=56) if caption else None
     if cap:
@@ -399,7 +399,7 @@ def numberline_chain(
     tex = r"\frac{\Delta y}{\Delta x} \approx " + r" \times ".join(ratios)
     if len(ratios) > 1:
         tex += f" = {deltas[-1] / deltas[0]:.2f}"
-    result, _ = build_equation(tex, theme.text, [], theme.accent, scale=1.1)
+    result, _ = build_equation(tex, theme.math, [], theme.accent, scale=1.1)
     if result.width > RESULT_SHARE * length:
         result.scale_to_fit_width(RESULT_SHARE * length)
     cap = (d.text(caption, CHAIN_CAPTION_SIZE, theme.muted, width=30 if wide else 40)

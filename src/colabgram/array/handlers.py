@@ -642,7 +642,7 @@ def array_hash(d: Any, items: dict[str, Any], buckets: int, lookup: str | None, 
 
     keys = list(items) + ([lookup] if lookup else [])
     key_slot = _holder([node("x", theme.primary)])
-    eq_slot = _holder([build_equation(hash_tex(k, buckets), theme.text, [], theme.text, scale=EQ_SCALE)[0]
+    eq_slot = _holder([build_equation(hash_tex(k, buckets), theme.math, [], theme.math, scale=EQ_SCALE)[0]
                        for k in keys])
     notes = []
     for key in items:
@@ -671,7 +671,7 @@ def array_hash(d: Any, items: dict[str, Any], buckets: int, lookup: str | None, 
 
     def explain(key: str, text: str, color: str, extra: list) -> None:
         nonlocal eq, note
-        new_eq = board.equation(d, hash_tex(key, buckets), theme.text).move_to(eq_slot)
+        new_eq = board.equation(d, hash_tex(key, buckets), theme.math).move_to(eq_slot)
         new_note = board.text(d, text, READOUT_SIZE, color).move_to(note_slot)
         if eq is None:
             eq, note = new_eq, new_note

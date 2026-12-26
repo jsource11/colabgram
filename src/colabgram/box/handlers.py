@@ -89,7 +89,7 @@ def _relabel(d: Any, mob: Mobject, value: str, color: str, scale: float) -> None
 
 
 def _math(d: Any, tex: str, scale: float) -> Mobject:
-    eq, _ = build_equation(tex, d.theme.text, [], d.theme.accent, scale=LINE_SCALE * scale)
+    eq, _ = build_equation(tex, d.theme.math, [], d.theme.accent, scale=LINE_SCALE * scale)
     eq.box_tex = tex
     return _mark(eq, label=True)
 

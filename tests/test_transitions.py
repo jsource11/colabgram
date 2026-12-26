@@ -172,3 +172,101 @@ def test_transition_example_shows_title_equation_and_plot_narrated(name):
     types = [scene["type"] for scene in script["scenes"]]
     assert {"title", "equation", "plot"} <= set(types) and 3 <= len(types) <= 4
     assert all(scene.get("say") for scene in script["scenes"])
+
+
+# -- v0.8.1 S2: calmer scene changes ------------------------------------------------------------
+def _timeline(layout_director, monkeypatch, script):
+    """Run ``script`` and log ("exit"), ("play", run_time) and ("wait", seconds) in order."""
+    from manim import tempconfig
+
+    from colabgram import style
+    from colabgram.render import frame_settings
+
+    events = []
+    original = style.stage_exit
+
+    def spy(kind, mob, theme):
+        events.append(("exit",))
+        return original(kind, mob, theme)
+
+    monkeypatch.setattr(style, "stage_exit", spy)
+    with tempconfig(frame_settings("landscape", "draft")):
+        d = layout_director(script)
+        play = d.play
+
+        def logged_play(*anims, run_time=None):
+            events.append(("play", run_time))
+            play(*anims, run_time=run_time)
+
+        d.play = logged_play
+        d.scene.wait = lambda seconds=1.0, *a, **k: events.append(("wait", round(seconds, 6)))
+        return d, events
+
+
+def test_a_scene_leaves_slower_and_the_next_waits_a_breath(layout_director, monkeypatch):
+    script = normalize_script({
+        "pace": 2, "background": "plain",
+        "scenes": [{"equation": "a^2 + b^2 = c^2"}, {"plot": "x**2"}],
+    })
+    d, events = _timeline(layout_director, monkeypatch, script)
+    d.run(script["scenes"])
+    exit_at = events.index(("exit",))
+    assert events[exit_at + 1] == ("play", 1.1)  # paced by Director.play: 2.2 s at pace 2
+    assert events[exit_at + 2] == ("wait", 0.8)  # 0.4 s breath, paced, before the plot enters
+
+
+def test_a_title_leaving_alone_also_gets_the_breath(layout_director, monkeypatch):
+    script = normalize_script({
+        "background": "plain", "scenes": [{"title": "Hola"}, {"equation": "x"}],
+    })
+    d, events = _timeline(layout_director, monkeypatch, script)
+    d.run(script["scenes"])
+    title_out = events.index(("play", 0.7))
+    assert events[title_out + 1] == ("wait", 0.4)
+
+
+def test_a_kept_stage_morphs_with_no_exit_and_no_breath(layout_director, monkeypatch):
+    script = normalize_script({
+        "background": "plain",
+        "scenes": [{"equation": "a^2", "keep": True}, {"equation": "c^2"}],
+    })
+    d, events = _timeline(layout_director, monkeypatch, script)
+    d.run(script["scenes"])
+    first_end = events.index(("play", 1.2))  # the keep morph
+    assert ("exit",) not in events[:first_end]
+    assert ("wait", 0.4) not in events[:first_end]
+
+
+def test_a_spoken_scene_holds_its_voice_plus_a_longer_gap(layout_director, monkeypatch):
+    script = normalize_script({"background": "plain", "scenes": [{"equation": "x", "say": "hola"}]})
+    d, events = _timeline(layout_director, monkeypatch, script)
+    d.voice_seconds = [20.0]
+    d.run(script["scenes"])
+    assert ("wait", 20.7) in events  # the fake clock stays at 0: voice + 0.7 s gap
+
+
+# -- v0.8.1 S3: the plot label stands apart from its curve ---------------------------------------
+@pytest.mark.parametrize("fn,rng", [("-log(x)", [0.05, 1]), ("x**2", [-2, 2]), ("sin(x)", [-3, 3])])
+def test_plot_label_sits_clear_of_the_curve_in_the_math_color(fn, rng, layout_director):
+    import numpy as np
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+    from colabgram.themes import THEMES
+
+    script = normalize_script({
+        "background": "plain", "scenes": [{"plot": {"fn": fn, "range": rng, "label": "L(p) = -\\log p"}}],
+    })
+    with tempconfig(frame_settings("landscape", "draft")):
+        d = layout_director(script)
+        d._plot(**script["scenes"][0]["params"])
+        _axes, _glow, graph, label, _comet = d.stage
+        curve = graph.points[:, :2]
+        (x0, y0), (x1, y1) = label.get_corner(np.array([-1, -1, 0]))[:2], label.get_corner(np.array([1, 1, 0]))[:2]
+        dx = np.maximum(np.maximum(x0 - curve[:, 0], curve[:, 0] - x1), 0)
+        dy = np.maximum(np.maximum(y0 - curve[:, 1], curve[:, 1] - y1), 0)
+        assert np.hypot(dx, dy).min() >= 0.15  # no point of the curve under or touching the label
+        fills = {m.get_fill_color().to_hex().lower() for m in label.family_members_with_points()}
+        assert fills == {THEMES["aurora"].math.lower()}
+        frame_top = d.stage_center[1] + d.max_h / 2
+        assert y1 <= frame_top + 1e-6

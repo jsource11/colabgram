@@ -300,10 +300,10 @@ def _stages(script: dict, fmt: str, media_dir: Path) -> tuple[list, tuple]:
         d = Director(_LayoutScene(), normalized)
         original = d.clear_stage
 
-        def clear_stage():
+        def clear_stage(*args, **kwargs):
             if d.stage is not None:
                 stages.append(d.stage.copy())  # before the exit sweep moves it
-            original()
+            original(*args, **kwargs)
 
         d.clear_stage = clear_stage
         d.run(normalized["scenes"])

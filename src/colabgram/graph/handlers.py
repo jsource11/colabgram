@@ -594,7 +594,7 @@ def graph_astar(d: Any, rows: int, cols: int, walls: list[list[int]], start: lis
             if cell != t:
                 fvals.append((cell, _text(d, str(g + h)).move_to(cells[cell])))
     texts = astar_texts(params)
-    eqs = [build_equation(tex, theme.text, [], theme.accent, scale=0.75)[0] for tex in texts]
+    eqs = [build_equation(tex, theme.math, [], theme.accent, scale=0.75)[0] for tex in texts]
     holder = _slot(max(e.width for e in eqs[1:]), max(e.height for e in eqs[1:]))
     legend = VGroup(*[_chip(d, label, color) for label, color in
                       (("frontera", theme.primary), ("visitada", theme.secondary),

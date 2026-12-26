@@ -12,12 +12,17 @@ import textwrap
 from html import escape
 from typing import Any, Callable
 
+import numpy as np
 from manim import (
     BOLD,
+    DL,
     DOWN,
+    DR,
     LEFT,
     RIGHT,
     UP,
+    UL,
+    UR,
     AnimationGroup,
     Axes,
     Circle,
@@ -46,7 +51,10 @@ from .themes import DEFAULT_BACKGROUND, resolve_theme
 from .voice.subtitles import burn_band
 
 FONT_SIZES = {"small": 28, "medium": 34, "large": 44}
-VOICE_GAP = 0.35  # seconds of silence after a scene's voice before the next scene
+VOICE_GAP = 0.7  # seconds of silence after a scene's voice before the next scene
+STAGE_EXIT = 1.1  # seconds at pace 1 the stage takes to leave
+TITLE_EXIT = 0.7  # seconds at pace 1 a title takes to evaporate
+SCENE_BREATH = 0.4  # seconds at pace 1 of empty stage between an exit and the next entrance
 LANDSCAPE_FRAME_WIDTH = 8 * 16 / 9  # scene units across a 16:9 frame
 TITLE_GAP = 0.6  # between a title and the stage fit area: the glass card's margin + air
 CARD_MARGIN = 0.45  # a glass card reaches this far outside the stage fit area
@@ -67,6 +75,29 @@ def wrap_width(width: int, frame_width: float) -> int:
     if frame_width >= LANDSCAPE_FRAME_WIDTH - 1e-6:
         return width
     return max(1, round(width * frame_width / LANDSCAPE_FRAME_WIDTH))
+
+
+LABEL_INSET = 0.2  # a plot label's distance inside the plot area's corner
+
+
+def _clear_corner(label: Mobject, area: Mobject, curve: np.ndarray) -> bool:
+    """Move ``label`` to the inner corner of ``area`` farthest from the ``curve`` points,
+    or above ``area`` when the curve comes close to every corner (then True: the caller refits)."""
+    pts = curve[:, :2]
+    best, best_gap = None, -1.0
+    for corner in (UR, UL, DR, DL):  # ties keep the first: top right reads first
+        label.move_to(area.get_corner(corner) - corner * (LABEL_INSET + np.array([label.width, label.height, 0]) / 2))
+        (x0, y0), (x1, y1) = label.get_corner(DL)[:2], label.get_corner(UR)[:2]
+        dx = np.maximum(np.maximum(x0 - pts[:, 0], pts[:, 0] - x1), 0)
+        dy = np.maximum(np.maximum(y0 - pts[:, 1], pts[:, 1] - y1), 0)
+        gap = float(np.hypot(dx, dy).min())
+        if gap > best_gap:
+            best, best_gap = label.get_center(), gap
+    label.move_to(best)
+    if best_gap >= LABEL_INSET:
+        return False
+    label.next_to(area, UP, buff=LABEL_INSET).align_to(area, RIGHT)  # every corner is taken
+    return True
 
 
 class Director:
@@ -203,20 +234,24 @@ class Director:
     def _remove(self, mob: Mobject) -> None:
         self.scene.remove(*mob.get_family())
 
-    def clear_stage(self) -> None:
+    def clear_stage(self, breathe: bool = True) -> None:
         if self.stage is not None and self.carry:  # keep: it stays until the new content morphs it
             self.kept, self.stage, self.carry = self.stage, None, False
         if self.stage is not None:
-            self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=0.9)
+            self.play(*style.stage_exit(self.transition, self.stage, self.theme), run_time=STAGE_EXIT)
             self._remove(self.stage)
             self.stage = None
+            if breathe:  # the old content is gone before the new one enters
+                self.scene.wait(self.t(SCENE_BREATH))
 
-    def retire_title(self) -> None:
+    def retire_title(self, breathe: bool = True) -> None:
         """The title evaporates and the stage takes the whole frame again."""
         if self.title is not None:
-            self.play(style.dissolve(self.title), run_time=0.7)
+            self.play(style.dissolve(self.title), run_time=TITLE_EXIT)
             self._remove(self.title)
             self.title = None
+            if breathe and self.stage is None:  # nothing else leaves: breathe here, else clear_stage does
+                self.scene.wait(self.t(SCENE_BREATH))
         self._stage_area(self.stage_top)
 
     def show_on_card(self, content: Mobject, run_time: float = 1.2) -> None:
@@ -288,8 +323,8 @@ class Director:
                 if remaining > 1 / config.frame_rate:
                     self.scene.wait(remaining)
             self.scene_ends.append(self.scene.renderer.time)
-        self.clear_stage()
-        self.retire_title()
+        self.clear_stage(breathe=False)  # nothing enters after the last scene: the closing wait holds
+        self.retire_title(breathe=False)
         if self.progress_bar is not None:  # full on every frame of the closing wait
             from .motionfx.bar import finish_glide
 
@@ -382,7 +417,7 @@ class Director:
 
     def _equation(self, tex: str, highlight: list[str], caption: str | None) -> None:
         self.clear_stage()
-        eq, found = build_equation(tex, self.theme.text, highlight, self.theme.accent)
+        eq, found = build_equation(tex, self.theme.math, highlight, self.theme.accent)
         content = VGroup(eq)
         if caption:  # only the formula shrinks to fit: the caption keeps its readable size
             cap = self.text(caption, 26, self.theme.muted, width=56)
@@ -426,10 +461,11 @@ class Director:
         glow = style.halo(graph, stroke) if self.theme.glow else VGroup()
         stage = VGroup(axes, glow, graph)
         if label:
-            text, _ = build_equation(label, stroke, [], stroke, scale=0.8)
-            text.next_to(graph.get_end(), UP + LEFT, buff=0.2)
-            text.shift(DOWN * max(0.0, text.get_top()[1] - (self.stage_center[1] + self.max_h / 2)))
+            text, _ = build_equation(label, self.theme.math, [], self.theme.math, scale=0.8)
+            above = _clear_corner(text, axes, graph.points)
             stage.add(text)
+            if above:  # plot + label shrink together into the stage
+                self.fit(stage)
 
         if not self.morph_kept(stage):
             axes_in = style.materialize(axes, run_time=self.t(0.9))

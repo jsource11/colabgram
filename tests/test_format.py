@@ -229,12 +229,12 @@ def _layout(tmp_path, fmt, subtitles="srt"):
         d = Director(_LayoutScene(), normalize_script(v.to_dict()))
         original = d.clear_stage
 
-        def clear_stage():
+        def clear_stage(*args, **kwargs):
             if d.stage is not None:
                 s = d.stage
                 assert d.title is None
                 boxes.append((s.get_left()[0], s.get_right()[0], s.get_bottom()[1], s.get_top()[1]))
-            original()
+            original(*args, **kwargs)
 
         d.clear_stage = clear_stage
         d.run(normalize_script(v.to_dict())["scenes"])
@@ -268,7 +268,7 @@ def test_stage_area_is_the_whole_frame_after_the_title(tmp_path, fmt):
 # and (-5.021, 5.021, -2.106, 1.006).
 LANDSCAPE_BOXES = [
     (-4.945, 4.945, -1.307, 1.307),  # bullets
-    (-5.049, 5.364, -2.635, 2.993),  # plot
+    (-5.049, 5.364, -2.635, 2.635),  # plot: its label sits inside the axes (v0.8.1)
     (-5.715, 5.617, -2.892, 3.292),  # network
     (-6.761, 6.761, -1.942, 1.942),  # equation
     (-5.021, 5.021, -1.556, 1.556),  # text
@@ -389,12 +389,12 @@ def _record_bounds(monkeypatch):
     boxes: list[tuple[str, float, float, float, float, float, float]] = []
     original = Director.clear_stage
 
-    def clear_stage(self):
+    def clear_stage(self, *args, **kwargs):
         for name, mob in (("stage", self.stage), ("title", self.title)):
             if mob is not None:
                 boxes.append((name, mob.get_left()[0], mob.get_right()[0], mob.get_bottom()[1],
                               mob.get_top()[1], config.frame_width, config.frame_height))
-        original(self)
+        original(self, *args, **kwargs)
 
     monkeypatch.setattr(Director, "clear_stage", clear_stage)
     return boxes

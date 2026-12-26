@@ -72,7 +72,7 @@ def _footer(d: Any, slots: list[_Slot], label: str | None, caption: str | None):
     parts: list[VMobject] = [s.ref for s in slots]
     eq = cap = None
     if label:
-        eq, _ = build_equation(label, d.theme.text, [], d.theme.accent, scale=1.1)
+        eq, _ = build_equation(label, d.theme.math, [], d.theme.accent, scale=1.1)
         parts.append(eq)
     if caption:
         cap = d.text(caption, 26, d.theme.muted, width=56)

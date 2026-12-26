@@ -326,7 +326,7 @@ def plane_vectors(d: Any, vectors: list[list[float]], labels: list[str], op: str
         exact = abs(size - round(size, 3)) < 1e-9
         value = f"= {_num(size)}" if exact else f"\\approx {_num(size)}"
         lines.append(f"|{names[0]}| = \\sqrt{{{_paren(x)}^2 + {_paren(y)}^2}} {value}")
-    side = VGroup(*[_math(line, theme.text, SIDE_SCALE) for line in lines])
+    side = VGroup(*[_math(line, theme.math, SIDE_SCALE) for line in lines])
     side.arrange(DOWN, buff=0.3, aligned_edge=LEFT)
 
     plane = _Plane(d, _need(*v, *extra), _need(*v, *extra), side, caption)
@@ -424,11 +424,11 @@ def plane_matrix(d: Any, matrix: list[list[float]], vectors: list[list[float]], 
     shown = [np.array(p) for p in vectors] + eig_vecs + [np.array((1, 0)), np.array((0, 1))]
     need = _need(*shown, *[a @ p for p in shown])
 
-    side = VGroup(_matrix_card(matrix, (i_color, j_color), theme.text))
+    side = VGroup(_matrix_card(matrix, (i_color, j_color), theme.math))  # the matrix is notation: math color
     eq_lines = [f"A\\hat{{\\imath}} = {_pair(a[:, 0])}", f"A\\hat{{\\jmath}} = {_pair(a[:, 1])}"]
     for lam, _ in pairs:
         eq_lines.append(f"\\lambda = {_num(lam)}")
-    side.add(*[_math(line, theme.text, SIDE_SCALE * 0.85) for line in eq_lines])
+    side.add(*[_math(line, theme.math, SIDE_SCALE * 0.85) for line in eq_lines])
     side.arrange(DOWN, buff=0.3)
 
     plane = _Plane(d, need, need, side, caption)
@@ -517,7 +517,7 @@ def plane_complex(d: Any, z: list[float], by: list[float], times: int, circle: b
     if " " in mult or mult.startswith("-"):  # 1 + i or -1 need parentheses after ×
         mult = f"({mult})"
     rows = [f"z = {_complex(steps[0])}", f"\\times\\ {mult}"]
-    side = VGroup(*[_math(r, theme.text, SIDE_SCALE) for r in rows])
+    side = VGroup(*[_math(r, theme.math, SIDE_SCALE) for r in rows])
     if label:
         side.add(_math(label, theme.accent, SIDE_SCALE * 1.1))
     side.arrange(DOWN, buff=0.35)

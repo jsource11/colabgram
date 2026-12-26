@@ -214,7 +214,7 @@ def wave(d: Any, wavelength: float, amplitude: float, frequency: float, caption:
                          max_tip_length_to_length_ratio=0.4).set_color(theme.secondary)
     amp_label = _formula(d, amplitude_tex(amp), theme.secondary, SYMBOL_SCALE)
     amp_label.next_to(height, RIGHT, buff=0.25)
-    speed = _formula(d, speed_tex(frequency, wavelength), theme.text)
+    speed = _formula(d, speed_tex(frequency, wavelength), theme.math)
     drawing = VGroup(base, rope, track, guides, span, lam, crest, trough, level, height, amp_label,
                      crest_dot, trough_dot)
     speed.next_to(drawing, DOWN, buff=0.5)
@@ -388,7 +388,7 @@ def wave_sources(d: Any, separation: float, wavelength: float, caption: str | No
     ripples, draw = _ripples(centers, [theme.primary, theme.secondary], wavelength, r_max, x_max)
     draw(end, _identity)
     dots = VGroup(*(Dot([x, y, 0], radius=0.1, color=c) for (x, y), c in zip(centers, (theme.primary, theme.secondary))))
-    names = VGroup(*(_formula(d, f"S_{i + 1}", theme.text, SYMBOL_SCALE).next_to(dot, LEFT, buff=0.2)
+    names = VGroup(*(_formula(d, f"S_{i + 1}", theme.math, SYMBOL_SCALE).next_to(dot, LEFT, buff=0.2)
                      for i, dot in enumerate(dots)))
     bright = VGroup()
     for m in antinodal(separation, wavelength):
@@ -484,7 +484,7 @@ def wave_slits(d: Any, separation: float, wavelength: float, orders: int, captio
     pattern.set_stroke(theme.accent, width=3)
     pattern.wave_role = "pattern"
     label_x = screen_x + PATTERN[0] + PATTERN[1] + 0.2
-    marks = VGroup(*(_formula(d, order_tex(m), theme.accent if m == 0 else theme.text, SYMBOL_SCALE)
+    marks = VGroup(*(_formula(d, order_tex(m), theme.accent if m == 0 else theme.math, SYMBOL_SCALE)
                      .next_to([label_x, y, 0], RIGHT, buff=0) for m, y in slit_orders(separation, wavelength, orders)))
 
     y1 = dict(slit_orders(separation, wavelength, orders))[1]
@@ -500,7 +500,7 @@ def wave_slits(d: Any, separation: float, wavelength: float, orders: int, captio
     d_name = _formula(d, "d", theme.secondary, SYMBOL_SCALE).next_to(gap_arrow, LEFT, buff=0.2)
     diagram = VGroup(ref, plane, ripples, barrier, screen, slits_name, screen_name, strip, pattern, marks,
                      axis, ray, angle, theta_name, gap_arrow, d_name)
-    lines = VGroup(*(_formula(d, tex, theme.text) for tex in slit_lines(separation, wavelength)))
+    lines = VGroup(*(_formula(d, tex, theme.math) for tex in slit_lines(separation, wavelength)))
     lines.arrange(DOWN, buff=0.3, aligned_edge=LEFT)
     wide = _wide(d)
     cap = _caption(d, caption, width=24 if wide else 48)

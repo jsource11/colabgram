@@ -157,7 +157,7 @@ def bits(d: Any, values: list[int], width: int, sum: bool, caption: str | None) 
     sums = {}
     if sum:
         for v in dict.fromkeys(values):
-            eq, _ = build_equation(place_sum(v, width), theme.text, [], theme.accent, scale=0.7)
+            eq, _ = build_equation(place_sum(v, width), theme.math, [], theme.accent, scale=0.7)
             sums[v] = eq
         # a long sum (128 + 64 + ... = 255) shrinks to the row, not the whole row to the sum
         room = max((width - 1) * COLUMN + 1.0, 6.0)
@@ -410,7 +410,7 @@ def bits_rsa(d: Any, step: str, p: int, q: int, e: int, message: int, names: lis
 def _rsa_keys(d: Any, p: int, q: int, e: int, caption: str | None) -> None:
     theme = d.theme
     k = rsa_keys(p, q, e)
-    lines = _column([_math(d, tex, theme.text) for tex in rsa_key_lines(p, q, e)])
+    lines = _column([_math(d, tex, theme.math) for tex in rsa_key_lines(p, q, e)])
     chips = []
     for label, tex, color in zip(KEY_LABELS, (f"(e, n) = ({e}, {k['n']})", f"(d, n) = ({k['d']}, {k['n']})"),
                                  (theme.primary, theme.accent)):
@@ -462,7 +462,7 @@ def _rsa_exchange(d: Any, step: str, p: int, q: int, e: int, message: int, names
     key.next_to(arrow, UP, buff=0.2)
     travel = _chip(d, ex["result"], theme.primary).move_to(at_sender) if step == "encrypt" else None
     exchange = VGroup(*people, given, result, arrow, key, *([travel] if travel else []))
-    work = _column([_math(d, ex["head"], theme.text), *(_math(d, t, theme.text, scale=0.58) for t in ex["lines"])])
+    work = _column([_math(d, ex["head"], theme.math), *(_math(d, t, theme.math, scale=0.58) for t in ex["lines"])])
     work.next_to(exchange, DOWN, buff=0.6)
     cap = _caption(d, caption)
     if cap:

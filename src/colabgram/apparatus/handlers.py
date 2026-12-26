@@ -115,7 +115,7 @@ def _caption(d: Any, caption: str | None) -> Mobject | None:
 
 
 def _readout(d: Any, texes: list[str]) -> VGroup:
-    return VGroup(*(_math(d, t, d.theme.text, LINE_SCALE) for t in texes)).arrange(DOWN, buff=0.22,
+    return VGroup(*(_math(d, t, d.theme.math, LINE_SCALE) for t in texes)).arrange(DOWN, buff=0.22,
                                                                                    aligned_edge=LEFT)
 
 
@@ -247,7 +247,7 @@ def apparatus_reflect(d: Any, angle: float, arcs: bool, normal: str, caption: st
         for label, point in zip(names, label_points(angle, half)):
             label.move_to(_p(*point))
         angles = [arc_i, arc_r, *names]
-        law = _math(d, reflect_line(angle), theme.text, LINE_SCALE)
+        law = _math(d, reflect_line(angle), theme.math, LINE_SCALE)
     figure = VGroup(mirror, hatch, norm, name, incoming, outgoing, *heads, *angles)
     cap = _caption(d, caption)
     card, to, scale = _card(d, _below(figure, law, cap))
@@ -327,11 +327,11 @@ def _lever(d: Any, load: float, advantage: float) -> dict[str, Any]:
     effort_move = _p(-a_e * (1 - math.cos(tilt)), -drop)
     hx = -a_l - box.width / 2 - 0.3
     h = _bracket(d, (hx, top), (hx, top + rise))
-    h_name = _math(d, MATH_LABELS["height"], theme.text)
+    h_name = _math(d, MATH_LABELS["height"], theme.math)
     h_name.next_to(h, LEFT, buff=0.15)
     dx = a_e + 0.45
     d_br = _bracket(d, (dx, PIVOT_H - drop), (dx, PIVOT_H))
-    d_name = _math(d, MATH_LABELS["distance"], theme.text)
+    d_name = _math(d, MATH_LABELS["distance"], theme.math)
     d_name.next_to(d_br, RIGHT, buff=0.15)
     ground = Line(_p(hx - 0.8, 0), _p(dx + 0.8, 0)).set_stroke(theme.text, width=3)
     room = _bounds([(hx, top + rise + 0.9), (dx, top + ARROW + 0.6)])
@@ -390,11 +390,11 @@ def _pulley(d: Any, load: float, advantage: float) -> dict[str, Any]:
     effort = VGroup(grip, arrow, force)
     hx = box.get_left()[0] - 0.3
     h = _bracket(d, (hx, 0.2), (hx, 0.2 + rise))
-    h_name = _math(d, MATH_LABELS["height"], theme.text)
+    h_name = _math(d, MATH_LABELS["height"], theme.math)
     h_name.next_to(h, LEFT, buff=0.15)
     dx = xf + 0.4
     d_br = _bracket(d, (dx, hand - pull), (dx, hand))
-    d_name = _math(d, MATH_LABELS["distance"], theme.text)
+    d_name = _math(d, MATH_LABELS["distance"], theme.math)
     d_name.next_to(d_br, RIGHT, buff=0.15)
     ground = Line(_p(left, 0), _p(right, 0)).set_stroke(theme.text, width=3)
     room = _bounds([(left, hand - pull - ARROW), (right, 1.6 + rise)])
@@ -432,11 +432,11 @@ def _incline(d: Any, load: float, advantage: float) -> dict[str, Any]:
     force.move_to(tail + u * ARROW / 2 + n * (0.22 + reach))
     hx = base + 0.3
     h = _bracket(d, (hx, 0), (hx, height))
-    h_name = _math(d, MATH_LABELS["height"], theme.text)
+    h_name = _math(d, MATH_LABELS["height"], theme.math)
     h_name.next_to(h, RIGHT, buff=0.15)
     off = side + 0.35
     d_br = _bracket(d, n * off, u * length + n * off)
-    d_name = _math(d, MATH_LABELS["distance"], theme.text)
+    d_name = _math(d, MATH_LABELS["distance"], theme.math)
     reach = (d_name.width * abs(n[0]) + d_name.height * abs(n[1])) / 2
     d_name.move_to(u * length / 2 + n * (off + 0.15 + reach))
     ground = Line(_p(-0.8, 0), _p(base + 0.9, 0)).set_stroke(theme.text, width=3)
@@ -612,8 +612,8 @@ def apparatus_circuit(d: Any, voltage: list[float], resistance: float, caption: 
 
     def names(v: float) -> tuple[Mobject, Mobject, Mobject, Mobject]:
         texts = circuit_labels(v, resistance)
-        return (_math(d, texts["battery"], theme.text), _math(d, texts["resistor"], theme.secondary),
-                _math(d, texts["current"], theme.primary), _math(d, ohm_line(v, resistance), theme.text, LINE_SCALE))
+        return (_math(d, texts["battery"], theme.math), _math(d, texts["resistor"], theme.secondary),
+                _math(d, texts["current"], theme.primary), _math(d, ohm_line(v, resistance), theme.math, LINE_SCALE))
 
     batt_name, res_name, cur_name, law = names(voltage[0])
     widest = max(names(v)[3].width for v in voltage)

@@ -189,7 +189,7 @@ def tree_factor(d: Any, number: int, split: str, product: bool, caption: str | N
     parts: list[Mobject] = [tree]
     eq, found = None, []
     if product:
-        eq, found = product_equation(number, theme.text, theme.accent)
+        eq, found = product_equation(number, theme.math, theme.accent)
         if len(found) == len(powers):  # each prime power in its own color
             for part, (p, _) in zip(found, powers):
                 part.set_color(color_of[p])
@@ -260,7 +260,7 @@ def tree_choice(d: Any, items: list[str], pick: int, combine: bool, caption: str
     tree = VGroup(*branches.values(), *labels, *ends)
 
     perm_tex, comb_tex = choice_equations(len(items), pick)
-    perm_eq, _ = build_equation(perm_tex, theme.text, [], theme.accent, scale=1.3)
+    perm_eq, _ = build_equation(perm_tex, theme.math, [], theme.accent, scale=1.3)
     parts: list[Mobject] = [tree]
     chips, comb_eq, colors, groups, firsts = VGroup(), None, [], [], []
     if combine:
@@ -273,7 +273,7 @@ def tree_choice(d: Any, items: list[str], pick: int, combine: bool, caption: str
         ])
         chips.arrange_in_grid(cols=min(len(chips), 4), buff=(0.6, 0.3))
         parts.append(chips)
-        comb_eq, _ = build_equation(comb_tex, theme.text, [], theme.accent, scale=1.3)
+        comb_eq, _ = build_equation(comb_tex, theme.math, [], theme.accent, scale=1.3)
         holder = Rectangle(width=max(perm_eq.width, comb_eq.width),
                            height=max(perm_eq.height, comb_eq.height))
     else:

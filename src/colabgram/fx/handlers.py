@@ -63,7 +63,7 @@ def morph(d: Any, steps: list[str], mode: str, caption: str | None) -> None:
 
     def build(source: str) -> VMobject:
         if mode == "math":
-            eq, _ = build_equation(source, theme.text, [], theme.accent)  # sized like `equation`
+            eq, _ = build_equation(source, theme.math, [], theme.accent)  # sized like `equation`
             return eq
         return d.text(source, 64, width=26)
 
