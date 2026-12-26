@@ -18,7 +18,7 @@ TWO_D = (
 
 @pytest.fixture
 def plot_is_3d(monkeypatch):
-    """No 3D primitive ships yet: ``plot`` stands in for one of the 3D family."""
+    """``plot`` stands in for a 3D primitive: the camera tests need no 3D rendering."""
     monkeypatch.setattr(three_d_spec, "FAMILY", (*three_d_spec.FAMILY, "plot"))
 
 
@@ -253,6 +253,8 @@ def test_camera_views_and_overrides(view, angles):
 
 
 def test_3d_scene_pins_backdrop_brand_and_progress_in_frame():
+    import types
+
     from manim import tempconfig
 
     from colabgram.fonts import register_fonts
@@ -268,6 +270,7 @@ def test_3d_scene_pins_backdrop_brand_and_progress_in_frame():
     with tempconfig(frame_settings("vertical", "draft")):
         fake = Fake3DScene(LayoutScene())
         fake.script, fake.voice_seconds, fake.on_scene = script, [], None
+        fake.director_ready = types.MethodType(ColabgramScene3D.director_ready, fake)
         ColabgramScene3D.construct(fake)
     fixed = [c for c in fake.calls if c[0] == "fixed"]
     assert len(fixed) == 1
@@ -275,3 +278,107 @@ def test_3d_scene_pins_backdrop_brand_and_progress_in_frame():
     pinned = fixed[0][1]
     assert d.frame in pinned and d.progress_bar in pinned
     assert len(pinned) == 4  # aurora backdrop + vignette + brand frame + progress bar
+
+
+# -- T2 review/verify advisories (L9) ---------------------------------------------------------
+def test_3d_scene_class_reuses_the_base_construct():
+    from colabgram.render import ColabgramScene
+    from colabgram.three_d.scene import ColabgramScene3D
+
+    assert ColabgramScene3D.construct is ColabgramScene.construct
+    assert ColabgramScene3D.director_ready is not ColabgramScene.director_ready
+
+
+def test_2d_scene_construct_calls_a_no_op_director_hook():
+    from colabgram.render import ColabgramScene
+
+    calls = []
+
+    class Spy:
+        def __init__(self, scene, script, voice_seconds, on_scene=None):
+            calls.append("built")
+
+        def run(self, scenes):
+            calls.append(("run", scenes))
+
+    scene = ColabgramScene.__new__(ColabgramScene)
+    scene.script, scene.voice_seconds, scene.on_scene = {"scenes": ["s"]}, [], None
+    scene.director_ready = lambda director: calls.append(("ready", type(director).__name__))
+    import colabgram.render as render
+
+    real, render.Director = render.Director, Spy
+    try:
+        ColabgramScene.construct(scene)
+    finally:
+        render.Director = real
+    assert calls == ["built", ("ready", "Spy"), ("run", ["s"])]
+    assert ColabgramScene.director_ready(scene, None) is None
+
+
+def test_real_3d_scene_has_the_ordered_camera(tmp_path):
+    from manim import tempconfig
+
+    from colabgram.render import frame_settings
+    from colabgram.three_d.scene import ColabgramScene3D, OrderedThreeDCamera
+
+    script = norm({"surface": "x*y"})
+    settings = {**frame_settings("vertical", "draft"), "media_dir": str(tmp_path),
+                "disable_caching": True, "write_to_movie": False, "verbosity": "WARNING"}
+    with tempconfig(settings):
+        scene = ColabgramScene3D(script, [])
+        assert isinstance(scene.camera, OrderedThreeDCamera)
+        assert scene.director is None  # nothing runs before render()
+
+
+def test_2d_render_path_does_not_import_the_3d_scene():
+    import subprocess
+    import sys
+
+    code = (
+        "import sys\n"
+        "from colabgram.handlers import load_extensions\n"
+        "from colabgram.render import ColabgramScene, scene_class\n"
+        "from colabgram.script import normalize_script\n"
+        "load_extensions()\n"
+        "script = normalize_script({'scenes': [{'title': 'a'}, {'plot': 'x'}]})\n"
+        "assert scene_class(script) is ColabgramScene\n"
+        "print('colabgram.three_d.scene' in sys.modules)\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "False"
+
+
+def test_camera_on_a_2d_scene_reports_2d_before_a_bad_value():
+    with pytest.raises(ScriptError) as exc:
+        norm({"equation": "x", "camera": {"zoom": -1, "view": "under"}})
+    assert str(exc.value) == TWO_D
+
+
+def test_ordered_camera_tiers_real_mobjects():
+    from manim import Rectangle, Square, Surface, ThreeDAxes, tempconfig
+
+    from colabgram.render import frame_settings
+    from colabgram.three_d.scene import OrderedThreeDCamera
+
+    with tempconfig(frame_settings("landscape", "draft")):
+        back = Rectangle(width=4, height=3).set_z_index(-100)
+        vignette = Rectangle(width=4, height=3).set_z_index(100)
+        axes = ThreeDAxes(x_range=[-1, 1, 1], y_range=[-1, 1, 1], z_range=[-1, 1, 1],
+                          x_length=2, y_length=2, z_length=2, tips=False).set_z_index(-50)
+        surface = Surface(lambda u, v: (u, v, u * v), u_range=[-1, 1], v_range=[-1, 1],
+                          resolution=2)
+        flat = Square()
+        camera = OrderedThreeDCamera(phi=1.1, theta=-0.8)
+        shown = camera.get_mobjects_to_display([vignette, flat, surface, axes, back])
+    def tier(mob):
+        if mob in back.get_family():
+            return 0
+        if mob in axes.get_family():
+            return 1
+        if mob in surface.get_family():
+            return 2
+        return 3 if mob in flat.get_family() else 4
+
+    tiers = [tier(m) for m in shown]
+    assert tiers == sorted(tiers) and set(tiers) == {0, 1, 2, 3, 4}
+    assert shown[-1] is vignette

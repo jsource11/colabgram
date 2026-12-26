@@ -208,6 +208,7 @@ Keys come only from `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Review the YAML, the
 | `cardlist`, `numbered`, `chips`, `cta` | | glowing cards with status pills, numbered lists, chips, dashed call-to-action box, see [docs/engines/panels.md](docs/engines/panels.md) |
 | `hero`, `tiles`, `bignum`, `stamp`, `highlight` | | icon in a dashed ring, icon tiles, giant glowing number, tilted stamp, highlighter band, see [docs/engines/icons.md](docs/engines/icons.md) |
 | `waveform`, `orbit` | | audio waveform, orbit diagram, see [docs/engines/motionfx.md](docs/engines/motionfx.md) |
+| `surface` | `- surface: "x**2 + y**2"` | `fn*` (in x and y), `x_range`, `y_range` [min, max] (default [-2, 2]), `style` (solid, wireframe), `contours` (default true), `label` (formula fixed at the top), `caption`, `color`; real 3D on a turning camera (`camera` scene key), see [docs/engines/three_d.md](docs/engines/three_d.md) |
 
 Top-level keys: `theme` (default `aurora`), `pace` (default 1.0; 2.0 is twice as slow),
 `palette`, `font`, `background` (colors, bundled fonts, background style with grain and vignette, see [docs/style.md](docs/style.md)),

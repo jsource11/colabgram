@@ -61,7 +61,12 @@ class ColabgramScene(Scene):
 
     def construct(self) -> None:
         self.director = Director(self, self.script, self.voice_seconds, on_scene=self.on_scene)
+        self.director_ready(self.director)
         self.director.run(self.script["scenes"])
+
+    def director_ready(self, director: Director) -> None:
+        """Hook between building the Director and running the scenes: nothing in 2D (the 3D
+        scene class pins its frame layers and gives its stages a light exit here)."""
 
 
 def scene_class(script: dict[str, Any]) -> type[Scene]:

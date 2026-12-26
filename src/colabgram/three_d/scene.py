@@ -13,7 +13,6 @@ from typing import Any
 from manim import DEGREES, Mobject, ThreeDScene
 from manim.camera.three_d_camera import ThreeDCamera
 
-from ..director import Director
 from ..render import ColabgramScene
 from .spec import FLAT, camera_view, is_3d
 
@@ -59,6 +58,26 @@ def enter_scene(scene: Any, director: Any, item: dict[str, Any]) -> None:
     scene._three_d = three_d
 
 
+def light_exit(scene: Any, director: Any) -> None:
+    """A stage shown under the 3D camera leaves with the soft fade of the whole group, whatever
+    the script's ``transition``: a surface has hundreds of faces, and a per-leaf dissolve or
+    sweep over them is heavy. 2D stages keep the script's transition. Only this director
+    instance changes; ``Director.clear_stage`` itself (and the 2D path) stays as it is."""
+    clear = director.clear_stage
+
+    def clear_stage(breathe: bool = True) -> None:
+        if not getattr(scene, "_three_d", False):  # the stage on screen is a 2D one
+            clear(breathe)
+            return
+        transition, director.transition = director.transition, "fade"
+        try:
+            clear(breathe)
+        finally:
+            director.transition = transition
+
+    director.clear_stage = clear_stage
+
+
 class ColabgramScene3D(ColabgramScene, ThreeDScene):
     """``ColabgramScene`` on a ThreeDScene with the ordered camera and the camera hook."""
 
@@ -67,8 +86,7 @@ class ColabgramScene3D(ColabgramScene, ThreeDScene):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, camera_class=OrderedThreeDCamera, **kwargs)
 
-    def construct(self) -> None:
-        self.director = Director(self, self.script, self.voice_seconds, on_scene=self.on_scene)
+    def director_ready(self, director: Any) -> None:
         # Everything on screen now is the backdrop, the brand frame and the progress bar.
         self.add_fixed_in_frame_mobjects(*self.mobjects)
-        self.director.run(self.script["scenes"])
+        light_exit(self, director)

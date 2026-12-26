@@ -10,7 +10,48 @@ from __future__ import annotations
 import math
 from typing import Any
 
-PRIMITIVES: list = []  # surface, descent, solid, curve3d and vectors3d arrive in later tasks
+from ..primitives import COLOR_ROLES, Param, Primitive
+from ..safe_math import ExpressionError, sample_grid
+
+GRID = 25  # samples per side of a surface: 24 x 24 faces, each shaded and sorted per frame
+
+
+def _expression(value: Any) -> str:
+    """``fn`` alone: a non-empty string (it is parsed with its ranges, in ``_surface``)."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("must be a non-empty string")
+    return value
+
+
+def _surface(params: dict[str, Any]) -> None:
+    """``fn`` must be defined and finite on the whole grid the handler draws."""
+    try:
+        sample_grid(params["fn"], params["x_range"], params["y_range"], GRID)
+    except ExpressionError as exc:
+        raise ValueError(f"parameter 'fn' {exc}") from None
+
+
+PRIMITIVES: list = [  # descent, solid, curve3d and vectors3d arrive in later tasks
+    Primitive(
+        "surface",
+        "fn",
+        (
+            Param("fn", "expression", required=True, check=_expression,
+                  doc="Expression in x and y, e.g. 'x**2 + y**2'."),
+            Param("x_range", "range", default=[-2.0, 2.0], doc="[x_min, x_max]."),
+            Param("y_range", "range", default=[-2.0, 2.0], doc="[y_min, y_max]."),
+            Param("style", "choice", default="solid", choices=("solid", "wireframe"),
+                  doc="solid: translucent fill colored by height; wireframe: mesh lines only."),
+            Param("contours", "bool", default=True, doc="Level curves drawn on the surface."),
+            Param("label", "str", doc="LaTeX formula fixed at the top of the frame."),
+            Param("caption", "str", doc="Short text fixed at the bottom of the frame."),
+            Param("color", "choice", default="primary", choices=COLOR_ROLES,
+                  doc="Color role of the mesh lines."),
+        ),
+        "Surface z = f(x, y) on 3D axes while the camera turns; formula and caption stay still.",
+        check=_surface,
+    ),
+]
 
 # Scene types drawn by the 3D scene class; ``camera`` is accepted only on them.
 FAMILY = ("surface", "descent", "solid", "curve3d", "vectors3d")
