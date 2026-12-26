@@ -24,11 +24,15 @@ class Theme:
     accent: str
     muted: str
     card: str  # glass card fill
-    math: str  # formula body, distinct from text and accent
     glow: bool  # light halo around strokes and the light-pen tip
     font: str = ""  # empty: let Pango pick the system default
     mono_font: str = ""  # chrome/mono font (brand frame, effects); empty: none
     default_background: str = ""  # style when the script sets no background; empty: global
+    math: str = ""  # formula body, distinct from text and accent; empty: the text color
+
+    def __post_init__(self) -> None:
+        if not self.math:
+            object.__setattr__(self, "math", self.text)
 
 
 # Color roles a script ``palette`` may override (everything except glow/font).

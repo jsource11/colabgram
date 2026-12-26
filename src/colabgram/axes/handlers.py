@@ -640,7 +640,7 @@ def axes_sweep(
 
     formula = VGroup()
     if tex:
-        formula = _header(d, box, _math(d, live_tex(tex, frames[0]), theme.text, 0.6))
+        formula = _header(d, box, _math(d, live_tex(tex, frames[0]), theme.math, 0.6))
         _show(d, formula, 0.8)
     height = formula.height if tex else 0.0
 
@@ -689,7 +689,7 @@ def axes_sweep(
             graph.become(new)
             _swap(glow, _glow(d, graph, color))
             if tex:
-                text = _math(d, live_tex(tex, values), theme.text, 0.6)
+                text = _math(d, live_tex(tex, values), theme.math, 0.6)
                 _swap(formula, _fit_into(text.scale(height / max(text.height, 1e-6)), d.max_w,
                                          box.head - 0.15, box.header))
             if build_marker:
@@ -745,7 +745,7 @@ def axes_tangent(
 
     def readout(width: float) -> VGroup:
         m = slope(fn, at, width)
-        return _header(d, box, _math(d, f"h = {width:.3f} \\qquad m_{{sec}} = {m:.3f}", theme.text, 0.5))
+        return _header(d, box, _math(d, f"h = {width:.3f} \\qquad m_{{sec}} = {m:.3f}", theme.math, 0.5))
 
     sec = secant(h)
     d.play(style.light_trace(sec[0], theme, theme.secondary, run_time=d.t(0.9)))
@@ -822,7 +822,7 @@ def axes_area(
     for i, count in enumerate(n):
         rects, total = riemann(fn, a, b, count, rule)
         bars = _rectangles(d, plane, rects)
-        text = _header(d, box, _math(d, f"n = {count} \\qquad S_{{{count}}} \\approx {total:.3f}", theme.text, 0.5))
+        text = _header(d, box, _math(d, f"n = {count} \\qquad S_{{{count}}} \\approx {total:.3f}", theme.math, 0.5))
         if current is None:
             _show(d, bars, 1.0, seed=i)
             _show(d, text, 0.6)
@@ -1011,7 +1011,7 @@ def axes_dist(
     stage.add(scenery, lines)
 
     if formula:
-        head = _math(d, FORMULAS[kind], theme.text, box.head - 0.15)
+        head = _math(d, FORMULAS[kind], theme.math, box.head - 0.15)
         params = {"normal": f"\\mu = {fmt(mean)},\\ \\sigma = {fmt(sd)}",
                   "binomial": f"n = {n},\\ p = {fmt(p)}",
                   "poisson": f"\\lambda = {fmt(rate)}"}[kind]

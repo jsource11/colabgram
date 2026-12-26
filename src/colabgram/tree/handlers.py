@@ -189,7 +189,7 @@ def tree_factor(d: Any, number: int, split: str, product: bool, caption: str | N
     parts: list[Mobject] = [tree]
     eq, found = None, []
     if product:
-        eq, found = product_equation(number, theme.text, theme.accent)
+        eq, found = product_equation(number, theme.math, theme.accent)
         if len(found) == len(powers):  # each prime power in its own color
             for part, (p, _) in zip(found, powers):
                 part.set_color(color_of[p])

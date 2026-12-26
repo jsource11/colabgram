@@ -383,8 +383,8 @@ def geometry_pythagoras(director, legs: list[int], grid: bool) -> None:  # noqa:
     figure = VGroup(squares, grids, triangle)
     hyp_sq = f"({hyp})^2" if hyp.startswith("\\") else f"{hyp}^2"
     formula = VGroup(
-        _tex("a^2 + b^2 = c^2", theme.text, 1.0),
-        _tex(rf"{a}^2 + {b}^2 = {hyp_sq}", theme.text, 1.0),
+        _tex("a^2 + b^2 = c^2", theme.math, 1.0),
+        _tex(rf"{a}^2 + {b}^2 = {hyp_sq}", theme.math, 1.0),
         _tex(rf"{a * a} + {b * b} = {c2}", theme.accent, 0.8),
     ).arrange(DOWN, buff=0.5)
     formula.scale_to_fit_height(figure.height * 0.45)
@@ -400,7 +400,7 @@ def geometry_pythagoras(director, legs: list[int], grid: bool) -> None:  # noqa:
         (a * a, b * b, c2), colors, (True, True, False),
     ):
         depth, mid = side * unit, (p + q) / 2
-        label = _tex(length, theme.text, LABEL_H)
+        label = _tex(length, theme.math, LABEL_H)
         reach = _reach(label, out)
         start = 2 * PAD + 2 * reach
         if leg and depth - start - PAD < 2 * _reach(_tex(str(value), col, LABEL_H), out):
@@ -454,7 +454,7 @@ def geometry_rearrange(director, proof: str, pieces: int) -> None:  # noqa: ANN0
 
 def _labels(director, items) -> VGroup:  # noqa: ANN001
     """Side labels: (mathtext, unit-coordinate position) pairs."""
-    return VGroup(*[_tex(tex, director.theme.text, 0.42).move_to(p) for tex, p in items])
+    return VGroup(*[_tex(tex, director.theme.math, 0.42).move_to(p) for tex, p in items])
 
 
 def _triangle_proof(director, pieces: int) -> None:  # noqa: ANN001, ARG001
@@ -589,7 +589,7 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
     cells, tags = VGroup(), VGroup()
     if whole:
         cells.add(squares[0].copy().set_stroke(width=0))
-        tags.add(_tex("1", theme.text, 0.9).move_to(squares[0]))
+        tags.add(_tex("1", theme.math, 0.9).move_to(squares[0]))
     for k in range(1, (terms - 1 if whole else terms) + 1):
         left, top, w, h = region
         if k % 2:  # split vertically: the left half
@@ -599,7 +599,7 @@ def geometry_halving(director, terms: int, whole: bool) -> None:  # noqa: ANN001
             cell = Rectangle(width=w, height=h / 2).move_to([left + w / 2, top - h / 4, 0])
             region = [left, top - h / 2, w, h / 2]
         cells.add(cell.set_stroke(theme.background, width=2))
-        tag = _tex(rf"\frac{{1}}{{{2 ** k}}}", theme.text, min(0.9, cell.height * 0.45))
+        tag = _tex(rf"\frac{{1}}{{{2 ** k}}}", theme.math, min(0.9, cell.height * 0.45))
         if tag.width > cell.width * 0.8:
             tag.scale_to_fit_width(cell.width * 0.8)
         tags.add(tag.move_to(cell))

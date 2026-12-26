@@ -410,7 +410,7 @@ def motion_track(d: Any, lanes: list[dict[str, Any]], seconds: float, g: float, 
         clock.mob.next_to([-REACH_L - 0.3, rows[0]["top"] - 0.1, 0], LEFT, buff=0)
     else:
         clock.mob.next_to([highs[0], rows[0]["top"] + 0.15, 0], UP, buff=0).align_to([highs[0], 0, 0], RIGHT)
-    readouts = _lines(d, [lane_readout(r["lane"], g) for r in rows], theme.text) if readout else None
+    readouts = _lines(d, [lane_readout(r["lane"], g) for r in rows], theme.math) if readout else None
     stack = [VGroup(figure, clock.mob)]
     if readouts is not None:
         readouts.next_to(stack[0], DOWN, buff=0.4).align_to([-REACH_L, 0, 0], LEFT)
@@ -529,7 +529,7 @@ def motion_path(d: Any, paths: list[dict[str, Any]], seconds: float, vectors: bo
                 _Live(d, f"desplazamiento = {_meters(0, p['distance'])} m", theme.text)]
         column = [*([_text(d, p["label"], colors[i])] if p["label"] else []), *(lv.mob for lv in live)]
         column = VGroup(*column).arrange(DOWN, buff=0.22, aligned_edge=LEFT)
-        final = _lines(d, path_lines(p["shape"], p["distance"], seconds), theme.text) if readout else None
+        final = _lines(d, path_lines(p["shape"], p["distance"], seconds), theme.math) if readout else None
         figure = VGroup(route, start, box)
         if final is not None:
             final.move_to(VGroup(*(lv.mob for lv in live)), aligned_edge=UL)
@@ -649,7 +649,7 @@ def motion_collide(d: Any, kind: str, masses: list[float], velocities: list[floa
     reach = [[lo - P_LEN - 0.5, 0], [hi + P_LEN + 0.5, total_y + 0.3]]
     figure = VGroup(track, *balls, _bounds(reach))
     legend.next_to(figure, UP, buff=0.35)
-    lines = _lines(d, momentum_lines(kind, masses, velocities), theme.text) if readout else None
+    lines = _lines(d, momentum_lines(kind, masses, velocities), theme.math) if readout else None
     stack = [legend, figure]
     if lines is not None:
         lines.next_to(figure, DOWN, buff=0.4)
@@ -735,7 +735,7 @@ def motion_projectile(d: Any, angle: float, speed: float, g: float, components: 
     reach = [at(t) + vel(t) + vel(t) / max(np.linalg.norm(vel(t)), 1e-9) * 0.5 for t in ts] + [at(t) for t in ts]
     reach += [[at(t)[0] + vel(t)[0] + 0.5, at(t)[1]] for t in ts] + [[at(t)[0], at(t)[1] + vel(t)[1] - 0.5] for t in ts]
     figure = VGroup(ground, wall, *names, _bounds(reach + [[-0.3, -0.3], [width + 0.6, height + 0.5]]))
-    lines = _lines(d, projectile_lines(speed, angle, g), theme.text) if equations else None
+    lines = _lines(d, projectile_lines(speed, angle, g), theme.math) if equations else None
     launch = _text(d, f"v₀ = {fmt(speed)} m/s   θ = {fmt(angle)}°", theme.text)
     side = VGroup(launch, *([lines] if lines is not None else [])).arrange(DOWN, buff=0.35, aligned_edge=LEFT)
     side.next_to(figure, RIGHT if _wide(d) else DOWN, buff=0.6)
@@ -819,7 +819,7 @@ def motion_orbit(d: Any, radius: float, speed: float, mass: float, turns: float,
     reach = [at(t) + tangent(t) * (OV_LEN + 0.5) for t in ts] + [at(t) for t in ts]
     reach += [[ORBIT_R + 0.4, ORBIT_R + 0.4], [-ORBIT_R - 0.4, -ORBIT_R - 0.4]]
     figure = VGroup(loop, hub, _bounds(reach))
-    lines = _lines(d, orbit_lines(mass, speed, radius), theme.text) if readout else None
+    lines = _lines(d, orbit_lines(mass, speed, radius), theme.math) if readout else None
     side = VGroup()
     if lines is not None:
         side = lines.next_to(figure, RIGHT if _wide(d) else DOWN, buff=0.6)
@@ -927,7 +927,7 @@ def motion_ramp(d: Any, height: float, angle: float, mass: float, g: float, read
     names = [_text(d, n, c) for n, c in zip(("potencial", "cinética", "total"), colors)]
     probe = d.text(joules(total) if total >= 100 else f"{int(total)}.88 J", LABEL_SIZE)
     col = max(max(n.width for n in names), probe.width) + 0.4
-    lines = _lines(d, energy_lines(mass, height, g), theme.text) if readout else None
+    lines = _lines(d, energy_lines(mass, height, g), theme.math) if readout else None
     if lines is not None:
         lines.next_to(figure, DOWN, buff=0.45).align_to(figure, LEFT)
     if wide:  # bars right of the ramp and of the readout under it
@@ -1046,7 +1046,7 @@ def motion_spring(d: Any, mass: float, k: float, amplitude: float, periods: floa
     figure = VGroup(wall, floor, tick, zero, block, coil, reach)
 
     clock = _Live(d, _seconds(0.0), theme.text)
-    lines = _lines(d, spring_lines(mass, k), theme.text) if readout else None
+    lines = _lines(d, spring_lines(mass, k), theme.math) if readout else None
     side = VGroup(clock.mob, *([lines] if lines is not None else [])).arrange(DOWN, buff=0.3, aligned_edge=LEFT)
     xp, x_parts, x_full = _time_panel(d, "posición x(t)", theme.secondary, xn, "x")
     vp, v_parts, v_full = _time_panel(d, "velocidad v(t)", theme.primary, vn, "v")
@@ -1187,7 +1187,7 @@ def motion_relativity(d: Any, speed: float, effect: str, seconds: float, readout
     right = (ruler_x + RULER_L + RULER_GAP + probe.width) if rulers else width
     reach = _bounds([[0, rows[1]["y"] - down], [right + TRAVEL, rows[0]["y"] + up]])
     figure = VGroup(*names, *(r["body"] for r in rows), *(r["hand"] for r in rows if "hand" in r), reach)
-    lines = _lines(d, relativity_lines(speed, seconds, effect), theme.text) if readout else None
+    lines = _lines(d, relativity_lines(speed, seconds, effect), theme.math) if readout else None
     stack = [figure]
     if lines is not None:
         lines.next_to(figure, DOWN, buff=0.45).align_to(figure, LEFT)
