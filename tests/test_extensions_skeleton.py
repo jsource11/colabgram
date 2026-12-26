@@ -12,7 +12,9 @@ NEW_PACKAGES = ("typo", "panels", "icons_pkg", "motionfx")
 
 
 def test_new_packages_are_registered_last_in_order():
-    assert EXTENSIONS[-4:] == NEW_PACKAGES
+    # v0.8.2 appends ``three_d`` after them; the four stay together, in order.
+    assert EXTENSIONS[-5:-1] == NEW_PACKAGES
+    assert EXTENSIONS[-1] == "three_d"
 
 
 def test_new_packages_declare_their_planned_primitives():

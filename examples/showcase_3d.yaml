@@ -1,0 +1,67 @@
+# v0.8.2 showcase: gradient descent in 3D, vertical short with narration (default edge voice).
+# colabgram render examples/showcase_3d.yaml -q high
+format: vertical
+music: curious
+voice: edge
+scenes:
+  - title:
+      text: "El aprendizaje en 3D"
+      subtitle: "descenso del gradiente"
+    say: "Entrenar un modelo es bajar una montaña a ciegas. Veámoslo en tres dimensiones."
+
+  - surface:
+      fn: "x**2 + 2*y**2"
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      label: "E(x, y) = x^2 + 2y^2"
+      caption: "Altura = error del modelo"
+    say: "Esta superficie es el error del modelo. Cada punto es una combinación de parámetros, y la altura mide cuánto se equivoca."
+
+  - equation:
+      tex: "\\theta \\leftarrow \\theta - \\eta \\, \\nabla E"
+      highlight: ["\\eta"]
+      caption: "La regla de actualización"
+    say: "La regla es simple: medir la pendiente y dar un paso en contra, multiplicado por eta, la tasa de aprendizaje."
+
+  - descent:
+      fn: "x**2 + 2*y**2"
+      start: [2.5, 1.8]
+      lr: 0.1
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      label: "\\eta = 0.1"
+      caption: "η pequeño: converge"
+    say: "Con un eta chico, la bola baja paso a paso y el error cae hasta casi cero."
+
+  - descent:
+      fn: "x**2 + 2*y**2"
+      start: [1, 0.05]
+      lr: 1.2
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      label: "\\eta = 1.2"
+      caption: "η grande: diverge"
+    say: "Pero si eta es demasiado grande, cada paso se pasa del mínimo, rebota y el error explota."
+
+  - surface:
+      fn: "sin(x)*cos(y)"
+      x_range: [-3, 3]
+      y_range: [-3, 3]
+      style: wireframe
+      label: "E = \\sin x \\, \\cos y"
+      caption: "Muchos valles: mínimos locales"
+    camera: { view: top, orbit: false }
+    say: "Los errores reales tienen muchos valles. Vistos desde arriba parecen islas, y el descenso puede quedar atrapado en uno."
+
+  - vectors3d:
+      field: { x: "-2*x", y: "-4*y", z: "0" }
+      density: 4
+      label: "-\\nabla E"
+      caption: "Las flechas apuntan cuesta abajo"
+    say: "Si dibujamos menos el gradiente en cada punto, todas las flechas apuntan al mínimo. Ese es el camino que sigue el entrenamiento."
+
+  - headline:
+      kicker: "En resumen"
+      lines: ["Medir la pendiente", "Dar un paso", "Repetir"]
+    say: "Medir la pendiente, dar un paso, repetir. Así aprende una red."
+    hold: 1

@@ -1,0 +1,11 @@
+# colabgram render examples/solids_demo.yaml -q draft
+# v0.8.2: basic solids and a parametric 3D curve on a turning camera (see docs/engines/three_d.md).
+theme: aurora
+format: landscape
+scenes:
+  - title: { text: "Sólidos y curvas 3D", subtitle: "solid · curve3d" }
+  - solid: { kind: torus, label: "V = 2\\pi^2 R r^2", caption: "Un toro" }
+  - curve3d: { x: "cos(3*t)", y: "sin(3*t)", z: "t/3", t_range: [0, 6.283185307179586],
+               label: "r(t) = (\\cos 3t, \\sin 3t, t/3)", caption: "Una hélice" }
+  - solid: { kind: sphere, style: wireframe, caption: "Una esfera en malla" }
+    camera: { view: side }

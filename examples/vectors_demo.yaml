@@ -1,0 +1,19 @@
+# colabgram render examples/vectors_demo.yaml -q draft
+# v0.8.2: 3D vectors and a vector field on a turning camera (see docs/engines/three_d.md).
+theme: aurora
+format: landscape
+scenes:
+  - title: { text: "Vectores en 3D", subtitle: "flechas y campos" }
+  - vectors3d:
+      vectors:
+        - { from: [0, 0, 0], to: [2, 0, 1], label: "\\vec{a}" }
+        - { from: [2, 0, 1], to: [2, 2, 2], label: "\\vec{b}", color: secondary }
+        - { from: [0, 0, 0], to: [2, 2, 2], label: "\\vec{a}+\\vec{b}", color: accent }
+      label: "\\vec{a}+\\vec{b} = (2, 2, 2)"
+      caption: "b sale de la punta de a; a+b cierra el triángulo"
+  - vectors3d:
+      field: { x: "-y", y: "x", z: "0" }
+      density: 4
+      label: "\\vec{F}(x, y, z) = (-y,\\ x,\\ 0)"
+      caption: "Un campo que gira alrededor del eje z"
+    camera: { view: iso }

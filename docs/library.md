@@ -313,6 +313,7 @@ The topics are built from reusable parametric engines, usable in your own script
 | `panels` | accent-bar card lists with status pills, numbered lists, chips, dashed call-to-action box | [engines/panels.md](engines/panels.md) |
 | `icons` | hero icon in a turning dashed ring, icon tiles, giant glowing numbers, tilted stamp, highlighter band | [engines/icons.md](engines/icons.md) |
 | `motionfx` | glowing waveform, orbit diagram with icon nodes, top progress bar option | [engines/motionfx.md](engines/motionfx.md) |
+| `three_d` | real 3D on a turning camera: surfaces z = f(x, y) with contours, the `camera` scene key (v0.8.2) | [engines/three_d.md](engines/three_d.md) |
 | `network`, `backprop`, `attention` (neural) | neural networks, gradient flow, self-attention heatmaps | [neural.md](neural.md) |
 
 ## Roadmap

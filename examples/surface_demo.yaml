@@ -1,0 +1,9 @@
+# colabgram render examples/surface_demo.yaml -q draft
+# v0.8.2: real 3D surfaces on a turning camera (see docs/engines/three_d.md).
+theme: aurora
+scenes:
+  - title: { text: "Superficies 3D", subtitle: "z = f(x, y)" }
+  - surface: { fn: "x**2 + 2*y**2", label: "E(x,y) = x^2 + 2y^2" }
+    camera: { view: iso, orbit: true }
+  - surface: { fn: "sin(x)*cos(y)", style: wireframe, x_range: [-3, 3], y_range: [-3, 3] }
+    camera: { view: top }

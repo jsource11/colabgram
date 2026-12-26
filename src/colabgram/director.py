@@ -303,6 +303,9 @@ class Director:
             try:
                 if item["type"] != "title":
                     self.retire_title()  # a title shows only during its own scene
+                enter = getattr(self.scene, "colabgram_enter_scene", None)
+                if enter is not None:  # the 3D scene class turns its camera; 2D scenes have none
+                    enter(self, item)
                 builtin = getattr(self, f"_{item['type']}", None)
                 if builtin is not None:
                     builtin(**item["params"])
