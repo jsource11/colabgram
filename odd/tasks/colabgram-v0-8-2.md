@@ -26,7 +26,7 @@ Roadmap: 0.8.1 visual polish (done) -> 0.8.2 real 3D (this) -> 0.8.3 3D Physics 
 - T1 [S1, S6] Spike: 3D scene class with the draw-order camera and fixed-in-frame backdrop; one surface + orbit rendered in draft (vertical and landscape); measure peak memory and time; go/no-go and resolution cap. Done: GO (L6), scratch only, no commit.
 - T2 [S1, S2, S4] 3D path selection in render.py, `ColabgramScene3D`, `camera` scene key (validation, round-trip, Video API `.camera()`, catalog text), orbit + reset; test that 2D scripts keep the 2D class. Commit: dffa7b4.
 - T3 [S3] `safe_math` sample_grid / sample_curve with the same errors and limits; tests. Commit: d62688d.
-- T4 [S3, S6] `surface` primitive (wireframe|solid, contours, gradient fill, label, HUD); docs/engines/three_d.md; tests. Commit: next (feat(three-d): surface ...).
+- T4 [S3, S6] `surface` primitive (wireframe|solid, contours, gradient fill, label, HUD); docs/engines/three_d.md; tests. Commit: 023c6c5.
 - T5 [S6] `descent` primitive (ball, trail, gradient arrow, live chips, divergence in red, optional top view); tests, docs. Commit: -
 - T6 [S3] `solid` and `curve3d` primitives; tests, docs. Commit: -
 - T7 [S3] `vectors3d` (arrows + field); tests, docs. Commit: -
